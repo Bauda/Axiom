@@ -32,3 +32,6 @@ out/
 *.ndjson
 private/
 STATUS.md
+
+*.sqlite
+*.sqlite-*

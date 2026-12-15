@@ -54,3 +54,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [021 compatibility replay](021-replay.md) recovered 23 previously correct Python replies at the checked boundary, from 102/360 to 125/360 with zero losses. The primary replay reached 58/120 versus the separate Python baseline at 67/120. Original trial outcomes remain unchanged.
 
 [023 binary sequence proofs](023-results.md) resolved 375/375 checks versus 281 with the solver-only strategy, +25.1 pp [20.8, 29.6] on 125 generated program families. The 500 ms comparison includes valid and mutated checks. Independent native cross-checks found zero differences in 2,040 Linux invocations and 510 Windows invocations.
+
+[025 hosted comparison planning](025-planning.md) uses the 014 local pilot as a dispersion proxy. At the observed variance, 80% power to exclude a loss over three percentage points at a true tie would require about 1,540 independent tasks, before additional clustering. The hosted transports have offline tests only. No paid calls.
