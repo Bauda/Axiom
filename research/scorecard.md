@@ -36,3 +36,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 3. Investigate contract-directed synthesis and ambiguity. Compare fresh local agents on public tasks before locking any study.
 
 [008 decoding diagnostics](008-results.md) record one lost response out of 320. The registered comparison is ineligible. In intact views, complete Python functions with bounded reasoning passed 25 of 40. Greedy Axiom with a grammar passed 7 of 40, identical to the Python fallback on those same answers. A [compiler replay](008-results.md#compiler-follow-up) improved retention of full reasoning answers from 20 to 24 of those 25 passes.
+
+[012 capacity diagnostic](012-capacity.md) found that combining three existing proposals by output agreement patterns cannot cover more tasks than perfect whole-program selection on the 008 development inputs. Both optimistic upper bounds were 27/40. Neither is a measured agent success rate.
