@@ -18,7 +18,7 @@ from axiom.reference import PREVIOUS, catalog, lookup
 from axiom.repairs import RECOVERY
 from axiom.session import MODES, OPERATIONS, Session, encoded, validate
 from axiom.store import Store
-from axiom.topics import BEHAVIOR, CLI, EDIT, FLOW, MODULE, SESSION, STORE
+from axiom.topics import BATCH, BEHAVIOR, CLI, EDIT, FLOW, MODULE, SEQUENCE, SESSION, STORE
 from axiom.verify import verify, z
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +75,10 @@ class Reference(unittest.TestCase):
         self.assertEqual(commands("cli.py") | {"session"}, CLI.keys())
         self.assertEqual(commands("workspace.py"), STORE.keys())
         self.assertEqual(commands("module_cli.py"), MODULE.keys())
+        from axiom.batch import OPCODES
+
+        self.assertEqual(set(OPCODES), SEQUENCE.keys())
+        self.assertEqual(commands("batch_cli.py"), BATCH.keys())
         self.assertEqual(commands("flow_cli.py"), FLOW.keys())
         for prefix, inventory in (
             ("edit", MODES),
@@ -85,6 +89,8 @@ class Reference(unittest.TestCase):
             ("store", STORE),
             ("module", MODULE),
             ("flow", FLOW),
+            ("batch", BATCH),
+            ("sequence", SEQUENCE),
         ):
             self.assertEqual(
                 {prefix + "." + name for name in inventory},
@@ -167,6 +173,20 @@ class Reference(unittest.TestCase):
         self.assertEqual(
             call({"op": "docs", "action": "get", "query": "../internal"})["code"], "topic"
         )
+
+    def test_batch_examples(self):
+        from axiom.batch import parse_batch
+        from axiom.batch_runtime import encode, execute
+        from axiom.batch_verify import verify_batch
+
+        for topic in catalog()[1].values():
+            if "batch" in topic:
+                batch = parse_batch(topic["batch"])
+                self.assertEqual(parse_batch(batch.source()), batch)
+                raw = encode(batch.input, batch.sample)
+                self.assertEqual(execute(batch, raw).hex(), topic["result"])
+                if z:
+                    self.assertEqual(verify_batch(batch)["status"], "proved")
 
     def test_flow_examples(self):
         from axiom.flow import parse_flow

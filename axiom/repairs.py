@@ -42,6 +42,16 @@ RECOVERY = {
         "Preserve effects, tables, old field names and types, text bound and frame capacity. Provide --default NAME=VALUE once per new input. Migration requires a higher schema number.",
         "language.compatibility",
     ),
+    "batch_format": (
+        "Malformed bounded sequence document",
+        "Use batch = 1 with all required fields. Each named stage has exactly one operation. For scan and reduce include initial and invariant.",
+        "language.batch",
+    ),
+    "batch_group": (
+        "A grouping key can fall outside the bucket range",
+        "Prove 0 <= key < groups on each item. Check the key formula or use an earlier where stage to narrow the admitted range.",
+        "sequence.group",
+    ),
     "flow_format": (
         "Malformed bounded flow document",
         "Use UTF-8 TOML flow = 1. Check exact field names, types, output arity, table sizes and a final True rule.",

@@ -1,0 +1,14 @@
+batch = 1
+name = "peak"
+input = "u32le"
+output = "u32le"
+limit = 1048576
+effects = ["read.stdin", "write.stdout", "alloc.temp"]
+ensures = "True"
+sample = [0, 1, 4294967295, 3]
+
+[[stage]]
+name = "peak_value"
+initial = 0
+reduce = "max(x, acc)"
+invariant = "True"

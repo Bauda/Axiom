@@ -1,0 +1,8 @@
+batch = 1
+name = "transcode"
+input = "u32be"
+output = "u32le"
+limit = 1048576
+effects = ["read.stdin", "write.stdout", "alloc.temp"]
+ensures = "True"
+sample = [16909060, 24, 0, 4294967295]

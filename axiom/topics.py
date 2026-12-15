@@ -6,6 +6,84 @@ from .parse import MAX_ARGS, MAX_BYTES, MAX_DEPTH, MAX_NODES
 from .repairs import RECOVERY, example
 from .session import MODES, OPERATIONS
 
+BATCH = {
+    "check": (
+        "FILE",
+        "Resolve binary formats, effects, formula types, stage names, storage ceilings, interface and program ID. A typed document can fail verification.",
+    ),
+    "verify": (
+        "FILE",
+        "Prove element safety and output constraints, prove accumulator induction and key bounds, then run the sample. Refutations can use unreachable states. Inspect the obligation path and witness.",
+    ),
+    "fmt": (
+        "FILE",
+        "Return canonical source with typed prefix formulas. Names are retained. Write the source field to a fresh .axb file.",
+    ),
+    "sample": (
+        "FILE",
+        "Prove and execute the declared nonempty example with the interpreter. Compare input_hex and output_hex with independently derived bytes.",
+    ),
+    "run": (
+        "FILE --stdio",
+        "Verify, then read one binary batch through EOF and emit raw bytes. Supply a file for the source. Errors go to stderr. Partial records or excess data fail the whole run.",
+    ),
+    "edit": (
+        "FILE STAGE FORMULA [-o NEW_PATH]",
+        "Replace an existing map, where, group, scan or reduce expression by stage name. Reprove both versions. Compare the sample in the receipt. Save only to a new file. The contract, layout, initial state and permissions stay fixed.",
+    ),
+    "build": (
+        "FILE -o NEW_PATH [--guarded]",
+        "Verify and emit a standalone x86-64 binary. Launch NEW_PATH --stdio. Use --guarded to retain proved assertions in an audit build. Check the process status before using output.",
+    ),
+    "inspect": (
+        "FILE ir|optimized|assembly [--guarded]",
+        "Verify and inspect generated LLVM or assembly and object evidence. Sorting and grouping call native library helpers.",
+    ),
+}
+
+SEQUENCE = {
+    "map": (
+        'map = "x // 2"',
+        "Replace each x with a checked u32 expression. Prove totality under the preceding filters.",
+        "01010001",
+    ),
+    "where": (
+        'where = "x < 3"',
+        "Keep each x for which the boolean expression holds. Prove possible on the abstract incoming domain. Supply a sample that survives all stages or a terminal reduction.",
+        "0102",
+    ),
+    "sort": (
+        'sort = "asc"',
+        "Order unsigned values by increasing asc or decreasing desc. Four stable counting passes on bytes with two scratch word spans. The verifier assumes a permutation. Test order independently.",
+        "01020303",
+    ),
+    "group": (
+        'group = "x % 2"\ngroups = 2',
+        "Stable partition by ascending u32 key. Supply 1 to 65536 groups. Prove key below groups. Two word spans and growable vectors. Time and storage linear in records plus groups. Allocation may fail.",
+        "02030301",
+    ),
+    "unique": (
+        "unique = true",
+        "Keep the first item of each consecutive run of equal values. For distinct sorted values put sort before unique.",
+        "030102",
+    ),
+    "take": (
+        "take = 2",
+        "Keep at most this many leading elements. Use an integer from 1 to 1048576. A later stage can reduce the length further.",
+        "0303",
+    ),
+    "scan": (
+        'scan = "max(x, acc)"\ninitial = 0\ninvariant = "acc <= 255"',
+        "Emit each updated u32 accumulator. Empty input emits nothing. Prove the initial invariant and its preservation from any admitted state and element.",
+        "03030303",
+    ),
+    "reduce": (
+        'reduce = "min(x, acc)"\ninitial = 255\ninvariant = "acc <= 255"',
+        "Final stage only. Emit one final u32 accumulator even when the stream is empty. The initial value must satisfy the invariant. The invariant alone must imply output requirements.",
+        "01",
+    ),
+}
+
 FLOW = {
     "suggest": (
         "FILE EXAMPLES [-o NEW_MENU]",
@@ -93,6 +171,10 @@ MODULE = {
 }
 
 CLI = {
+    "batch": (
+        "OP FILE [ARGS]",
+        "Transform bounded binary slices with checked element formulas, filters, folds, sorting and stable grouping. See language.batch.",
+    ),
     "flow": (
         "OP FILE [ARGS]",
         "Verify, edit and build bounded row machines with strict record decoding and an explicit stream grant. Start at language.flow.",
@@ -524,6 +606,46 @@ def records():
             related=["cli.docs"] if name != "docs" else ["language.definition"],
         )
     yield dict(
+        id="language.batch",
+        summary="Bounded binary sequence. Copy the batch field to a UTF-8 TOML .axb file. Run axc batch verify FILE then axc batch sample FILE. Build with axc batch build FILE -o APP and launch APP --stdio.",
+        syntax="Require batch = 1, name, input and output in u8 u16le u16be u32le u32be, limit from 1 to 1048576, effects, ensures on each final x and 1 to 64 sample integers within limit. Use up to 32 ordered [[stage]] blocks with unique names. Select one operation per block. Use checked infix or @prefix. x and acc are u32.",
+        batch='batch = 1\nname = "units"\ninput = "u16be"\noutput = "u8"\nlimit = 10\neffects = ["read.stdin","write.stdout","alloc.temp"]\nensures = "x <= 250"\nsample = [100, 4, 5000]\n[[stage]]\nname = "valid"\nwhere = "x <= 2500"\n[[stage]]\nname = "scale"\nmap = "x // 10"\n',
+        result="0a00",
+        errors="Reject over-limit or truncated input before external output. Empty input is legal. The sample must yield a nonempty output. Allocation and I/O can fail. The proof covers scalar safety and per-element guarantees. Test ordering and completeness separately.",
+        related=[
+            "batch.verify",
+            "batch.build",
+            "batch.edit",
+            "language.batchabi",
+            "error.batch_format",
+        ]
+        + ["sequence." + op for op in SEQUENCE],
+    )
+    yield dict(
+        id="language.batchabi",
+        summary="Use private binary input and output until success. Only --stdio grants streams. Each item occupies 1, 2 or 4 bytes in the selected byte order. No header or padding. Verify the input bound before allocation.",
+        limits="Output capacity is the input count times output width, or one output item for reduce. Permutations require two extra u32 spans. Group vectors allocate at most four words per key plus twice the incoming count and a temporary old vector during growth.",
+        errors="Native status 0 succeeds. 2 means invalid length, 18 insufficient buffers, 20 allocation failed, 21 I/O failed, 64 missing --stdio. Any other status needs investigation. A physical output error can leave a written prefix.",
+        related=["language.batch", "batch.check", "batch.run", "batch.inspect"],
+    )
+    for name, (syntax, summary, result) in SEQUENCE.items():
+        yield dict(
+            id="sequence." + name,
+            summary=summary,
+            syntax=syntax,
+            types=["u32"],
+            effects=["alloc.temp"] if name in ("sort", "group") else [],
+            cost="Linear in elements plus group count. See language.batchabi."
+            if name in ("sort", "group")
+            else "One bounded pass with constant extra state per stage.",
+            verification="Requires fresh stage proofs and a nonempty sample. Arithmetic faults block publication. Test the full output independently.",
+            batch='batch = 1\nname = "example"\ninput = "u8"\noutput = "u8"\nlimit = 20\neffects = ["read.stdin","write.stdout","alloc.temp"]\nensures = "True"\nsample = [3,3,1,2]\n[[stage]]\nname = "operation"\n'
+            + syntax
+            + "\n",
+            result=result,
+            related=["language.batch", "batch.sample", "batch.edit", "error.overflow"],
+        )
+    yield dict(
         id="language.flow",
         summary="Bounded stateful stream. Save the flow string as UTF-8 TOML in a .axf file. Verify with axc flow verify FILE. Try axc flow sample FILE. Build with axc flow build FILE -o APP and launch APP --stdio.",
         syntax='Set flow to 1, name, positive schema, effects, input and output. Use ordered [[table]] and [[rule]] arrays. Include at least one rule, ending with when = "True". All formulas are checked infix or @ followed by checked prefix. Types are bool, u8 and u32. Use True or False in infix.',
@@ -625,6 +747,13 @@ def records():
             "error.flow_menu",
         ],
     )
+    for name, (args, summary) in BATCH.items():
+        yield dict(
+            id="batch." + name,
+            summary=summary,
+            syntax=f"axc batch {name} {args}",
+            related=["cli.batch", "language.batch", "language.batchabi"],
+        )
     for name, (args, summary) in FLOW.items():
         yield dict(
             id="flow." + name,

@@ -1,0 +1,30 @@
+batch = 1
+name = "highs"
+input = "u16le"
+output = "u16be"
+limit = 1048576
+effects = ["read.stdin", "write.stdout", "alloc.temp"]
+ensures = "x <= 60000"
+sample = [200, 150, 300, 65535, 88, 780, 780, 60000, 3]
+
+[[stage]]
+name = "in_range"
+where = "x <= 60000"
+
+[[stage]]
+name = "peak_so_far"
+initial = 0
+scan = "max(x, acc)"
+invariant = "acc <= 60000"
+
+[[stage]]
+name = "changes"
+unique = true
+
+[[stage]]
+name = "recent"
+sort = "desc"
+
+[[stage]]
+name = "five"
+take = 5

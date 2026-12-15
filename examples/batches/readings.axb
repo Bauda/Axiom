@@ -1,0 +1,16 @@
+batch = 1
+name = "readings"
+input = "u16be"
+output = "u16le"
+limit = 1048576
+effects = ["read.stdin", "write.stdout", "alloc.temp"]
+ensures = "x <= 5000"
+sample = [0, 9, 13, 35, 50000, 50001, 65535]
+
+[[stage]]
+name = "valid"
+where = "x <= 50000"
+
+[[stage]]
+name = "round_units"
+map = "(x + 5) // 10"

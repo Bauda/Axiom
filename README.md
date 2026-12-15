@@ -15,6 +15,7 @@ axc run examples/midpoint.ax 0 4294967295 --json
 axc verify examples/midpoint.ax --json
 axc module run examples/parcel.axm 255 --json
 axc flow sample examples/flows/totals.axf --json
+axc batch sample examples/batches/readings.axb --json
 axc demo midpoint --json
 axc solve examples/coverage.ax --preserve examples/selection.ax --json
 axc build examples/retry.ax -o retry.exe
@@ -24,7 +25,7 @@ python -m unittest discover -s tests -v
 
 The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md) adds an eligibility rule while keeping every old decision that still satisfies it. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
-[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Modules](spec/modules.md) · [Stateful streams](spec/flows.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Modules](spec/modules.md) · [Stateful streams](spec/flows.md) · [Binary sequences](spec/batches.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
 
 ## Stateful streams
 
@@ -35,6 +36,10 @@ python -c "import subprocess; print(subprocess.check_output(['./totals.exe','--s
 ```
 
 The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. The [application guide](examples/flows/README.md) also covers a versioned key-value map and a synthetic alert outbox with leases and cancellation. An [owner-held journal](spec/journal.md) can replay those programs across restarts. Given a failing example, the compiler can [suggest changes to a decision](examples/flows/README.md#repair-an-expiry-rule) and show inputs where the choices differ. It can also [check schema changes](spec/flows.md#preserve-a-protocol) against existing histories before a journal upgrade. See the [stream format and guarantees](spec/flows.md).
+
+## Binary sequences
+
+A [batch program](examples/batches/README.md) can decode fixed-width integers, filter or transform them, maintain a running value, sort, group or reduce them and encode the result. The compiler checks element formulas, accumulator invariants and wire ranges. Use `axc docs get language.batch` to retrieve a complete example.
 
 ## Status
 

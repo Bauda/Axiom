@@ -82,3 +82,7 @@ Use `axc docs get recipe.policy` for a complete program and expected history. Sa
 ## Audit a compiled stream
 
 Run `axc flow inspect examples/flows/totals.axf ir --json` and check `object.inputs.discharged`. For a fully guarded comparison append `--guarded` before `--json`. Use `axc flow build examples/flows/totals.axf -o checked --guarded` for the audit executable. Both modes require a new proof and an unused output path for the build.
+
+## Transform binary data
+
+Use `axc docs get language.batch` for a complete UTF-8 TOML document and `axc docs get sequence.group` for a tested stable partition. Each `sequence.OP` record contains a complete program and expected output hex. For example, save the `batch` field as `units.axb` and run `axc batch sample units.axb`. Use `axc batch edit units.axb scale "x // 20"` to check a replacement. Run `axc docs get language.batchabi` before connecting binary streams. See [sequence semantics](../../spec/batches.md).

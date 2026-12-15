@@ -40,3 +40,7 @@ For decision changes run `python -m bench.policy_lab --full --plain` then `pytho
 ## Stateful differential testing
 
 Use `python3 -m bench.transition_fuzz --programs 96 --events 1024` with the verify and native extras. The generator varies field widths, capacities, two independent key domains, command ordering and simultaneous writes. It checks an independent mathematical model, rejects an incorrect output mutation and compares every reply from three executable modes. On a mismatch a deterministic reducer removes chunks from the failing history. The seed and program index recover the application. Unknown proof outcomes stop the run.
+
+## Bounded binary sequences
+
+Run `python -m bench.batch_fuzz --programs 25 --records 4096` for generated pipelines, oracle checks, three native modes, malformed input, mutation and failure reduction. On Linux use `python3 -m bench.batch_fuzz --programs 100 --records 4096 --sanitize` to instrument the C driver and collection library. The LLVM output is separate. Run `python -m bench.batch_proofs ../proofs.csv --collect`, then repeat without `--collect` for the [paired proof controls](../research/023-design.md).

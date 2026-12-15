@@ -48,6 +48,10 @@ def dispatch(args):
             from .session import protocol
 
             return protocol()
+        case ["batch", *parts]:
+            from .batch_cli import command
+
+            return command(parts)
         case ["flow", *parts]:
             from .flow_cli import command
 
@@ -217,6 +221,10 @@ def main():
         doc, code = {"code": "storage", "reason": getattr(e, "sqlite_errorname", "sqlite")}, 4
     except (OSError, UnicodeError) as e:
         doc, code = {"code": "io", "reason": type(e).__name__}, 4
-    stream = sys.stderr if args[:2] == ["flow", "run"] and "--stdio" in args else sys.stdout
+    stream = (
+        sys.stderr
+        if args[:2] in (["flow", "run"], ["batch", "run"]) and "--stdio" in args
+        else sys.stdout
+    )
     print(json.dumps(doc, separators=(",", ":"), sort_keys=True), file=stream)
     return code

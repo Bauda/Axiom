@@ -7,10 +7,10 @@ from . import VERSION, card
 from .core import ARITY, TYPES, Fault, digest
 from .repairs import RECOVERY
 from .session import MAX_REPLY, MODES, OPERATIONS, encoded
-from .topics import CLI, FLOW, MODULE, STORE, records
+from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev13"
+PREVIOUS = "0.1.0.dev14"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -24,6 +24,7 @@ VERSIONS = (
     "0.1.0.dev10",
     "0.1.0.dev11",
     "0.1.0.dev12",
+    "0.1.0.dev13",
     PREVIOUS,
     VERSION,
 )
@@ -60,6 +61,9 @@ def coverage():
         commands=len(CLI),
         module_commands=len(MODULE),
         flow_commands=len(FLOW),
+        batch_commands=len(BATCH),
+        sequence_operations=len(SEQUENCE),
+        batch_examples=sum("batch" in item for item in _content.values()),
         flow_examples=sum("flow" in item for item in _content.values()),
         module_examples=sum("module" in item for item in _content.values()),
         administration=len(STORE),
@@ -165,7 +169,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev13")
                 else []
             ),
-            "Flow builds discharge freshly proved transition assertions and selected arithmetic checks. Pass --guarded to flow.build or flow.inspect for a fully guarded audit build.",
+            *(
+                [
+                    "Flow builds discharge freshly proved transition assertions and selected arithmetic checks. Pass --guarded to flow.build or flow.inspect for a fully guarded audit build."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev14")
+                else []
+            ),
+            "Use axc docs get language.batch to process bounded binary slices. Require explicit temporary allocation and a --stdio grant for binary programs.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

@@ -43,3 +43,5 @@ When a logical right shift is an argument to unsigned bitwise AND, OR or XOR, th
 Familiar [function edits](edits.md) may use simultaneous bindings, numeric tests and eager boolean operations. These lower to existing core nodes. For `and` and `or` the core still evaluates the second operand only when necessary. [Synthesis](synthesis.md) can prove uniqueness independently of the original implementation.
 
 [Flow builds](flows.md) also use exact operation paths for proof-guided arithmetic. A guarded audit build retains all checks. Flow entry, prior state and key bounds remain checked in both modes.
+
+[Bounded sequences](batches.md) reuse the checked expression language on u32 elements and accumulators. The element and accumulator scopes are separate from scalar definitions. Binary programs require declared temporary storage and an explicit stream grant.
