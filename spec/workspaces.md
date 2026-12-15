@@ -1,6 +1,6 @@
 # Verified workspaces 1
 
-A workspace is an owner-controlled SQLite file. Use a private, local filesystem with working SQLite locking and durable flushes. Anyone who can replace the database or run arbitrary owner commands controls the project. Give agents a scoped session when available. Keep the database, side files, local paths and draft history out of version control. Review exported text for sharing.
+A workspace is an owner-controlled SQLite file. Use a private, local filesystem with working SQLite locking and durable flushes. Anyone who can replace the database or run arbitrary owner commands controls the project. Give agents a [scoped session](sessions.md). Keep the database, side files, local paths and draft history out of version control. Review exported text for sharing.
 
 ## Owner commands
 

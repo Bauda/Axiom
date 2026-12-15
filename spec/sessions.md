@@ -1,0 +1,51 @@
+# Scoped edit protocol 1
+
+Start `axc session DB [--edit NAME | --read NAME]...`. Pass UTF-8 JSON objects, one per line on stdin. Each line receives a single JSON response on stdout. EOF drops drafts. Use `axc protocol --json` for the generated structural request schema. Runtime checks enforce types, limits, ownership and state. No socket or network access is required.
+
+Only an owner starts the process. A read grant exposes that binding. An edit grant includes read access and permits only body changes. No bindings are accessible by default. Up to 128 can be granted. A grant is fixed at startup. No request can add dependencies, change signatures, weaken constraints, read files, execute shell commands, rename bindings or roll back the workspace. A client with separate access to the owner's operating system or database is outside this boundary.
+
+## One change
+
+Prepare a disposable workspace once as owner.
+
+```sh
+axc store init policy.axdb
+axc store add policy.axdb 0 plans.eligible examples/selection.ax
+axc session policy.axdb --edit plans.eligible
+```
+
+Send the following requests in order. Substitute the current `ref` returned by `begin` and replace it with the new one from `patch`.
+
+```json
+{"op":"begin"}
+{"op":"context","ref":"CURRENT"}
+{"op":"patch","ref":"CURRENT","mode":"delta","text":"if all_areas: return paid"}
+{"op":"run","ref":"NEW","args":[true,true,0]}
+{"op":"compare","ref":"NEW","except":"all_areas"}
+{"op":"verify","ref":"NEW"}
+{"op":"commit"}
+```
+
+The test returns true. The comparison proves unchanged behavior outside nationwide selections. Verification checks the original contract, which here only requires safety. The commit publishes revision 2. A fresh process can export the committed source with `axc store show policy.axdb plans.eligible`.
+
+## Requests
+
+| Operation | Fields and behavior |
+| --- | --- |
+| `hello` | Protocol and compiler versions, operation names and edit modes. |
+| `begin` | Pin a snapshot and get names, current refs, result types and edit permissions. Optional integer `revision` rejects a different head. |
+| `search` | Filter granted bindings by case-insensitive name or parameter substring `query`, exact result `returns` or parameter `types`. Page with `offset` and `limit` (1–32). |
+| `context`, `source` | Use `ref`. Return the complete current scalar context or normalized projection. Contracts are immutable. |
+| `choices`, `holes` | Use `ref`. Optional `path` for choices, default `body`. Options describe syntax only. Paths count children from zero. |
+| `patch` | Use `ref`, `mode` and the payload below. Success replaces that binding's ref. Invalid edits leave the current draft unchanged. |
+| `check`, `verify` | Use `ref`. Check reports structural type and holes. Verification runs all obligations from scratch. Request `full: true` for proof details. |
+| `run` | Use `ref` and positional JSON `args`. Test a single input in the interpreter. |
+| `compare` | Use `ref` and optional prefix predicate `except` to compare with the pinned implementation on the remaining nonempty domain. |
+| `commit` | Reprove all changed bodies and publish them together under [workspace conflict rules](workspaces.md). |
+| `abort` | Discard all drafts, leave the published snapshot untouched and invalidate refs. |
+
+For a `patch`, the `prefix` mode takes `text` and optional node `path`. It can introduce typed holes. The `infix`, `math`, `function` and `delta` modes take `text` for the entire body as in [expression edits](edits.md). A delta always uses the pinned original as its previous behavior. The `solve` mode takes no payload and asks for a unique implementation of the pinned contract. The `reuse` mode takes `from`, the ref of a granted definition. It maps parameter positions, checks signature compatibility and proves the copied body against the destination contract.
+
+Refs are opaque and local to the session. A successful patch invalidates the prior ref even if the body is unchanged. The entire grant set counts as read. An ordinary proof failure leaves drafts available for repair. A conflict drops the transaction. Begin again against the current snapshot before reapplying a reviewed change. A successful commit also invalidates all refs. `compare` is a diagnostic unless the owner independently makes its relation a required acceptance check.
+
+The request limit is 131,072 bytes including the newline and the normalized JSON representation must also fit. Duplicate fields, extra fields and non-finite numbers are rejected. The default read budget is 4,096 encoded ASCII bytes. Set `budget` from 256 to 262,144 on a read request. If the complete payload does not fit, `context_overflow` reports its size. No requirement is silently hidden. Edit responses do not take a budget. A status of `typed`, `tested` or `draft` cannot authorize a verified publication.

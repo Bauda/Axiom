@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 
 The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md) adds an eligibility rule while keeping every old decision that still satisfies it. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
-[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Workspaces](spec/workspaces.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
 
 ## Status
 

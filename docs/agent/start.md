@@ -25,3 +25,5 @@ To clear unsigned bits in a mathematical function edit, use `return word & ~mask
 Owners can initialize a verified workspace with `axc store init project.axdb` and `axc store add project.axdb 0 examples.retry examples/retry.ax`. Read it with `axc store show project.axdb examples.retry`. Keep the returned event digest separately for `axc store audit project.axdb EVENT`. See [workspace administration](../../spec/workspaces.md) for rollback and verification after upgrades.
 
 For a partial change try `axc grammar examples/selection.ax --delta --json`. Pass the returned grammar to a compatible decoder. Submit the code to `axc put FILE --delta TEXT` for verification.
+
+For an owner-granted session, send `{"op":"begin"}` and keep the returned `ref`. Use `context`, `patch`, `verify` and `commit`. After each successful patch use the new ref. `axc protocol --json` gives the schema and [scoped sessions](../../spec/sessions.md) has a full example.

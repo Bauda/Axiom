@@ -38,6 +38,10 @@ def dispatch(args):
             return {"version": VERSION}
         case ["docs", "start"] | [] | ["--help"]:
             return card.start()
+        case ["protocol"]:
+            from .session import protocol
+
+            return protocol()
         case ["store", *parts]:
             from .workspace import administer
 
@@ -149,6 +153,10 @@ def main():
     if args[-1:] == ["--json"]:
         args.pop()
     try:
+        if args[:1] == ["session"]:
+            from .session import serve
+
+            return serve(args[1:], sys.stdin.buffer, sys.stdout)
         doc = dispatch(args)
         code = {"refuted": 3, "unsupported": 3, "unknown": 3, "inconsistent": 5}.get(
             doc.get("status"), 0

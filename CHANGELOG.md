@@ -13,5 +13,6 @@
 - Added checked unsigned bit operations, arithmetic updates to locals and proved alternatives for large product comparisons.
 - Supported masked complement in mathematical edits and reduced bit-vector translation overhead in synthesis.
 - Added verified SQLite workspaces with rollback, audit and body edit conflict checks, plus a bounded grammar for partial changes.
+- Added scoped JSON edit sessions, fresh handles, typed node replacement, verified reuse and a generated request schema.
 
 There is no stable release yet.
