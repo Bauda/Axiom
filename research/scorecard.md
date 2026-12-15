@@ -19,7 +19,7 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Local vs frontier success and cost | Unmeasured |
 | Same model vs conventional tools, ablations | [020](020-results.md) suggestions versus Python +3.33 pp [−5.00, 11.67]. Same choices in Python tied. [014](014-results.md) checked edits versus Python functions −17.5 pp [−28.3, −6.7]. Same replies versus Python −10.0 [−16.7, −4.2]. Earlier [007](007-results.md) compact comparison +10 [−7.5, 27.5]. |
 | Time, energy, tokens and labor per change | 020 suggestions 9,800 tokens and 56.58 stage seconds per pass. Located Python 6,283 and 35.09. 014 Axiom helper 2,136.3 tokens and 18.579 stage seconds per pass. Python 1,401.3 and 11.727. 011 guide 7,156 and 4.99 interaction seconds on different tasks. Full-machine energy, money and labor unmeasured. |
-| Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
+| Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. [Stateful services](022-results.md) took 1.228× for transitions, 1.642× framed, 1.175× process and 0.774× peak RSS versus matched Rust. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | [011](011-results.md) 4/8 new repairs with a live menu, 5/8 with a repeated request, 3/8 with command grammar, 0/8 with raw JSON packet. [009](009-results.md) 0/8 per arm. |
 | Warm incremental p95 on 10,000 definitions | [010](010-leaf.md) Windows leaf check 1.813 ms, verification 7.648 ms. WSL2 0.966 and 6.087 ms. [High fan-out](010-fanout.md) Windows check 0.242 ms, proof 98.40 ms, total 248.80 ms. WSL2 0.205 / 66.41 / 178.80 ms. |
@@ -54,6 +54,8 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [020 stateful decisions](020-results.md) measured 16/120 with suggestions and contrasting histories, 12/120 writing a condition in Python and 21/120 with the location hint alone in Python. Checking all 198 offered choices showed only 15 of 40 requests could be solved by selection. An automatic first choice passed five.
 
 [021 compatibility replay](021-replay.md) recovered 23 previously correct Python replies at the checked boundary, from 102/360 to 125/360 with zero losses. The primary replay reached 58/120 versus the separate Python baseline at 67/120. Original trial outcomes remain unchanged.
+
+[022 services](022-results.md) found better transition times relative to Rust after removing proved assertions, with little effect on end-to-end ratios. The UTF-8 frame test was up to 4.042× slower in the proof-guided build. Both 40-round runs and their hardware counter data are available.
 
 [023 binary sequence proofs](023-results.md) resolved 375/375 checks versus 281 with the solver-only strategy, +25.1 pp [20.8, 29.6] on 125 generated program families. The 500 ms comparison includes valid and mutated checks. Independent native cross-checks found zero differences in 2,040 Linux invocations and 510 Windows invocations.
 

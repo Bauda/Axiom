@@ -35,7 +35,7 @@ For decision changes run `python -m bench.policy_lab --full --plain` then `pytho
 
 ## Stateful services
 
-[022](../research/022-design.md) compares all three applications and a separate UTF-8 and hash program against two Rust decoders. Use the Linux toolchain above. Run `python3 -m bench.streams.check --events 2048` for correctness. The isolated timing command is `python3 -m bench.streams.run ../streams --samples 40 --core 4`. Use `python3 -m bench.streams.report ../streams` to recalculate the estimates. Collect the optional hardware counters in a separate process as described in the protocol. Avoid concurrent inference during timing and counter collection.
+[022](../research/022-design.md) compares all three applications and a separate UTF-8 and hash program against two Rust decoders. Use the Linux toolchain above. Run `python3 -m bench.streams.check --events 2048` for correctness. The isolated timing command is `python3 -m bench.streams.run ../streams --samples 40 --core 4`. Use `python3 -m bench.streams.report ../streams` to recalculate the estimates. Collect the optional hardware counters in a separate process as described in the protocol. Avoid concurrent inference during timing and counter collection. The [full results](../research/022-results.md) include all raw records. Run `python -m bench.tables research/022-v14 --check` to verify the generated appendix.
 
 ## Stateful differential testing
 
