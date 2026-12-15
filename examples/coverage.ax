@@ -1,0 +1,4 @@
+def eligible paid:bool all_areas:bool count:u32 -> bool
+effects pure
+post or not all_areas eq result paid
+body ?

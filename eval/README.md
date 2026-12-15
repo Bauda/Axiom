@@ -24,3 +24,7 @@ This is a defense-in-depth development runner, with the kernel, system libraries
 - [Prospective 40-task design](../research/003-design.md) with local conventional controls. The Linux Rust adapter compiles in disposable namespaces and links with GNU ld. The build sandbox needs threads and a private writable output directory. Execution uses a separate restricted sandbox.
 - [Results and conventional wrapper defect](../research/003-results.md). Recompute with `python -m eval.analysis research/003-attempts.csv` from the root.
 - `python -m eval.report TRIAL_DIR NEW_CSV` exports outcomes, token usage and request times for these smoke experiments. Review the CSV before publishing. Keep the trial directory private and outside the checkout.
+
+## Public synthesis study
+
+Run `python3 -m eval.contracts run ../contracts.csv` in the same Linux environment as the judge. Recompute the table without executing candidates via `python3 -m eval.contracts report research/005-observations.csv`. Read the [design and limitations](../research/005-synthesis.md).

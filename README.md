@@ -13,12 +13,13 @@ axc check examples/midpoint.ax --json
 axc run examples/midpoint.ax 0 4294967295 --json
 axc verify examples/midpoint.ax --json
 axc demo midpoint --json
+axc solve examples/coverage.ax --preserve examples/selection.ax --json
 axc build examples/retry.ax -o retry.exe
 ./retry.exe 9 20
 python -m unittest discover -s tests -v
 ```
 
-The midpoint is `2147483647`. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
+The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md) adds an eligibility rule while keeping every old decision that still satisfies it. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
 [Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
 

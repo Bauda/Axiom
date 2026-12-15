@@ -1,0 +1,3 @@
+def eligible paid:bool all_areas:bool count:u32 -> bool
+effects pure
+body and not all_areas le count 10

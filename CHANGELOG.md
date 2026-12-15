@@ -8,5 +8,6 @@
 - Added the x86-64 native backend, LLVM inspection and replayable midpoint and retry demos.
 - Added familiar expression edits, checked mathematical translation and bounded GBNF export.
 - Added verified behavior comparisons with scoped exceptions and a native proof-guided optimization policy. Use `--guarded` to retain arithmetic guards.
+- Added `solve` with ambiguity witnesses and optional preservation of all legal prior results.
 
 There is no stable release yet.

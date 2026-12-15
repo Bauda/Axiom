@@ -24,5 +24,6 @@ def start():
         "arities": ARITY,
         "types": {"bool": ["false", "true"], **BOUNDS},
         "edit": "put FILE --math EXPR translates a Python-style integer expression under two proofs. The returned source preserves the signature and contracts. --infix uses machine arithmetic. --prefix accepts core syntax. No files are modified.",
+        "solve": "For body ? use axc solve FILE --json. Add --preserve OLD before --json to keep every prior output satisfying the new postcondition. Ambiguous changes need a stronger rule.",
         "limits": "check checks structure and types. run checks one input. verify proves all-input safety and the written postcondition. Use the verify and native extras to prove and build.",
     }

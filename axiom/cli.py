@@ -49,6 +49,11 @@ def dispatch(args):
             return verify(parse(read_source(path)), timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
+        case ["solve", path] | ["solve", path, "--preserve", _]:
+            from .synthesis import solve
+
+            old = parse(read_source(args[-1])) if len(args) == 4 else None
+            return solve(parse(read_source(path)), old)
         case ["compare", before, after] | ["compare", before, after, "--except", _]:
             from .relate import compare
 

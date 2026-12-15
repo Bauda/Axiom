@@ -17,3 +17,7 @@ Can a compiler generate safe code directly from a functional postcondition, defe
 ## 2026-12-15 · Prove behavior before eliminating redundant work
 
 Use exact path obligations and translation validation for the [measured arithmetic bottlenecks](research/004-scalar.md). Recheck every definition before lowering. Use the same relation checker for human or model edits through `axc compare`. Retain the fully guarded path as an independent control. Disable either optimization on a mismatch. Larger workloads, including memory access, still require separate evidence.
+
+## 2026-12-15 · Let the previous version constrain a repair
+
+Offer pointwise preservation only on explicit request. A new contract can be incomplete. An old answer that still satisfies it fixes the result for that input. If the remaining relation still admits two outputs, show both and decline to choose. [The contract experiment](research/005-synthesis.md) supports exposing this operation. The cost of writing the rules remains an open question.

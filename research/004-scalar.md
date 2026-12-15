@@ -39,3 +39,7 @@ This suite covers five scalar kernels only. It cannot establish Rust parity for 
 ## Differential gate
 
 Seed 734005 generated 192 programs. Each program ran on 512 random inputs plus boundary cases and malformed values, across unoptimized guarded, optimized guarded and optimized proof-guided builds. There were 334,137 comparisons against the evaluator, zero mismatches and zero unresolved proofs. These samples cover Linux x86-64. The reference evaluator and lowering share a parser and typed tree. Both could agree on a frontend bug.
+
+## Same-machine repeat
+
+A fresh GitHub clone at [4fd0ed0](https://github.com/Bauda/Axiom/commit/4fd0ed015d1ee47277bfb2fc70ca7e8c3bd552b4) reproduced the optimized run with a new build, the same seed and 40 new rounds. Matched kernel time was 0.948× [0.945, 0.952], whole process time 0.960× [0.957, 0.963] and peak RSS 1.000×. Worst matched ratio was 1.004×. Idiomatic kernel time was 0.835× [0.832, 0.837]. Run `python3 -m bench.report research/004-repeat.csv` on the [repeat samples](004-repeat.csv). This checks checkout and timing repeatability on one host. It does not test portability or an independent task set.
