@@ -15,6 +15,10 @@ MODULE = {
         "FILE",
         "Prove every definition against declared callee interfaces. Tail calls need strict decrease. A counterexample using abstract results can indicate an insufficient postcondition.",
     ),
+    "revise": (
+        "FILE NAME [-o NEW_PATH]",
+        "Keep a verified module in memory. Edit only NAME's final prefix body. Send a head request on stdin for scope and revision. Save once with an owner-supplied new path after a fresh proof. See recipe.revise.",
+    ),
     "impact": (
         "BEFORE AFTER",
         "Verify both documents in order. List changed interfaces and local bodies, proof reuse and relinking. Any unresolved callee blocks publication.",
@@ -36,7 +40,7 @@ MODULE = {
 CLI = {
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, compare impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -387,7 +391,22 @@ def records():
         },
         args=[6],
         result=6,
-        related=["module.verify", "module.build", "language.tail"],
+        related=["module.verify", "module.build", "language.tail", "module.revise"],
+    )
+    yield dict(
+        id="recipe.revise",
+        summary="Save the module from language.module as fee.axm. Start axc module revise fee.axm fee -o changed.axm. Send one JSON object per line. Only proved edits advance the revision. Any error leaves the current body available.",
+        commands=[
+            {"op": "head"},
+            {"op": "edit", "base": 0, "body": "min n 4"},
+            {"op": "event", "revision": 0},
+            {"op": "restore", "base": 1, "revision": 0},
+            {"op": "edit", "base": 2, "body": "min n 3"},
+            {"op": "save", "base": 3},
+        ],
+        expected=["ready", "proved", "recorded", "proved", "proved", "saved"],
+        limits="Initial verification covers the entire module. Up to 512 changes. A stale base fails. Save verifies again, writes only a new file and requires hard links. EOF drops the in-memory history.",
+        related=["language.module", "module.revise", "error.conflict"],
     )
     yield dict(
         id="language.tail",
@@ -430,7 +449,8 @@ def records():
             id="module." + name,
             summary=summary,
             syntax=f"axc module {name} {args}",
-            related=["language.module", "cli.module"],
+            related=["language.module", "cli.module"]
+            + (["recipe.revise"] if name == "revise" else []),
         )
     for name, (args, summary) in STORE.items():
         yield dict(

@@ -10,8 +10,8 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev3"
-VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", PREVIOUS, VERSION)
+PREVIOUS = "0.1.0.dev4"
+VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", "0.1.0.dev3", PREVIOUS, VERSION)
 ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
 OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
 
@@ -78,7 +78,14 @@ def migration(since):
                 if since in ("0.1.0.dev1", "0.1.0.dev2")
                 else []
             ),
-            "Use session.guide after begin on one editable binding for a live menu and an optional decoder grammar.",
+            *(
+                [
+                    "Use session.guide after begin on one editable binding for a live menu and an optional decoder grammar."
+                ]
+                if since != "0.1.0.dev4"
+                else []
+            ),
+            "Use module.revise to verify successive changes to one module body. Saving requires an owner-selected new output path and a full independent rebuild.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

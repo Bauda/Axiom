@@ -52,3 +52,5 @@ See `axc docs get language.familiar` for local rebinding, finite tuple membershi
 For a complete call graph use `axc docs get language.module`. Save its `module` object as JSON, then use `axc module verify FILE` and `axc module run FILE 6`. The output is 6. See `language.tail` for bounded recursion and [module rules](../../spec/modules.md) for proof scope.
 
 For a small client with one editable binding, use [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
+
+To change a shared rule with an unchanged signature, use `axc module revise examples/parcel.axm rules.base -o changed.axm`. Send `{"op":"head"}` then `{"op":"edit","base":0,"body":"min units 175"}`. After a proved reply save with `{"op":"save","base":1}`. Persist the replies for review. The previous file is untouched. Get `recipe.revise` for rollback or see [live module revisions](../../spec/modules.md#live-module-revisions).

@@ -13,7 +13,11 @@ from .verify import Budget, Encoder, domain, variable, verify, z
 
 @lru_cache(maxsize=1)
 def module_policy():
-    files = [Path(__file__), Path(__file__).with_name("modules.py")]
+    files = [
+        Path(__file__),
+        Path(__file__).with_name("modules.py"),
+        Path(__file__).with_name("revision.py"),
+    ]
     return digest(
         "modular-policy", [policy(), *[hashlib.sha256(p.read_bytes()).hexdigest() for p in files]]
     )

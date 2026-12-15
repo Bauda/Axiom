@@ -10,7 +10,7 @@ from .modules import MAX_MODULE_BYTES, execute, resolve
 from .session import unique
 
 
-def read(path):
+def document(path):
     if path == "-":
         data = sys.stdin.buffer.read(MAX_MODULE_BYTES + 1)
     else:
@@ -20,9 +20,13 @@ def read(path):
         raise Fault("limit", resource="module bytes")
     try:
         doc = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique)
-        return resolve(doc)
+        return doc
     except (ValueError, RecursionError) as err:
         raise Fault("module_shape", expected="UTF-8 JSON with distinct keys") from err
+
+
+def read(path):
+    return resolve(document(path))
 
 
 def report(result):
@@ -63,6 +67,18 @@ def command(args, argument):
                 linked=m.identity,
                 visits=m.visits[m.entry],
             )
+        case ["revise", path, name] | ["revise", path, name, "-o", _]:
+            if path == "-":
+                raise Fault("usage", expected="module revise needs a file and commands on stdin")
+            from .revision import serve
+
+            return serve(
+                document(path),
+                name,
+                args[-1] if len(args) == 5 else None,
+                sys.stdin.buffer,
+                sys.stdout,
+            )
         case ["verify", path]:
             return report(Engine().verify(read(path)))
         case ["run", path, *values]:
@@ -86,4 +102,6 @@ def command(args, argument):
                 }[view],
             }
         case _:
-            raise Fault("usage", expected="module check, verify, run, impact, build or inspect")
+            raise Fault(
+                "usage", expected="module check, verify, run, impact, revise, build or inspect"
+            )

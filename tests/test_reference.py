@@ -177,6 +177,21 @@ class Reference(unittest.TestCase):
                 if z:
                     self.assertEqual(Engine().verify(module)["status"], "proved")
 
+    @unittest.skipIf(z is None, "solver optional")
+    def test_module_recipe(self):
+        from axiom.modules import execute, resolve
+        from axiom.revision import Editor
+
+        recipe = lookup("get", query="recipe.revise")
+        doc = lookup("get", query="language.module")["module"]
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "changed.axm"
+            editor = Editor(doc, "fee", output)
+            self.assertEqual(
+                [editor.request(q)["status"] for q in recipe["commands"]], recipe["expected"]
+            )
+            self.assertEqual(execute(resolve(json.loads(output.read_bytes())), (6,)), 4)
+
     def test_examples(self):
         for topic in catalog()[1].values():
             if "source" in topic:

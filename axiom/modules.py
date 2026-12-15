@@ -1,6 +1,7 @@
 """Closed modules with typed calls, pinned dependencies and bounded tail groups."""
 
 from dataclasses import dataclass, replace
+from functools import cached_property
 from types import MappingProxyType
 
 from .core import Definition, Expr, Fault, digest
@@ -45,7 +46,7 @@ class Routine:
     def dependencies(self):
         return tuple(s.target for s in self.steps)
 
-    @property
+    @cached_property
     def identity(self):
         return digest(
             "routine",
@@ -225,23 +226,41 @@ def components(units):
     return groups, tuple(order), visits
 
 
-def links(units, order, groups):
-    linked = {}
-    local = {name: unit.identity for name, unit in units.items()}
+def relink(units, order, groups, previous=None):
+    """Dependency order is required. A partial order must include the complete caller closure."""
+    linked = dict(previous) if previous is not None else {}
     for name in order:
         records = [
-            [local[member], [linked[k] for k in units[member].dependencies]]
+            [units[member].identity, [linked[k] for k in units[member].dependencies]]
             for member in groups[name]
         ]
         linked[name] = digest("linked", records)
     return linked
 
 
+def callers(module, target):
+    """All rooted implementations that contain target, including entire tail cycles."""
+    module.calls(target)
+    parents = {name: [] for name in module.order}
+    for name, unit in module.units.items():
+        for dep in unit.dependencies:
+            parents[dep].append(name)
+        if unit.tail:
+            parents[unit.tail.target].append(name)
+    todo, seen = [target], {target}
+    while todo:
+        for parent in parents[todo.pop()]:
+            if parent not in seen:
+                todo.append(parent)
+                seen.add(parent)
+    return tuple(name for name in module.order if name in seen)
+
+
 def resolve(doc):
     headers = signatures(doc)
     units = {name: routine(value, name, headers) for name, value in doc["bindings"].items()}
     groups, order, visits = components(units)
-    linked = links(units, order, groups)
+    linked = relink(units, order, groups)
     entry = doc["entry"]
     snapshot = digest("module-snapshot", [doc, linked])
     return Module(

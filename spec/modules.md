@@ -42,3 +42,21 @@ axc module build examples/parcel.axm -o parcel.exe --json
 ```
 
 The parcel result is 215. Impact verifies both inputs and reports changes to interfaces, local proofs and linked dependencies. Module documents and [scalar workspace transactions](sessions.md) are separate interfaces in this version. Module commands do not update a workspace.
+
+## Live module revisions
+
+`axc module revise FILE NAME [-o NEW_PATH]` accepts one JSON object per line on stdin, with the [session framing limits](sessions.md). The input module must be a file. The owner selects a single editable final body, plus an optional new output path. The whole module must verify before the first request. No client-supplied paths, types, declarations, effects, references or certificates are accepted. Editing a member of a tail group only changes the base-case body.
+
+| Request | Action |
+| --- | --- |
+| `{"op":"head"}` | Read current receipt, scope, contract, fan-out and save permission. |
+| `{"op":"edit","base":0,"body":"min units 175"}` | Replace the current target's complete final expression in its original scope. Reject holes. A semantically identical syntax tree leaves the revision unchanged. |
+| `{"op":"event","revision":0}` | Retrieve an accepted receipt including its canonical body. |
+| `{"op":"restore","base":1,"revision":0}` | Verify a previous body, restoring its precise source and snapshot as a new revision. Restoring the current source is a no-op. |
+| `{"op":"save","base":2}` | Reparse the complete projected document, compare it to the in-memory graph and verify in a fresh engine. Require an identical linked proof key. Publish once to the owner-selected unused path. |
+
+A nonnegative integer base must exactly match the current revision, starting at zero. `proved` accepts a change, `unchanged` retains the head. Errors, unresolved proofs and invalid stale requests do not advance it. The limit is 512 accepted changes per process. Every receipt covers revision, action, previous event digest, binding, snapshot, linked entry, full proof key and body. Its event hash uses tag `module-event`. Retain the receipts externally for review. The history is process-local and discarded at EOF. The saved document contains only the ordinary module. The owner can version it in Git.
+
+The editor keeps all signatures, call sites and tail edges fixed. The inbound closure follows both ordinary and tail edges, including each member of an affected cycle. Recompute linked identities of all affected roots in dependency order. Every proof key is checked against the current engine. Unchanged caller obligations can use the same key even when their linked code changes. A failure leaves the prior graph intact. The proof covers the stated contracts. Separate behavioral tests remain necessary.
+
+Saving serializes compact sorted JSON up to the module size limit. A complete, synced temporary file in the destination directory is hard linked under the new name, then the temporary name is removed. Existing names are never replaced. Require a trusted directory and hard-link support. A crash can leave a temporary name, and media durability of the directory entry depends on the filesystem. The input file is a snapshot read at startup. No lock is held on it. Use the scalar workspace service when concurrent durable transactions are needed.

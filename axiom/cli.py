@@ -168,6 +168,8 @@ def main():
 
             return serve(args[1:], sys.stdin.buffer, sys.stdout)
         doc = dispatch(args)
+        if doc is None:  # A streaming command already emitted its individual replies.
+            return 0
         code = {"refuted": 3, "unsupported": 3, "unknown": 3, "inconsistent": 5}.get(
             doc.get("status"), 0
         )
