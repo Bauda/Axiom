@@ -6,6 +6,8 @@ import json
 import math
 import random
 import statistics
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from eval.analysis import percentile
@@ -15,18 +17,33 @@ from .data import PROGRAMS, SEED
 from .run import METRICS, count, designs, schedule
 
 
-def table(info, rows):
+@dataclass(frozen=True)
+class Layout:
+    study: str
+    seed: int
+    programs: tuple
+    stages: tuple
+    designs: Callable
+    count: Callable
+
+
+STREAM = Layout(
+    "stream-release-1", SEED, PROGRAMS, ("step", "frame", "process", "rss"), designs, count
+)
+
+
+def table(info, rows, *, layout=STREAM):
     rounds = info["samples"]
     arms = tuple(info["arms"])
     if (
-        info["study"] != "stream-release-1"
-        or info["seed"] != SEED
+        info["study"] != layout.study
+        or info["seed"] != layout.seed
         or type(rounds) is not int
         or not 1 <= rounds <= 1000
         or arms != ARMS
     ):
         raise ValueError("unrecognized schedule")
-    cases = list(designs())
+    cases = list(layout.designs())
     if set(info["inputs"]) != {case.name for case in cases}:
         raise ValueError("missing fixture")
     for case in cases:
@@ -34,18 +51,27 @@ def table(info, rows):
         if (
             options["bytes"] <= 0
             or options["reply_bytes"] <= 0
-            or options["repeats"] != count(case, options["bytes"])
+            or options["repeats"] != layout.count(case, options["bytes"])
         ):
             raise ValueError("invalid repeat count")
         for field in ("in_sha256", "out_sha256"):
             if len(bytes.fromhex(options[field])) != 32:
                 raise ValueError("missing fixture digest")
+        if case.stage == "kernel":
+            process = case.name.removesuffix("kernel") + "process"
+            if (
+                options["out_sha256"] != info["inputs"][process]["out_sha256"]
+                or options["in_sha256"] != info["inputs"][process]["in_sha256"]
+            ):
+                raise ValueError("kernel and process disagree")
         if case.stage == "step":
             frame = case.name.removesuffix("step") + "frame"
             if options["out_sha256"] != info["inputs"][frame]["out_sha256"]:
                 raise ValueError("frame and step disagree")
     values = {}
-    for expected, r in zip(schedule(arms, rounds), rows, strict=True):
+    for expected, r in zip(
+        schedule(arms, rounds, seed=layout.seed, generate=layout.designs), rows, strict=True
+    ):
         i, case, position, arm = expected
         if (i, case.name, position, arm) != (
             int(r["round"]),
@@ -77,10 +103,10 @@ def interval(logs, draws):
     ]
 
 
-def summarize(info, rows, *, replicates=5000):
-    values = table(info, rows)
+def summarize(info, rows, *, replicates=5000, layout=STREAM):
+    values = table(info, rows, layout=layout)
     rounds = info["samples"]
-    rng = random.Random(SEED)
+    rng = random.Random(layout.seed)
     draws = [rng.choices(range(rounds), k=rounds) for _ in range(replicates)]
     result = {
         "version": info["version"],
@@ -89,7 +115,7 @@ def summarize(info, rows, *, replicates=5000):
         "absolute": {},
         "paired": {},
     }
-    for case in designs():
+    for case in layout.designs():
         spec = info["inputs"][case.name]
         result["absolute"][case.name] = item = {}
         for arm in info["arms"]:
@@ -114,10 +140,10 @@ def summarize(info, rows, *, replicates=5000):
             item[arm] = metrics
     for other in info["arms"][1:]:
         ratios = {}
-        for stage in ("step", "frame", "process", "rss"):
+        for stage in layout.stages:
             metric = "rss_kib" if stage == "rss" else "elapsed_ns"
             logs = {}
-            for case in designs():
+            for case in layout.designs():
                 if case.stage != ("process" if stage == "rss" else stage):
                     continue
                 logs[case.name] = [
@@ -128,7 +154,7 @@ def summarize(info, rows, *, replicates=5000):
                     for i in range(rounds)
                 ]
             groups = {"geomean": list(logs.values())}
-            for program in PROGRAMS:
+            for program in layout.programs:
                 matching = [v for k, v in logs.items() if k.startswith(program + "-")]
                 if matching:
                     groups[program] = matching
@@ -139,10 +165,10 @@ def summarize(info, rows, *, replicates=5000):
     return result
 
 
-def report(directory):
+def report(directory, *, layout=STREAM):
     info = json.loads((directory / "builds.json").read_bytes())
     with (directory / "samples.csv").open("r", encoding="ascii", newline="") as f:
-        return summarize(info, csv.DictReader(f))
+        return summarize(info, csv.DictReader(f), layout=layout)
 
 
 def main():

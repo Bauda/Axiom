@@ -93,10 +93,10 @@ def measure(work, case, arm, info):
     }
 
 
-def schedule(arms, samples):
-    rng = random.Random(SEED)
+def schedule(arms, samples, *, seed=SEED, generate=designs):
+    rng = random.Random(seed)
     for index in range(samples):
-        cases = list(designs())
+        cases = list(generate())
         rng.shuffle(cases)
         for case in cases:
             order = list(arms)
@@ -122,17 +122,24 @@ def benchmark(work, out, core, samples, arms=ARMS):
         info["builds"][app] = build(work, app, arms)
         info["preflight"][app] = verify(work, app, 512, arms)
     info["inputs"] = prepare(work, arms)
+    collect(work, out, info, designs)
+
+
+def collect(work, out, info, generate):
+    arms, samples = info["arms"], info["samples"]
     with (out / "builds.json").open("x", encoding="ascii", newline="\n") as f:
         json.dump(info, f, sort_keys=True, indent=2)
         f.write("\n")
-    for case in designs():
+    for case in generate():
         for arm in arms:
             measure(work, case, arm, info["inputs"][case.name])
     print("Warmups complete", flush=True)
     with (out / "samples.csv").open("x", encoding="ascii", newline="") as sink:
         writer = None
         last = -1
-        for index, case, position, arm in schedule(arms, samples):
+        for index, case, position, arm in schedule(
+            arms, samples, seed=info["seed"], generate=generate
+        ):
             if last != index:
                 sink.flush()
                 last = index

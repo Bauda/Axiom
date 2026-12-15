@@ -116,34 +116,40 @@ def build(work, app, arms=ARMS, *, profile=False):
         else:
             raise ValueError(arm)
         compile_ms = elapsed(start)
-        programs = {}
-        for kind in ("kernel", "stdio"):
-            start = time.monotonic()
-            dest = prefix / f"{arm}-{kind}"
-            run(["cc", str(prefix / (kind + ".o")), str(obj), *LFLAGS, "-o", str(dest)])
-            link_ms = elapsed(start)
-            stripped = dest.with_suffix(".stripped")
-            run(["strip", "-o", str(stripped), str(dest)])
-            programs[kind] = {
-                "stripped_bytes": stripped.stat().st_size,
-                "link_ms": link_ms,
-                "bytes": os.stat(dest).st_size,
-                "text": int(run(["size", str(dest)]).splitlines()[1].split()[0]),
-                "sha256": hashlib.sha256(dest.read_bytes()).hexdigest(),
-            }
-        if profile:
-            allocators = ("malloc", "calloc", "realloc", "posix_memalign", "aligned_alloc")
-            run(
-                [
-                    "cc",
-                    str(prefix / "diagnose.o"),
-                    str(prefix / "probes.o"),
-                    str(obj),
-                    *["-Wl,--wrap=" + name for name in allocators],
-                    *LFLAGS,
-                    "-o",
-                    str(prefix / (arm + "-diagnose")),
-                ]
-            )
+        programs = link_programs(prefix, arm, obj, profile)
         info["arms"][arm] = {"compile_ms": compile_ms, "programs": programs}
     return info
+
+
+def link_programs(prefix, arm, obj, profile, extra=()):
+    programs = {}
+    for kind in ("kernel", "stdio"):
+        start = time.monotonic()
+        dest = prefix / f"{arm}-{kind}"
+        run(["cc", str(prefix / (kind + ".o")), str(obj), *extra, *LFLAGS, "-o", str(dest)])
+        link_ms = elapsed(start)
+        stripped = dest.with_suffix(".stripped")
+        run(["strip", "-o", str(stripped), str(dest)])
+        programs[kind] = {
+            "stripped_bytes": stripped.stat().st_size,
+            "link_ms": link_ms,
+            "bytes": os.stat(dest).st_size,
+            "text": int(run(["size", str(dest)]).splitlines()[1].split()[0]),
+            "sha256": hashlib.sha256(dest.read_bytes()).hexdigest(),
+        }
+    if profile:
+        allocators = ("malloc", "calloc", "realloc", "posix_memalign", "aligned_alloc")
+        run(
+            [
+                "cc",
+                str(prefix / "diagnose.o"),
+                str(prefix / "probes.o"),
+                str(obj),
+                *extra,
+                *["-Wl,--wrap=" + name for name in allocators],
+                *LFLAGS,
+                "-o",
+                str(prefix / (arm + "-diagnose")),
+            ]
+        )
+    return programs

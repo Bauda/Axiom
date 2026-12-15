@@ -23,13 +23,21 @@ def inspect(work, app, arm):
     sizes = {}
     for line in run(["nm", "-S", "--defined-only", str(binary)]).splitlines():
         fields = line.split()
-        if len(fields) == 4 and fields[-1] in ("ax_step", "ax_frame", "ax_decimal", "ax_utf8"):
+        if len(fields) == 4 and fields[-1] in (
+            "ax_step",
+            "ax_frame",
+            "ax_decimal",
+            "ax_utf8",
+            "ax_batch",
+            "ax_radix",
+            "ax_groups",
+        ):
             sizes[fields[-1]] = int(fields[1], 16)
     return sizes
 
 
-def counters(work, case, data, arm, metric):
-    repeats = count(case, len(data.source))
+def counters(work, case, data, arm, metric, repeat=count):
+    repeats = repeat(case, len(data.source))
     cmd = command(work, case.program, arm, case.stage, case.records, repeats, len(data.source))
     cmd[0] = str(work / case.program / (arm + "-diagnose"))
     env = {**os.environ, "AX_COUNTER": str(HARDWARE.index(metric))}
@@ -52,18 +60,24 @@ def counters(work, case, data, arm, metric):
 
 
 def collect(work, out, core, rounds):
+    collect_profile(
+        work, out, core, rounds, SEED, PROGRAMS, DISTRIBUTIONS, SIZES, build, datasets, count
+    )
+
+
+def collect_profile(work, out, core, rounds, seed, programs, modes, sizes, build_app, load, repeat):
     os.sched_setaffinity(0, {core})
     tools(work)
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     symbols = {}
     with (out / "counters.csv").open("x", encoding="ascii", newline="") as stream:
         writer = None
-        for app in PROGRAMS:
-            build(work, app, profile=True)
+        for app in programs:
+            build_app(work, app, profile=True)
             symbols[app] = {a: inspect(work, app, a) for a in ARMS}
-            for mode in DISTRIBUTIONS:
-                n = max(SIZES[app])
-                for kind, data in datasets(app, n, mode).items():
+            for mode in modes:
+                n = max(sizes[app])
+                for kind, data in load(app, n, mode).items():
                     if kind == "process" or (app == "utf8" and kind == "step"):
                         continue
                     case = Case(app, mode, n, kind)
@@ -74,7 +88,7 @@ def collect(work, out, core, rounds):
                             order = list(ARMS)
                             rng.shuffle(order)
                             for arm in order:
-                                observed = counters(work, case, data, arm, metric)
+                                observed = counters(work, case, data, arm, metric, repeat)
                                 row = {"round": i, **observed}
                                 if writer is None:
                                     writer = csv.DictWriter(
@@ -89,7 +103,15 @@ def collect(work, out, core, rounds):
         f.write("\n")
 
 
-def report(path):
+def report(path, *, cases=None):
+    if cases is None:
+        cases = (
+            Case(app, mode, max(SIZES[app]), stage)
+            for app in PROGRAMS
+            for mode in DISTRIBUTIONS
+            for stage in ("frame", "step")
+            if app != "utf8" or stage != "step"
+        )
     with path.open(encoding="ascii") as f:
         rows = list(csv.DictReader(f))
     index = {}
@@ -108,30 +130,23 @@ def report(path):
     if rounds != list(range(len(rounds))) or not rounds:
         raise ValueError("missing rounds")
     result = {}
-    for app in PROGRAMS:
-        for mode in DISTRIBUTIONS:
-            for stage in ("frame", "step"):
-                if app == "utf8" and stage == "step":
-                    continue
-                case = Case(app, mode, max(SIZES[app]), stage)
-                by_arm = {}
-                for arm in ARMS:
-                    series = {}
-                    allocations = 0
-                    for metric in HARDWARE:
-                        values = []
-                        for i in rounds:
-                            r = index.pop((case.name, arm, metric, i))
-                            if r["measured"]:
-                                values.append(int(r["measured"]) / int(r["events"]))
-                            allocations += int(r["allocation_calls"])
-                        series[metric] = (
-                            round(statistics.median(values), 5)
-                            if len(values) == len(rounds)
-                            else None
-                        )
-                    by_arm[arm] = {**series, "allocation_calls": allocations}
-                result[case.name] = by_arm
+    for case in cases:
+        by_arm = {}
+        for arm in ARMS:
+            series = {}
+            allocations = 0
+            for metric in HARDWARE:
+                values = []
+                for i in rounds:
+                    r = index.pop((case.name, arm, metric, i))
+                    if r["measured"]:
+                        values.append(int(r["measured"]) / int(r["events"]))
+                    allocations += int(r["allocation_calls"])
+                series[metric] = (
+                    round(statistics.median(values), 5) if len(values) == len(rounds) else None
+                )
+            by_arm[arm] = {**series, "allocation_calls": allocations}
+        result[case.name] = by_arm
     if index:
         raise ValueError("foreign counters")
     return result
