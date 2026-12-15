@@ -32,6 +32,11 @@ RECOVERY = {
         "Keep the current log. Audit before exporting to a separate store. No implicit eviction or automatic rollover.",
         "language.journal",
     ),
+    "flow_schema": (
+        "Unsupported schema projection, layout or defaults",
+        "Preserve effects, tables, old field names and types, text bound and frame capacity. Provide --default NAME=VALUE once per new input. Migration requires a higher schema number.",
+        "language.compatibility",
+    ),
     "flow_format": (
         "Malformed bounded flow document",
         "Use UTF-8 TOML flow = 1. Check exact field names, types, output arity, table sizes and a final True rule.",

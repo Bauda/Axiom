@@ -70,3 +70,7 @@ See the [application wire formats](../../examples/flows/README.md) for a map, ru
 ## Persistent histories
 
 Retrieve `axc docs get language.journal`. For a flow declaring both journal effects, the owner creates an empty log with `axc flow journal FILE init LOG` and runs `axc flow run FILE --stdio --journal LOG`. Add `--native` to compile a fresh worker. The program itself receives no path. Stop the writer before audit or recovery. Keep trusted tip values outside the log. See the [journal protocol](../../spec/journal.md).
+
+## Change a protocol
+
+Retrieve `axc docs get language.compatibility`. Use `axc flow compare BEFORE AFTER --default enabled=false` for one new boolean field. A changed reply or row can yield an abstract counterexample. Compare a narrower business policy with `--except "op == 3"` only when that is the intended scope. [Migrating an old journal](../../spec/journal.md#change-the-program) requires full preservation and a new path.

@@ -99,6 +99,17 @@ def command(args):
                 "input": data.decode() + "\n",
                 "output": Machine(flow).apply(data).decode(),
             }
+        case ["compare", a, b, *options] if not (a == b == "-"):
+            from .flow_relation import compare_flows
+            from .migrate import flags
+
+            adapter, guard = flags(read(a), read(b), options, migration=False)
+            return compare_flows(adapter, guard)
+        case ["migrate", a, b, log, "-o", out, *options] if not (a == b == "-"):
+            from .migrate import flags, migrate
+
+            adapter, tip = flags(read(a), read(b), options, migration=True)
+            return migrate(adapter, log, out, tip)
         case ["journal", path, *parts]:
             from .durable import manage
 

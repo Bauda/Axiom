@@ -7,6 +7,14 @@ from .repairs import RECOVERY, example
 from .session import MODES, OPERATIONS
 
 FLOW = {
+    "compare": (
+        "BEFORE AFTER [--default NAME=VALUE ...] [--except FORMULA]",
+        "Prove equal admission, selected rows, updates and old output fields at the given defaults. The optional exception is a total predicate on old input fields. See language.compatibility.",
+    ),
+    "migrate": (
+        "BEFORE AFTER LOG -o NEW_LOG [--default NAME=VALUE ...] [--expect TIP]",
+        "Owner only. Require a higher schema and full compatibility. Recompute the checked history under the new flow. Refuse an existing destination, corrupt log, mismatch or unproved change.",
+    ),
     "check": (
         "FILE",
         "Resolve typed record fields and ordered rule frames. Show effects, state bytes and identities. This does not prove the rules.",
@@ -521,6 +529,7 @@ def records():
         aliases=["stream", "flows", "table", "stateful"],
         related=[
             "language.rows",
+            "language.compatibility",
             "language.frames",
             "flow.edit",
             "flow.build",
@@ -562,13 +571,32 @@ def records():
             "error.journal_corrupt",
         ],
     )
+    yield dict(
+        id="language.compatibility",
+        summary="Check legacy histories from zero against a changed flow. Keep table layout, effects and text limit. Retain every input and output field by name and type. Reordering is allowed. Give each new input one explicit literal default. New outputs are ignored by legacy readers.",
+        syntax=[
+            "axc flow compare old.axf next.axf --default paused=false",
+            'axc flow compare old.axf changed.axf --except "op == 3"',
+            "axc flow migrate old.axf next.axf old.log -o next.log --default paused=false --expect TIP",
+        ],
+        scope="Prove both flows, then compare all equal rows satisfying both sets of invariants. Each old event outside the exception must give matching admission, keys, row values and old output fields. From zero, this inductively covers histories made only of these events. A refutation can involve unreachable rows or abstract text metadata.",
+        limits="Keep both sides of any exception inhabited. Only explicit inputs may appear in its formula. For migration stop writers first, keep the old log and use no exception. Audit the new tip before switching clients. Clauses in requires, invariant and ensures may be lists of 1 to 16 checked formulas conjoined in order.",
+        related=[
+            "language.flow",
+            "language.journal",
+            "flow.compare",
+            "flow.migrate",
+            "error.flow_schema",
+        ],
+    )
     for name, (args, summary) in FLOW.items():
         yield dict(
             id="flow." + name,
             summary=summary,
             syntax=f"axc flow {name} {args}",
             related=["cli.flow", "language.flow", "language.rows", "language.frames"]
-            + (["language.journal"] if name in ("journal", "run") else []),
+            + (["language.journal"] if name in ("journal", "run", "migrate") else [])
+            + (["language.compatibility"] if name in ("compare", "migrate") else []),
         )
     for name, (args, summary) in MODULE.items():
         yield dict(

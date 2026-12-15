@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .core import TRUE, Definition, Expr, Fault, digest
 from .parse import identifier, parse_expr
-from .projection import project, read_infix
+from .projection import fold, project, read_infix
 
 MAX_FRAME = 4096
 MAX_SOURCE = 131072
@@ -94,6 +94,17 @@ def expression(text, params, ty, at):
         return body
     except Fault as e:
         raise Fault(e.code, at + ("/" + e.at if e.at else ""), **e.info) from e
+
+
+def predicate(value, params, at):
+    if not isinstance(value, list):
+        return expression(value, params, "bool", at)
+    terms = [
+        expression(v, params, "bool", f"{at}/{i}").text(names(params))
+        for i, v in enumerate(array(value, 1, 16, at))
+    ]
+    # Reparse the whole conjunction to enforce the normal core depth and node limits.
+    return expression("@" + fold("and", terms), params, "bool", at)
 
 
 @dataclass(frozen=True)
@@ -292,7 +303,7 @@ def resolve(doc):
         or any(c in sample[-1] for c in "\t\r\n\0")
     ):
         raise Fault("input", "sample", expected="bounded text")
-    requires = expression(doc.get("requires", "True"), event, "bool", "requires")
+    requires = predicate(doc.get("requires", "True"), event, "requires")
     tables = []
     for i, raw in enumerate(array(doc.get("table", []), 0, 8, "table")):
         path = f"table/{i}"
@@ -309,7 +320,7 @@ def resolve(doc):
                 rows,
                 expression(raw["key"], event, "u32", path + "/key"),
                 table_fields,
-                expression(raw.get("invariant", "True"), table_fields, "bool", path + "/invariant"),
+                predicate(raw.get("invariant", "True"), table_fields, path + "/invariant"),
             )
         )
     cells = tuple(p for t in tables for p in t.fields)
@@ -327,7 +338,7 @@ def resolve(doc):
         scope = distinct((*scope, (n, ty)), at)
     committed = scope + tuple(("new_" + n, t) for n, t in cells)
     final = committed + tuple(("out_" + n, t) for n, t in out)
-    ensures = expression(doc.get("ensures", "True"), final, "bool", "ensures")
+    ensures = predicate(doc.get("ensures", "True"), final, "ensures")
     rules = []
     for j, raw in enumerate(array(doc["rule"], 1, MAX_RULES, "rule")):
         at = f"rule/{j}"

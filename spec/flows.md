@@ -63,3 +63,17 @@ The native object implements typed record decoding and row processing. The small
 ## Persistence
 
 The standalone driver remains volatile. A separate [journal owner](journal.md) can provide recovery across invocations for flows that declare both journal effects. It owns the file and mediates each request and reply.
+
+## Preserve a protocol
+
+A single `requires`, table `invariant` or `ensures` accepts either a formula or a list of 1–16 formulas. A list is an ordered, short-circuit conjunction. Later formulas can rely on earlier conjuncts. The same combined expression limits apply. Canonical serialization emits one formula.
+
+`axc flow compare BEFORE AFTER [--default NAME=VALUE ...] [--except FORMULA]` compares two complete programs, even across schema numbers. Each legacy input and output keeps its name and type. Field order can change. Assign each added input one explicit decimal or boolean literal. Omit new outputs from the old observation by projecting the new reply back into old field order. The translator replaces the leading schema, remaps inputs, inserts defaults and copies any text payload byte for byte. It rejects extensions that could overflow the frame bound based on maximum field widths. This conservative check can exclude an application with tighter input constraints.
+
+Keep the same text bound, effects and ordered tables including row counts and named field layouts. Each side must first pass its own inductive verification. The relation starts from the same rows satisfying both sets of invariants. It checks all legacy events at the chosen defaults. Entry tests must agree. For permitted events, both sides must agree whether all keys are in bounds. Whenever both accept, the selected row indices, all updated values and legacy output fields must be equal. An unchanged field contributes its old value. This detects a write that only affects a later request. A difference in rule label alone is immaterial.
+
+The zero rows meet both invariants. Rejection leaves the state intact and successful updates preserve the relation, so induction gives the same observations over any sequence of translated legacy events. This statement concerns decoded events. A reader must still translate old wire records. Feeding the raw old schema to the new decoder will generally fail. There is no such guarantee once the new options have been used.
+
+An exception can mention only explicit legacy inputs. Check the exception expression for safety on the whole input domain, then require at least one admitted legacy event inside and outside it. With text the check uses concrete sample metadata to certify existence or returns unknown if it cannot establish a real example. A scoped proof covers sequences consisting entirely of preserved events. It says nothing about a sequence after an exempt event. Use a full proof for [journal migration](journal.md#change-the-program).
+
+Counterexamples are checked against the reference transition on the reported abstract rows. A reported row or text hash need not have a reachable history. Unknown or inconsistent results never authorize migration. See [the comparison tests](../tests/test_flow_relation.py) for silent writes, key differences, vacuity and invalid exceptions.

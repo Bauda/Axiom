@@ -31,3 +31,11 @@ All lengths count bytes. Define `H(tag, ...)` as SHA-256 over ASCII `axiom/flow-
 A torn final record blocks normal opening. Recovery accepts a structurally plausible incomplete suffix and replays the entire complete prefix twice, including a recheck of the staged copy. It never writes to the original. A malformed complete record, an incompatible header, a response disagreement or an invalid known checksum blocks recovery. Preserve the original and restore a trusted copy on corruption.
 
 The chain detects accidental changes. An attacker with write access could recompute it or remove a complete suffix. Keep an independently trusted latest tip to check identity and rollback. Changes to program semantics require a new journal. A host-level kill test, forced short histories, single-bit changes at each byte offset and a simulated sync error live in [the journal tests](../tests/test_journal.py).
+
+## Change the program
+
+Stop the owner. Retain the old program, log and independently recorded tip. Use a higher schema number and both journal grants. Run `axc flow migrate BEFORE AFTER LOG -o NEW_LOG --default enabled=false --expect TIP` with the actual new fields and a fresh destination in a trusted directory. Repeat `--default` once per added input. Using `--expect` is optional and strongly recommended to detect rollback.
+
+First the owner proves [legacy compatibility](flows.md#preserve-a-protocol) without exceptions. Under the source lock it checks the old chain and recomputes every old answer, translates the inputs, recomputes full new answers and compares the old projection. It serializes a separate ledger with the new identity. It replays that ledger and compares the complete final row stores before syncing and linking the result to the destination. The source remains untouched. A larger encoding can exceed the journal limits even when the proof succeeds.
+
+Audit the new tip and preserve it separately before switching writers and clients to the new schema. This operation cannot merge concurrent histories or transform the table layout. Returning to the original log loses later writes to the new log. See the [map upgrade](../examples/flows/README.md#upgrade-a-record-format).

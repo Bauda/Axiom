@@ -66,6 +66,7 @@ Queueing is deduplicated. A crashed claimant can lead to a second external deliv
 ```sh
 axc flow edit examples/flows/alerts.axf exhausted when "op != 4 and tries >= 3" -o fewer.axf
 axc flow verify fewer.axf
+axc flow compare examples/flows/alerts.axf fewer.axf --except "op in (3,5)"
 python -m unittest discover -s tests -p test_applications.py -v
 ```
 
@@ -82,3 +83,17 @@ axc flow journal examples/flows/kv.axf audit state.axl
 ```
 
 The same commands apply to the outbox using a different file. For a changed program keep the matching old source and use a separate history. Keep logs private. See [crash recovery](../../spec/journal.md) for the limits of retries after a lost reply.
+
+## Upgrade a record format
+
+Generate three second revisions with [these recipes](../../bench/evolution.py). Totals gains a pause flag. The map can report expiry without the stored value. The outbox can check whether an enqueue would succeed, advancing the logical clock without allocating a ticket.
+
+```sh
+python -m bench.evolution --random 512
+python -m bench.evolution --write kv -o next.axf
+axc flow compare examples/flows/kv.axf next.axf --default metadata_only=false
+axc flow migrate examples/flows/kv.axf next.axf state.axl -o next.axl --default metadata_only=false
+axc flow journal next.axf audit next.axl
+```
+
+The example assumes the stopped journal from the preceding section. In actual use pass `--expect TIP` with a separately retained source tip to the migration and check the new tip independently. The [compatibility proof](../../spec/flows.md#preserve-a-protocol) covers old events translated to the new schema with the flag set to false. Setting it to true produces a counterexample. New clients send schema 2 with an additional 0 or 1 at the end of the numeric fields. The map appends expiry to each reply. A metadata-only read of a live key reports the revision, a zero value and its expiry.

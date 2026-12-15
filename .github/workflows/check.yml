@@ -34,5 +34,6 @@ jobs:
       - run: axc flow sample examples/flows/totals.axf --json
       - run: python -m bench.utf8
       - run: python -m bench.verify_apps --random 100
+      - run: python -m bench.evolution --random 10
       - if: runner.os == 'Linux'
         run: python -m bench.differential --programs 12 --inputs 64

@@ -192,24 +192,16 @@ def replay(stream, flow, reply, expected=None, *, allow_partial=False):
     return tip, size - tip.length
 
 
-def recover(stream, tip, out, flow):
-    """Create a new, checked-prefix copy. Never truncate the source file."""
+@contextmanager
+def staged(out):
+    """Expose the complete file at a fresh name only after independent verification."""
     path = Path(out)
-    stream.seek(0)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as copy:
         tmp = Path(copy.name)
         try:
-            left = tip.length
-            while left:
-                chunk = stream.read(min(left, 65536))
-                if not chunk or copy.write(chunk) != len(chunk):
-                    raise OSError("short recovery copy")
-                left -= len(chunk)
+            yield copy
             copy.flush()
             os.fsync(copy.fileno())
-            from .flow_runtime import Machine
-
-            replay(copy, flow, Machine(flow).reply, expected=tip.stamp.hex())
             copy.close()
             try:
                 os.link(tmp, path)
@@ -218,3 +210,18 @@ def recover(stream, tip, out, flow):
         finally:
             copy.close()
             tmp.unlink(missing_ok=True)
+
+
+def recover(stream, tip, out, flow):
+    """Create a new, checked-prefix copy. Never truncate the source file."""
+    from .flow_runtime import Machine
+
+    stream.seek(0)
+    with staged(out) as copy:
+        left = tip.length
+        while left:
+            chunk = stream.read(min(left, 65536))
+            if not chunk or copy.write(chunk) != len(chunk):
+                raise OSError("short recovery copy")
+            left -= len(chunk)
+        replay(copy, flow, Machine(flow).reply, expected=tip.stamp.hex())
