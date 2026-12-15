@@ -6,12 +6,30 @@ from pathlib import Path
 
 from axiom.native import build
 
+from .conventional import compile_rust, rust_source
 from .judge import judge
 from .sandbox import execute
 from .tasks import sketch, tasks
 
 
 class Boundary(unittest.TestCase):
+    def test_rust(self):
+        task = tasks()[0]
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "candidate"
+            diagnostic = compile_rust(
+                rust_source(sketch(task), "amount.saturating_sub(debit)"), path
+            )
+            self.assertEqual(diagnostic, "")
+            self.assertEqual(judge(path, "native", task)["outcome"], "pass")
+            sentinel = Path(work) / "outside"
+            sentinel.write_text("test data")
+            failure = compile_rust(
+                rust_source(sketch(task), f'include_str!("{sentinel}").len() as u32'),
+                Path(work) / "bad",
+            )
+            self.assertIn("couldn't read", failure)
+
     def test_native(self):
         task = tasks()[0]
         with tempfile.TemporaryDirectory() as work:

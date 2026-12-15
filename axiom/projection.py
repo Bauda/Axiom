@@ -37,7 +37,7 @@ def read_infix(text):
 def project(d, node, mode):
     """Emit the same parse tree as checked core, signed machine code or exact intent."""
     names = dict(d.params)
-    lift = {"checked": "", "wide": "to_i64 ", "logic": "int "}[mode]
+    lift = {"checked": "", "wide": "to_i64 ", "floor": "to_i64 ", "logic": "int "}[mode]
     remaining = 1024
 
     def go(n):
@@ -64,7 +64,18 @@ def project(d, node, mode):
             ):
                 return ("int " if mode == "logic" else "") + str(-n.operand.value)
         if isinstance(n, ast.BinOp) and type(n.op) in BIN:
-            return f"{BIN[type(n.op)]} {go(n.left)} {go(n.right)}"
+            op = BIN[type(n.op)]
+            a, b = go(n.left), go(n.right)
+            if len(a) + len(b) > 65536:
+                raise Fault("limit", resource="expanded expression")
+            basic = f"{op} {a} {b}"
+            if mode == "floor" and op in ("div", "mod"):
+                # The truncating quotient needs one correction only for a nonzero
+                # remainder with opposite signs. The original safety checks stay.
+                adjust = f"and ne mod {a} {b} 0 ne lt {a} 0 lt {b} 0"
+                corrected = f"sub {basic} 1" if op == "div" else f"add {basic} {b}"
+                return f"if {adjust} {corrected} {basic}"
+            return basic
         if isinstance(n, ast.BoolOp):
             return fold("and" if isinstance(n.op, ast.And) else "or", [go(v) for v in n.values])
         if isinstance(n, ast.IfExp):
@@ -102,20 +113,35 @@ def exact(d, text, timeout_ms=3000):
     root = read_infix(text)
     ideal = project(d, root, "logic")
     lhs = "result" if d.ret == "bool" else "int result"
-    wide = project(d, root, "wide")
-    if d.ret != "bool":
-        wide = f"to_{d.ret} {wide}"
-    implementation = d.put(wide)
-    # Construct the extra proof in a separate context. Never replace the authorized contract.
-    checked_source = implementation.source().split("\n")
-    checked_source[3] = f"post eq {lhs} {ideal}"
-    goal = parse("\n".join(checked_source))
-    if replace(goal, post=d.post) != implementation:
-        raise Fault("inconsistent", reason="roundtrip")
-    evidence = verify(goal, timeout_ms)
-    if evidence["status"] != "proved":
-        raise Fault("intent_unproved", detail=evidence)
+    attempts = []
+    for mode in ("wide", "floor"):
+        wide = project(d, root, mode)
+        if d.ret != "bool":
+            wide = f"to_{d.ret} {wide}"
+        implementation = d.put(wide)
+        # Construct the extra proof in a separate context. Never replace the authorized contract.
+        checked_source = implementation.source().split("\n")
+        checked_source[3] = f"post eq {lhs} {ideal}"
+        goal = parse("\n".join(checked_source))
+        if replace(goal, post=d.post) != implementation:
+            raise Fault("inconsistent", reason="roundtrip")
+        evidence = verify(goal, timeout_ms)
+        if evidence["status"] == "proved":
+            break
+        if (
+            mode == "wide"
+            and evidence.get("code") in ("postcondition", "overflow")
+            and any(isinstance(n, (ast.FloorDiv, ast.Mod)) for n in ast.walk(root))
+        ):
+            attempts.append(evidence)
+            continue
+        raise Fault("intent_unproved", detail=evidence, prior=attempts)
     original = verify(implementation, timeout_ms)
     if original["status"] != "proved":
         raise Fault("contract_unproved", detail=original)
-    return implementation, {"intent": evidence, "contract": original}
+    return implementation, {
+        "intent": evidence,
+        "contract": original,
+        "lowering": mode,
+        "prior": attempts,
+    }

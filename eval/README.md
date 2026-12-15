@@ -2,7 +2,7 @@
 
 ## Independent command judge
 
-Use Ubuntu 24.04 on x86-64 with unprivileged user namespaces, Python 3.12, [bubblewrap](https://github.com/containers/bubblewrap) 0.9 or newer, libseccomp 2 and prlimit. Install the project with its verify and native extras for the native boundary test. Set `BWRAP` to an absolute, trusted executable when it is outside PATH.
+Use Ubuntu 24.04 on x86-64 with unprivileged user namespaces, Python 3.12, [bubblewrap](https://github.com/containers/bubblewrap) 0.9 or newer, libseccomp 2 and prlimit. Install the project with its verify and native extras for the native boundary test. Set `BWRAP` to an absolute, trusted executable when it is outside PATH. The Rust test needs a standalone Rust 1.90.0 toolchain, cc and GNU ld.
 
 ```sh
 python3 -m unittest eval.test_judge -v
@@ -21,4 +21,5 @@ This is a defense-in-depth development runner, with the kernel, system libraries
 
 - [First reference-card trial](../research/001-first-contact.md) with a pinned local model and frozen public inputs.
 - [Projection study](../research/002-projections.md) with constrained decoding and paired arithmetic lowerings.
+- [Prospective 40-task design](../research/003-design.md) with local conventional controls. The Linux Rust adapter compiles in disposable namespaces and links with GNU ld. The build sandbox needs threads and a private writable output directory. Execution uses a separate restricted sandbox.
 - `python -m eval.report TRIAL_DIR NEW_CSV` exports outcomes, token usage and request times for these smoke experiments. Review the CSV before publishing. Keep the trial directory private and outside the checkout.

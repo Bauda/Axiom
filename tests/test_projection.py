@@ -55,7 +55,6 @@ class Projections(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "contract_unproved")
         for source, formula in [
             ("def f x:u32 -> u32 effects pure body ?", "x+1"),
-            ("def f x:i64 -> i64 effects pure body ?", "x//2"),
             ("def f x:i64 -> i64 effects pure body ?", "abs(x)"),
             ("def f x:u32 -> bool effects pure body ?", "x * x >= 0"),
         ]:
@@ -70,3 +69,15 @@ class Projections(unittest.TestCase):
         for a, b in [(0, 1), (3, 8), (3, 11), (2**32 - 1, 2**32 - 1)]:
             for p in (False, True):
                 self.assertEqual(run(out, (a, b, p)), not p or (a <= b <= a + 7 and a != 0))
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_signed_floor_repair(self):
+        source = parse("def f x:i64 -> i64 effects pure body ?")
+        for b in (-7, 2, 7):
+            for op in ("//", "%"):
+                lowered, proof = exact(source, f"x {op} {b}")
+                self.assertEqual(proof["lowering"], "floor")
+                for x in (-(2**63), -13, -1, 0, 1, 13, 2**63 - 1):
+                    self.assertEqual(run(lowered, (x,)), x // b if op == "//" else x % b)
+        with self.assertRaises(Fault):
+            exact(source, "x // -1")
