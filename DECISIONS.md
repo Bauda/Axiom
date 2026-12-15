@@ -29,3 +29,9 @@ Store normalized definitions separately from names and projections. Rebuild only
 ## 2026-12-15 · Use full functions as a control
 
 [Study 008](research/008-results.md) found more successful complete functions from the same model with bounded reasoning than from the compact guarded interface. Keep guarded edits for partial changes. Use ordinary full functions and a reasoning budget when testing a language benefit. Accept more exact familiar expressions under the same independent verification rules. Retain the explicit decline for unsupported floating-point semantics.
+
+## 2026-12-15 · Separate modular assumptions from linking
+
+Use [declared contracts](https://verus-lang.github.io/verus/guide/requires_ensures.html) at calls and require a [decreasing measure](https://dafny.org/latest/OnlineTutorial/Termination) on every recursive step. Acyclic calls and tail cycles cover two distinct control-flow requirements. Restrict mutual recursion to one tail successor per member and a u8 rank. This permits an explicit loop and a canonical rooted slot order without a general graph isomorphism procedure.
+
+As in [Unison's structural hashing](https://www.unison-lang.org/docs/language-reference/hashes/), names do not belong in semantic keys. Use different keys for a caller proof and a linked entry so changing the callee body can preserve one and change the other. The [module tests](tests/test_modules.py) compare incremental checks with clean verification, rename the recursive group and exercise the native ABI.

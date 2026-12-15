@@ -7,10 +7,11 @@ from . import VERSION, card
 from .core import ARITY, TYPES, Fault, digest
 from .repairs import RECOVERY
 from .session import MAX_REPLY, MODES, OPERATIONS, encoded
-from .topics import CLI, STORE, records
+from .topics import CLI, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev1"
+PREVIOUS = "0.1.0.dev2"
+VERSIONS = ("0.1.0.dev1", PREVIOUS, VERSION)
 ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
 OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
 
@@ -42,6 +43,8 @@ def coverage():
         digest=identity,
         records=len(index),
         commands=len(CLI),
+        module_commands=len(MODULE),
+        module_examples=sum("module" in item for item in _content.values()),
         administration=len(STORE),
         operations=len(OPERATIONS),
         edits=len(MODES),
@@ -54,14 +57,21 @@ def coverage():
 
 
 def migration(since):
-    if since not in (PREVIOUS, VERSION):
-        raise Fault("doc_version", available=[PREVIOUS, VERSION])
+    if since not in VERSIONS:
+        raise Fault("doc_version", available=list(VERSIONS))
     return {
         "since": since,
         "changes": []
         if since == VERSION
         else [
-            "New offline records. Retrieve them with axc docs search, get or error, or use the session docs operation.",
+            *(
+                [
+                    "New offline records. Retrieve them with axc docs search, get or error, or use the session docs operation."
+                ]
+                if since == "0.1.0.dev1"
+                else []
+            ),
+            "Use axc module verify FILE for typed calls and bounded tail groups. Module documents are separate from scalar workspace databases.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

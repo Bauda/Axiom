@@ -18,7 +18,7 @@ from axiom.reference import PREVIOUS, catalog, lookup
 from axiom.repairs import RECOVERY
 from axiom.session import MODES, OPERATIONS, Session, encoded, validate
 from axiom.store import Store
-from axiom.topics import BEHAVIOR, CLI, EDIT, SESSION, STORE
+from axiom.topics import BEHAVIOR, CLI, EDIT, MODULE, SESSION, STORE
 from axiom.verify import verify, z
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +74,7 @@ class Reference(unittest.TestCase):
         self.assertEqual(diagnostics(), RECOVERY.keys())
         self.assertEqual(commands("cli.py") | {"session"}, CLI.keys())
         self.assertEqual(commands("workspace.py"), STORE.keys())
+        self.assertEqual(commands("module_cli.py"), MODULE.keys())
         for prefix, inventory in (
             ("edit", MODES),
             ("session", OPERATIONS),
@@ -81,6 +82,7 @@ class Reference(unittest.TestCase):
             ("type", TYPES),
             ("error", RECOVERY),
             ("store", STORE),
+            ("module", MODULE),
         ):
             self.assertEqual(
                 {prefix + "." + name for name in inventory},
@@ -163,6 +165,17 @@ class Reference(unittest.TestCase):
         self.assertEqual(
             call({"op": "docs", "action": "get", "query": "../internal"})["code"], "topic"
         )
+
+    def test_module_examples(self):
+        from axiom.modular import Engine
+        from axiom.modules import execute, resolve
+
+        for topic in catalog()[1].values():
+            if "module" in topic:
+                module = resolve(topic["module"])
+                self.assertEqual(execute(module, topic["args"]), topic["result"])
+                if z:
+                    self.assertEqual(Engine().verify(module)["status"], "proved")
 
     def test_examples(self):
         for topic in catalog()[1].values():

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "entry": "shipping.total",
+  "bindings": {
+    "rules.base": "def base units:u8 -> u8 effects pure post le result 200 body min units 195",
+    "rules.add_handling": "def add_handling value:u8 -> u8 effects pure pre le value 200 post eq int result add int value 20 body add value 20",
+    "shipping.total": {
+      "signature": "def total units:u8 -> u8 effects pure post le result 220",
+      "let": [
+        ["cost", "rules.base", "units"],
+        ["amount", "rules.add_handling", "cost"]
+      ],
+      "body": "amount"
+    }
+  }
+}

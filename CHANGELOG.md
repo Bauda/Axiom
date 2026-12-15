@@ -16,5 +16,6 @@
 - Added scoped JSON edit sessions, fresh handles, typed node replacement, verified reuse and a generated request schema.
 - Added versioned offline reference lookup, example and repair coverage and session access in 0.1.0.dev2. Audit and revalidate workspaces after upgrading.
 - Preserved unsigned widths when capturing previous values. Checked exact bit operands, local rebinding and bounded tuple membership in mathematical edits.
+- Added closed modules, modular proofs, impact analysis and native bounded tail recursion in 0.1.0.dev3. Audit and revalidate older scalar workspaces.
 
 There is no stable release yet.

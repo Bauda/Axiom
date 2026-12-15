@@ -189,6 +189,28 @@ def compile_object(d: Definition, opt=3, *, policy="simplify"):
         and g["at"].startswith("body")
         and g["op"] in ("add", "sub", "mul")
     }
+    context = target_machine(opt)
+    Lower(context[0], lowered, proved)
+    return emit(
+        context,
+        opt,
+        {
+            "linked": d.identity,
+            "proof": proof["key"],
+            "lowered": lowered.identity,
+            "lowered_proof": exact["key"],
+            "rewrite": rewrite,
+            "policy": policy,
+            "discharged": sorted(proved),
+        },
+    )
+
+
+def target_machine(opt):
+    if opt not in (0, 3):
+        raise Fault("usage", expected="optimization 0 or 3")
+    if llvm is None:
+        raise Fault("backend_missing")
     llvm.initialize_native_target()
     llvm.initialize_native_asmprinter()
     triple = llvm.get_default_triple()
@@ -200,7 +222,12 @@ def compile_object(d: Definition, opt=3, *, policy="simplify"):
     module = ir.Module(name="axiom")
     module.triple = triple
     module.data_layout = str(machine.target_data)
-    Lower(module, lowered, proved)
+    return module, machine
+
+
+def emit(context, opt, evidence):
+    module, machine = context
+    triple = module.triple
     raw = str(module)
     bound = llvm.parse_assembly(raw)
     bound.verify()
@@ -215,13 +242,7 @@ def compile_object(d: Definition, opt=3, *, policy="simplify"):
     if not code.startswith(b"\x64\x86" if os.name == "nt" else b"\x7fELF"):
         raise Fault("object_format", target=triple)
     inputs = {
-        "linked": d.identity,
-        "proof": proof["key"],
-        "lowered": lowered.identity,
-        "lowered_proof": exact["key"],
-        "rewrite": rewrite,
-        "policy": policy,
-        "discharged": sorted(proved),
+        **evidence,
         "compiler": VERSION,
         "llvm": llvm.llvm_version_info,
         "binding": llvmlite.__version__,
@@ -353,8 +374,11 @@ def link(d: Definition, obj: Object, work: Path):
 
 
 def build(d: Definition, path, opt=3, *, policy="simplify"):
+    return publish(d, compile_object(d, opt, policy=policy), path)
+
+
+def publish(d, obj, path):
     path = Path(path).absolute()
-    obj = compile_object(d, opt, policy=policy)
     if path.exists() or path.is_symlink():
         raise Fault("output_exists")
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:

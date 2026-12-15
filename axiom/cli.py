@@ -48,6 +48,10 @@ def dispatch(args):
             from .session import protocol
 
             return protocol()
+        case ["module", *parts]:
+            from .module_cli import command
+
+            return command(parts, argument)
         case ["store", *parts]:
             from .workspace import administer
 

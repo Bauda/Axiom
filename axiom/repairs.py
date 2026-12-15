@@ -2,6 +2,31 @@
 
 # A third field names the first useful record to read in full.
 RECOVERY = {
+    "module_shape": (
+        "Malformed closed module",
+        "Use a format 1 object with one entry and bindings. Check names, exact keys and ordered calls.",
+        "language.module",
+    ),
+    "insufficient_contract": (
+        "A symbolic result allowed by a callee contract differs from concrete execution",
+        "Inspect abstract_results. Prove a stronger interface with owner approval or make the caller safe for the entire specified range.",
+        "module.verify",
+    ),
+    "cycle": (
+        "An ordinary call cycle or an unclosed tail chain",
+        "Use an acyclic call graph or form a closed group of tail calls with proven descent.",
+        "language.tail",
+    ),
+    "tail_signature": (
+        "Tail group types differ or the rank is unavailable",
+        "Use identical ordered types and return type. Put a decreasing u8 argument first.",
+        "language.tail",
+    ),
+    "decrease": (
+        "Tail step does not strictly lower the first argument",
+        "Guard the zero case and pass a strictly smaller u8 on every recursive step.",
+        "language.tail",
+    ),
     "documentation": (
         "Reference index inconsistent",
         "Reinstall a matching distribution and run the documentation check.",

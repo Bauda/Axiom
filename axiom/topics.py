@@ -6,7 +6,38 @@ from .parse import MAX_ARGS, MAX_BYTES, MAX_DEPTH, MAX_NODES
 from .repairs import RECOVERY, example
 from .session import MODES, OPERATIONS
 
+MODULE = {
+    "check": (
+        "FILE",
+        "Resolve typed calls and compute snapshot identity, linked entry and worst-case function visits.",
+    ),
+    "verify": (
+        "FILE",
+        "Prove every definition against declared callee interfaces. Tail calls need strict decrease. A counterexample using abstract results can indicate an insufficient postcondition.",
+    ),
+    "impact": (
+        "BEFORE AFTER",
+        "Verify both documents in order. List changed interfaces and local bodies, proof reuse and relinking. Any unresolved callee blocks publication.",
+    ),
+    "run": (
+        "FILE [ARG ...]",
+        "Interpret the selected entry for one input. Check every nested call and contract including pending tail postconditions.",
+    ),
+    "build": (
+        "FILE -o NEW_PATH",
+        "Verify the entire document and link a checked native executable for its entry. Tail cycles use a loop. Same build prerequisites as cli.build.",
+    ),
+    "inspect": (
+        "FILE ir | optimized | assembly",
+        "Verify, lower reachable groups and inspect the native code before linking.",
+    ),
+}
+
 CLI = {
+    "module": (
+        "OP FILE [ARGS]",
+        "Check, verify, compare impact, interpret, build or inspect a self-contained module. See language.module.",
+    ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
         "[start | search QUERY | get ID | error CODE | index | changes --since VERSION | check]",
@@ -334,6 +365,44 @@ def records():
         expected=["editing", "context", "proved", 9, "proved", "committed"],
         related=["session.patch", "session.verify", "session.commit"],
     )
+    yield dict(
+        id="language.module",
+        summary="Closed JSON module with a qualified entry and bindings. Each is a scalar definition or a signature without body plus optional let calls, optional tail and final prefix body. Let calls evaluate in order even if unused. The binding suffix matches its definition name.",
+        syntax="let holds arrays [local, target, arg ...]. Arguments are prefix strings over parameters and prior locals. Only pure, complete definitions.",
+        module={
+            "format": 1,
+            "entry": "total",
+            "bindings": {
+                "fee": "def fee n:u8 -> u8 effects pure post le result 5 body min n 5",
+                "total": {
+                    "signature": "def total n:u8 -> u8 effects pure",
+                    "let": [["added", "fee", "n"]],
+                    "body": "add added 1",
+                },
+            },
+        },
+        args=[6],
+        result=6,
+        related=["module.verify", "module.build", "language.tail"],
+    )
+    yield dict(
+        id="language.tail",
+        summary="Bounded mutual recursion. A tail array [guard, target, arg ...] replaces the body when the boolean guard holds. The first parameter must be u8 and strictly decrease. All members of the cycle have the same ordered types and result. The body handles the base case.",
+        module={
+            "format": 1,
+            "entry": "sum",
+            "bindings": {
+                "sum": {
+                    "signature": "def sum n:u8 acc:u32 -> u32 effects pure pre le acc sub 255 to_u32 n post eq int result add int n int acc",
+                    "tail": ["gt n 0", "sum", "sub n 1", "add acc 1"],
+                    "body": "acc",
+                }
+            },
+        },
+        args=[7, 8],
+        result=15,
+        related=["language.module", "error.decrease"],
+    )
     for ty in TYPES:
         yield dict(
             id="type." + ty,
@@ -351,6 +420,13 @@ def records():
             syntax=f"axc {name} {args}".strip(),
             aliases=[name],
             related=["cli.docs"] if name != "docs" else ["language.definition"],
+        )
+    for name, (args, summary) in MODULE.items():
+        yield dict(
+            id="module." + name,
+            summary=summary,
+            syntax=f"axc module {name} {args}",
+            related=["language.module", "cli.module"],
         )
     for name, (args, summary) in STORE.items():
         yield dict(

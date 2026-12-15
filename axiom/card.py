@@ -19,6 +19,7 @@ def start():
             "axc verify clamp.ax --json",
             "axc build clamp.ax -o clamp.exe --json",
         ],
+        "modules": "Use axc docs get language.module for a closed graph of verified calls. axc module verify FILE checks every binding.",
         "session": 'Use axc protocol --json for the request schema. axc session DB --edit NAME accepts one JSON object per line. Begin with {"op":"begin"}, use the returned ref for context and patch, then verify and commit.',
         "workspace": "Owner only. axc store init DB, then axc store add DB 0 clamp clamp.ax. Inspect with axc store show DB clamp. Audit using axc store audit DB.",
         "result": 10,

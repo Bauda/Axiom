@@ -1,0 +1,89 @@
+"""Offline owner interface for a closed, single-document collection of definitions."""
+
+import json
+import sys
+from pathlib import Path
+
+from .core import Fault
+from .modular import Engine
+from .modules import MAX_MODULE_BYTES, execute, resolve
+from .session import unique
+
+
+def read(path):
+    if path == "-":
+        data = sys.stdin.buffer.read(MAX_MODULE_BYTES + 1)
+    else:
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_MODULE_BYTES + 1)
+    if len(data) > MAX_MODULE_BYTES:
+        raise Fault("limit", resource="module bytes")
+    try:
+        doc = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique)
+        return resolve(doc)
+    except (ValueError, RecursionError) as err:
+        raise Fault("module_shape", expected="UTF-8 JSON with distinct keys") from err
+
+
+def report(result):
+    return {k: v for k, v in result.items() if k != "proofs"}
+
+
+def impact(before, after):
+    engine = Engine()
+    left = engine.verify(before)
+    if left["status"] != "proved":
+        raise Fault("unverified", "before", detail=report(left))
+    right = engine.verify(after)
+    names = before.units.keys() & after.units.keys()
+    return {
+        **report(right),
+        "before": before.snapshot,
+        "added": sorted(after.units.keys() - names),
+        "removed": sorted(before.units.keys() - names),
+        "interfaces": sorted(
+            n
+            for n in names
+            if before.units[n].signature.interface != after.units[n].signature.interface
+        ),
+        "local": sorted(n for n in names if before.units[n].identity != after.units[n].identity),
+        "relink": sorted(n for n in names if before.linked[n] != after.linked[n]),
+    }
+
+
+def command(args, argument):
+    match args:
+        case ["check", path]:
+            m = read(path)
+            return dict(
+                status="typed",
+                snapshot=m.snapshot,
+                entry=m.entry,
+                units=len(m.units),
+                linked=m.identity,
+                visits=m.visits[m.entry],
+            )
+        case ["verify", path]:
+            return report(Engine().verify(read(path)))
+        case ["run", path, *values]:
+            return dict(status="tested", result=execute(read(path), tuple(map(argument, values))))
+        case ["impact", a, b] if not (a == b == "-"):
+            return impact(read(a), read(b))
+        case ["build", path, "-o", out]:
+            from .module_native import build_module
+
+            return build_module(read(path), out)
+        case ["inspect", path, ("ir" | "optimized" | "assembly") as view]:
+            from .module_native import compile_module
+
+            obj = compile_module(read(path))
+            return {
+                "object": obj.metadata,
+                view: {
+                    "ir": obj.source_ir,
+                    "optimized": obj.optimized_ir,
+                    "assembly": obj.assembly,
+                }[view],
+            }
+        case _:
+            raise Fault("usage", expected="module check, verify, run, impact, build or inspect")

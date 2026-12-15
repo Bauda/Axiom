@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "entry": "bits.even",
+  "bindings": {
+    "bits.even": {
+      "signature": "def even n:u8 -> bool effects pure post eq result eq mod n 2 0",
+      "tail": ["gt n 0", "bits.odd", "sub n 1"],
+      "body": "true"
+    },
+    "bits.odd": {
+      "signature": "def odd n:u8 -> bool effects pure post eq result ne mod n 2 0",
+      "tail": ["gt n 0", "bits.even", "sub n 1"],
+      "body": "false"
+    }
+  }
+}
