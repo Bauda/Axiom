@@ -21,7 +21,7 @@ Each value is the median / nearest-rank p95 in milliseconds over 200 measured ed
 
 No failed edits or timeouts. First check after the 10,000-definition import took 32.662 and 31.883 ms respectively. First end-to-end change took 111.674 and 113.507 ms. Initial bulk verification and publication cost 67.669 and 56.040 seconds. Structural history audit without reproof took 20.524 and 16.033 seconds. Reconstructing and comparing all current definitions cost a further 5.529 and 2.313 seconds. Both databases retained 215 events and 14,540,800 bytes. Initial and final snapshot hashes and every restored definition agreed.
 
-These observations satisfy the 50 ms check and 1 s verification targets on this small, pure leaf workload. Each measured proof has two solver queries. There are no callers, concurrent writers, elaborate effects, native rebuilds, model requests or cross-process message costs in the timed path. The full responsiveness target still needs a high-fan-out measurement and representative changes. History audit remains expensive.
+These observations satisfy the 50 ms check and 1 s verification targets on this small, pure leaf workload. Each measured proof has two solver queries. There are no callers, concurrent writers, elaborate effects, native rebuilds, model requests or cross-process message costs in the timed path. The [high-fan-out follow-up](010-fanout.md) covers a shared dependency with an unchanged interface. Representative application edits remain to be tested. History audit remains expensive.
 
 ## Repeat
 

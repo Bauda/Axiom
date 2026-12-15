@@ -1,0 +1,19 @@
+{
+  "bytes": 1556679,
+  "compiler": "0.1.0.dev5",
+  "control_open_s": 59.561493217000006,
+  "core": 4,
+  "definitions": 10000,
+  "final": "e4069cda6522cd51f69774f07eb7449ee48b794be502ad610ae233949f27fe46",
+  "initial": "f74d54ae931d390c9eb34e67814e937d00e319e3964c51f7a4206c1616d5bb20",
+  "open_s": 60.212551325,
+  "os": "posix",
+  "output_checks": 39996,
+  "revisions": 213,
+  "samples": 200,
+  "save_s": 60.588822844,
+  "schedule": "1572de854211cbf57d3e0a005d1a3d03feff7f6d1840bc67a2066d21a1541468",
+  "seed": 101041,
+  "solver": "4.15.4",
+  "warmups": 12
+}
