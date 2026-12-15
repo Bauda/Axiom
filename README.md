@@ -27,7 +27,7 @@ The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md)
 
 The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract.
 
-On [40 new public scalar tasks](research/003-results.md), local Qwen3 4B passed 11 using Axiom's mathematical translation and 4 using ordinary checked arithmetic on the same answers. A Python replay passed the same 11. A separate conventional control recovered 17 after a wrapper fix. These are development results. No frontier comparison has run.
+On [40 public change requests](research/007-results.md), local Qwen3 4B passed 12 with Axiom's compact edit interface and 8 with ordinary compact Python. The paired interval includes zero. Python with the same automatic fallback passed 13. No language advantage or frontier result has been established.
 
 On [five scalar kernels](research/004-scalar.md), verified programs compiled by Axiom took 0.949× matched optimized Rust kernel time on one Linux x86-64 system. The experiments cover development workloads only.
 

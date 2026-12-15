@@ -17,8 +17,8 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Target | Current evidence |
 | --- | --- |
 | Local vs frontier success and cost | Unmeasured |
-| Same model vs conventional tools, ablations | Full comparison unmeasured. Math minus machine arithmetic +17.5 pp [7.5, 30] in a one-shot development pilot. |
-| Time, energy, tokens and labor per change | Pilot math 660.2 tokens and 4.00 measured stage seconds per pass. Energy, money and labor unmeasured. |
+| Same model vs conventional tools, ablations | [007](007-results.md) compact Axiom minus compact Python +10 pp [−7.5, 27.5]. Against matched fallback −2.5 [−7.5, 0]. Earlier math minus checked +17.5 [7.5, 30]. |
+| Time, energy, tokens and labor per change | 007 compact Axiom 625.1 tokens and 2.530 measured stage seconds per pass. Energy, money and labor unmeasured. |
 | Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | Unmeasured |
@@ -27,7 +27,7 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 
 Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions each to the evaluator and unbounded reference on Windows x86-64. Zero mismatches. Reversed inputs triggered 2,061 midpoint precondition rejections. The native u8 regression also checks all 65,536 pairs. These checks cover one backend and a limited corpus.
 
-[Prospective study 007](007-design.md) freezes a fresh change comparison and controls for the conventional wrapper defect. No results at registration.
+[Prospective study 007](007-results.md) found 12/40 compact Axiom, 8/40 compact Python and 13/40 Python using Axiom's generated edits with a simple fallback. No demonstrated language advantage.
 
 ## Next tests
 
