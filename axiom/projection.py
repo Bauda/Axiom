@@ -63,6 +63,10 @@ def project(d, node, mode):
             return "to_u32 " + n.id
         if isinstance(n, ast.Constant) and type(n.value) is int and 0 <= n.value < 2**32:
             return "to_u32 " + str(n.value)
+        if isinstance(n, (ast.IfExp, ast.Call)) or (isinstance(n, ast.BinOp) and type(n.op) in BIN):
+            # In the logical relation this is an explicit, checked narrowing from
+            # the exact mathematical value. Native proposals must prove agreement.
+            return "to_u32 " + go(n)
         raise Fault("syntax", "body", expected="bit operations on unsigned words")
 
     def go(n):
@@ -91,6 +95,23 @@ def project(d, node, mode):
         if isinstance(n, ast.BinOp) and type(n.op) in BIT:
             if mode == "checked":
                 return f"{BIT[type(n.op)]} {go(n.left)} {go(n.right)}"
+            if (
+                isinstance(n.op, (ast.LShift, ast.RShift))
+                and isinstance(n.left, ast.Constant)
+                and type(n.left.value) is int
+                and isinstance(n.right, ast.Constant)
+                and type(n.right.value) is int
+                and 0 <= n.left.value < 2**63
+                and 0 <= n.right.value < 63
+            ):
+                # A closed shift in mathematical context is an integer literal.
+                v = (
+                    n.left.value << n.right.value
+                    if isinstance(n.op, ast.LShift)
+                    else n.left.value >> n.right.value
+                )
+                if v < 2**63:
+                    return ("int " if mode == "logic" else "") + str(v)
             return lift + bit_tree(n)
         if isinstance(n, ast.BinOp) and type(n.op) in BIN:
             op = BIN[type(n.op)]
@@ -109,6 +130,21 @@ def project(d, node, mode):
             return fold("and" if isinstance(n.op, ast.And) else "or", [go(v) for v in n.values])
         if isinstance(n, ast.IfExp):
             return f"if {go(n.test)} {go(n.body)} {go(n.orelse)}"
+        if (
+            isinstance(n, ast.Compare)
+            and len(n.ops) == 1
+            and isinstance(n.ops[0], (ast.In, ast.NotIn))
+            and isinstance(n.comparators[0], ast.Tuple)
+        ):
+            items = n.comparators[0].elts
+            if not 1 <= len(items) <= 16 or not all(
+                isinstance(item, ast.Constant) and type(item.value) in (bool, int) for item in items
+            ):
+                raise Fault("syntax", "body", expected="one to sixteen integer or boolean literals")
+            # Literal elements have no obligations. Repeating the same pure
+            # operand on a path cannot introduce a new evaluation result.
+            term = fold("or", [f"eq {go(n.left)} {go(item)}" for item in items])
+            return "not " + term if isinstance(n.ops[0], ast.NotIn) else term
         if isinstance(n, ast.Compare) and all(type(op) in CMP for op in n.ops):
             terms = []
             for a, op, b in zip([n.left, *n.comparators[:-1]], n.ops, n.comparators, strict=True):

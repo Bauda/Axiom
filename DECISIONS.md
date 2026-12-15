@@ -25,3 +25,7 @@ Offer pointwise preservation only on explicit request. A new contract can be inc
 ## 2026-12-15 · Publish immutable snapshots with a single transactional head
 
 Store normalized definitions separately from names and projections. Rebuild only the affected name buckets. Pin the verifier policy and require fresh proof for each new body. Use the same SQLite transaction for history and the current root. The [workspace tests](tests/test_store.py) cover process termination inside the transaction, competing writers, stale reads, rollback, corruption and upgrades. Trust the local database owner and keep authority out of agent requests.
+
+## 2026-12-15 · Use full functions as a control
+
+[Study 008](research/008-results.md) found more successful complete functions from the same model with bounded reasoning than from the compact guarded interface. Keep guarded edits for partial changes. Use ordinary full functions and a reasoning budget when testing a language benefit. Accept more exact familiar expressions under the same independent verification rules. Retain the explicit decline for unsupported floating-point semantics.

@@ -29,7 +29,7 @@ class ReadFunction(unittest.TestCase):
             "return 1\nprint(credit)",
             "import time\nreturn 1",
             "raise RuntimeError",
-            "credit=1\nreturn 1",
+            "previous=1\nreturn 1",
             "x=y=1\nreturn 1",
             "x=bad()\nreturn 1",
             "x=[credit]\nreturn 2",

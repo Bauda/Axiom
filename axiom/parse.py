@@ -128,8 +128,14 @@ class Reader:
             need = (ty, ty)
         elif op == "int" or op.startswith("to_"):
             base = args[0].hint or "i64"
-            if base not in BOUNDS:
-                raise Fault("type", at, expected="machine integer", actual=base, token=index)
+            if base not in BOUNDS and not (base == "int" and op.startswith("to_")):
+                raise Fault(
+                    "type",
+                    at,
+                    expected="machine integer" if op == "int" else "integer",
+                    actual=base,
+                    token=index,
+                )
             need = (base,)
         else:
             if ty == "bool":

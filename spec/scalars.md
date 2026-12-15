@@ -14,7 +14,7 @@ Evaluation goes left to right. `if` evaluates only the selected branch. `and` an
 
 Unsigned `band bor bxor shl shr` take two operands of the same u8 or u32 type. AND, OR and XOR operate on all bits. Shifts require a count below the word width. A larger count produces `shift_range`. Right shift fills with zeros. Left shift fails with `overflow` on loss of any set bit. No implicit modulo reduction of counts.
 
-Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true. Only `post` sees `result`. Within contracts, `int` widens a machine integer into a logical integer with mathematical floor division and the corresponding remainder. Ordinary machine expressions retain their checks. A failed postcondition is an execution error in the interpreter.
+Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true. Only `post` sees `result`. Within contracts, `int` widens a machine integer into a logical integer with mathematical floor division and the corresponding remainder. A contract can narrow a logical integer with `to_u8`, `to_u32` or `to_i64` after a range check. The logical value cannot occur in the executable body. Ordinary machine expressions retain their checks. A failed postcondition is an execution error in the interpreter.
 
 The v1 identity is SHA-256 of UTF-8 `axiom/1/TAG`, a zero byte and compact, sorted-key, ASCII JSON. Each node is `[operation,type,literal_or_parameter_index_or_null,children]`. The interface includes ordered types, result type, effects and contracts. A definition includes its interface hash and body. Names and file paths are excluded. This identifies normalized structure only.
 

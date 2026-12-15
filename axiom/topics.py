@@ -197,7 +197,11 @@ BEHAVIOR = {
     "if": ("Boolean test then exactly one branch of two equal types.", "false 1 2", 2),
     "int": ("Widen a machine integer to mathematical int in contracts only.", "result", 1),
     **{
-        f"to_{t}": (f"Convert a machine integer to {t}. Reject out-of-range values.", "2", 2)
+        f"to_{t}": (
+            f"Convert an integer to {t}. Contracts also allow logical int. Reject out-of-range values.",
+            "2",
+            2,
+        )
         for t in BOUNDS
     },
 }
@@ -206,7 +210,7 @@ BEHAVIOR = {
 def operator(op):
     group, signature, types, result = (
         "conversion",
-        "machine integer -> " + op.removeprefix("to_"),
+        ("machine integer -> " if op == "int" else "integer -> ") + op.removeprefix("to_"),
         tuple(BOUNDS),
         op.removeprefix("to_"),
     )
@@ -309,8 +313,9 @@ def records():
     )
     yield dict(
         id="language.familiar",
-        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only.",
-        bitwise="& | ^ << >> require like unsigned types. In math use u32 words with name or nonnegative literal leaves. A single complemented operand of & is allowed there.",
+        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean tuple literals.",
+        locals="A parameter name can be rebound locally. The original inputs and previous stay immutable. Do not assign previous, min, max or abs.",
+        bitwise="& | ^ << >> require like unsigned types. In math each operand must fit u32 before the operation. One complemented operand of & is allowed. Standalone shifts of two nonnegative literals fold in math if the left and result fit i64 and count < 63.",
         limits="4096 characters and 256 syntax nodes. Function edits allow 8192 characters, 512 syntax nodes and 192 continuation visits. Expanded core limits also apply.",
         related=["edit.math", "edit.infix", "edit.function", "edit.delta"],
     )

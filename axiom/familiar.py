@@ -100,6 +100,25 @@ def join(*words):
     return " ".join(words)
 
 
+def captured(d):
+    """Preserve the width of context-dependent unsigned literals inside a post."""
+    if d.ret not in ("u8", "u32") or Reader(d.body.text(d.names), d.params).raw("body").hint:
+        return d.body
+
+    def anchor(e):
+        if e.op == "lit":
+            # A source u8 or u32 literal is always representable in i64.
+            # An explicit, value-preserving cast supplies a type hint when this
+            # subtree is later printed without its original return annotation.
+            return Expr("to_" + e.ty, e.ty, (replace(e, ty="i64"),))
+        i = 1 if e.op == "if" else 0
+        parts = list(e.args)
+        parts[i] = anchor(parts[i])
+        return replace(e, args=tuple(parts))
+
+    return anchor(d.body)
+
+
 def contract(d, text, *, delta=False):
     """Translate total or fall-through edits to a fixed relational goal over the original inputs."""
     if delta and ("previous" in d.names or d.holes):
@@ -136,13 +155,13 @@ def contract(d, text, *, delta=False):
             return join("if", cond, yes, no)
         if isinstance(stmt, ast.AugAssign):
             name = stmt.target.id
-            if name not in env:
+            if name not in env and name not in view.names:
                 raise Fault("unbound", "local", name=name[:64])
             value = ast.BinOp(left=ast.Name(id=name, ctx=ast.Load()), op=stmt.op, right=stmt.value)
         else:
             name = stmt.targets[0].id
             value = stmt.value
-        if name in (*view.names, "min", "max", "abs", "previous") or len(name) > 63:
+        if name in ("min", "max", "abs", "previous") or len(name) > 63:
             raise Fault("bad_name", "local", name=name[:64])
         expr = sub.apply(value)
         term = project(view, expr, "logic")
@@ -158,6 +177,7 @@ def contract(d, text, *, delta=False):
     post = reader.expression("post", "bool")
     reader.end()
     count = 0
+    base = captured(d) if delta else None
 
     def bind(e, depth=0):
         nonlocal count
@@ -166,7 +186,7 @@ def contract(d, text, *, delta=False):
             raise Fault("limit", resource="expanded contract")
         if delta and e.op == "var":
             if e.value == len(d.params):
-                return bind_base(d.body, depth)
+                return bind_base(base, depth)
             if e.value == len(params):
                 return replace(e, value=len(d.params))
         return replace(e, args=tuple(bind(a, depth + 1) for a in e.args))

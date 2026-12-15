@@ -196,7 +196,7 @@ def accepts(d, values, result):
     try:
         return evaluate(d.post, (*values, result), "post")
     except Fault as e:
-        if e.code not in ("overflow", "zero_divisor"):
+        if e.code not in ("overflow", "zero_divisor", "shift_range"):
             raise
         return False
 

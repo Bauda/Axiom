@@ -38,6 +38,12 @@ The [replay](008-transfer.csv) sends all 120 complete Python answers to the Axio
 
 Use complete functions with bounded reasoning as a serious local control. Improve the verified projection where exact semantics are available. Test a new mechanism on fresh requirements before making a claim. Rejected worker responses in later studies must retain safe metering and an explicit rejection category.
 
+## Compiler follow-up
+
+A [second replay](008-transfer2.csv) changes the compiler only. It accepts computed operands at checked unsigned bit operations, small constant shifts in mathematical expressions, literal tuple membership and parameter names rebound as path-local values. It preserves the width when capturing an old expression whose unsigned type depended on its return annotation. The [regressions](../tests/test_capture.py) include a mask that would hide overflow, invalid shifts, a captured unsafe expression and a failed unused assignment. Each change must still satisfy both the temporary relation and the original contract.
+
+Across the same 120 replies this recovered seven previously lost passes with no observed loss. The retained Python passes were 11 of 11 greedy, 11 of 11 sampled and 24 of 25 reasoning. The remaining case used floating-point division and conversion, which the integer projection rejects. Three disallowed assignments now run and produce wrong answers, counted as failures. No task failed Python and passed Axiom. This result narrows the compatibility gap on known inputs. It cannot establish an advantage.
+
 ## Reproduce diagnostics
 
 ```sh

@@ -46,3 +46,5 @@ Owners can initialize a verified workspace with `axc store init project.axdb` an
 For a partial change try `axc grammar examples/selection.ax --delta --json`. Pass the returned grammar to a compatible decoder. Submit the code to `axc put FILE --delta TEXT` for verification.
 
 For an owner-granted session, send `{"op":"begin"}` and keep the returned `ref`. Use `context`, `patch`, `verify` and `commit`. After each successful patch use the new ref. `axc protocol --json` gives the schema and [scoped sessions](../../spec/sessions.md) has a full example.
+
+See `axc docs get language.familiar` for local rebinding, finite tuple membership and bitwise operands. In function edits, `x += 1` creates a path-local value. The pinned `previous` stays immutable. In contracts, `to_u8 add int x 1` must fit in the range 0 to 255 before use.

@@ -15,5 +15,6 @@
 - Added verified SQLite workspaces with rollback, audit and body edit conflict checks, plus a bounded grammar for partial changes.
 - Added scoped JSON edit sessions, fresh handles, typed node replacement, verified reuse and a generated request schema.
 - Added versioned offline reference lookup, example and repair coverage and session access in 0.1.0.dev2. Audit and revalidate workspaces after upgrading.
+- Preserved unsigned widths when capturing previous values. Checked exact bit operands, local rebinding and bounded tuple membership in mathematical edits.
 
 There is no stable release yet.
