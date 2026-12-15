@@ -8,8 +8,19 @@
 #include <string.h>
 #include <time.h>
 
+#ifdef AX_OWNED
+extern uint32_t ax_owned_frame(const uint8_t *, uint32_t, uint32_t *);
+extern uint32_t ax_owned_step(const uint32_t *, uint32_t *);
+extern void ax_owned_copy(uint32_t *);
+extern void ax_owned_reset(void);
+#define AX_STEP(event, out) ax_owned_step((event), (out))
+#define AX_FRAME_CALL(data, length, out) ax_owned_frame((data), (length), (out))
+#else
 extern uint32_t ax_frame(uint32_t *, const uint8_t *, uint32_t, uint32_t *);
 extern uint32_t ax_step(uint32_t *, const uint32_t *, uint32_t *);
+#define AX_STEP(event, out) ax_step(state, (event), (out))
+#define AX_FRAME_CALL(data, length, out) ax_frame(state, (data), (length), (out))
+#endif
 
 typedef uint32_t Event[AX_INPUTS];
 typedef uint32_t Record[1 + AX_OUTPUTS];
@@ -75,19 +86,23 @@ int main(int argc, char **argv) {
 #endif
     uint64_t duration = 0;
     for (size_t pass = 0; pass <= repeats; ++pass) {
+#ifdef AX_OWNED
+        ax_owned_reset();
+#else
         memset(state, 0, sizeof state);
+#endif
         uint64_t begin = ns();
 #ifdef PROFILE
         if (pass) begin_probe();
 #endif
         if (frames) {
             for (size_t i = 0; i < n; ++i) {
-                out[i][0] = ax_frame(state, parts[i].start, parts[i].size, out[i] + 1);
+                out[i][0] = AX_FRAME_CALL(parts[i].start, parts[i].size, out[i] + 1);
             }
         } else {
             const Event *events = raw;
             for (size_t i = 0; i < n; ++i) {
-                out[i][0] = ax_step(state, events[i], out[i] + 1);
+                out[i][0] = AX_STEP(events[i], out[i] + 1);
             }
         }
 #ifdef PROFILE
@@ -97,6 +112,9 @@ int main(int argc, char **argv) {
         if (pass) duration += end - begin;
     }
     /* The parent checks every reply and every state word outside the timed region. */
+#ifdef AX_OWNED
+    ax_owned_copy(state);
+#endif
     if (fwrite(out, sizeof(Record), n, stdout) != n ||
         fwrite(state, sizeof state, 1, stdout) != 1 || fflush(stdout)) return 7;
     free(parts);

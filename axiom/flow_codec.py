@@ -71,7 +71,7 @@ class Decimal(Lower):
 
 
 class Utf8(Lower):
-    """Count Unicode scalar values and hash bytes after strict UTF-8 validation."""
+    """Advance exactly one checked scalar at a time, hashing in wire order."""
 
     def __init__(self, module):
         i = ir.IntType(32)
@@ -80,47 +80,71 @@ class Utf8(Lower):
         entry = b.block
         loop = fn.append_basic_block("scan")
         read = fn.append_basic_block("read")
+        ascii_case = fn.append_basic_block("ascii")
+        multibyte = fn.append_basic_block("head")
+        third = fn.append_basic_block("third")
+        fourth = fn.append_basic_block("fourth")
         finish = fn.append_basic_block("finish")
         b.branch(loop)
         b.position_at_end(loop)
-        pos, pending, lo, hi, chars, h = [
-            phi(b, w(n), entry) for n in (0, 0, 128, 191, 0, 2166136261)
-        ]
+        pos, chars, h = [phi(b, w(n), entry) for n in (0, 0, 2166136261)]
         b.cbranch(b.icmp_unsigned("<", pos, length), read, finish)
         b.position_at_end(read)
-        ch = byte(b, data, pos)
-        first = b.icmp_unsigned("==", pending, w(0))
-        ascii_byte = b.icmp_unsigned("<", ch, w(128))
-        allowed = b.or_(ascii_byte, between(b, ch, 194, 244))
-        for forbidden in (0, 9, 10, 13):
-            allowed = b.and_(allowed, b.icmp_unsigned("!=", ch, w(forbidden)))
-        follow = b.and_(b.icmp_unsigned(">=", ch, lo), b.icmp_unsigned("<=", ch, hi))
-        self.guard(b.select(first, allowed, follow), 13)
+        head = byte(b, data, pos)
+        more = b.add(chars, w(1))
+
+        def update(h, ch):
+            # FNV-1a is defined modulo 2^32.
+            return b.mul(b.xor(h, ch), w(16777619))
+
+        def advance(n, hashed, other=None, threshold=None):
+            # pos < length and the full scalar must fit before any suffix load.
+            pos.add_incoming(b.add(pos, w(n)), b.block)
+            chars.add_incoming(more, b.block)
+            h.add_incoming(hashed, b.block)
+            if other is None:
+                b.branch(loop)
+            else:
+                b.cbranch(b.icmp_unsigned("<", head, w(threshold)), loop, other)
 
         def eq(n):
-            return b.icmp_unsigned("==", ch, w(n))
+            return b.icmp_unsigned("==", head, w(n))
 
-        # Special second-byte ranges exclude overlong forms, surrogates and values above U+10FFFF.
-        n = b.select(
-            ascii_byte,
-            w(0),
-            b.select(
-                b.icmp_unsigned("<", ch, w(224)),
-                w(1),
-                b.select(b.icmp_unsigned("<", ch, w(240)), w(2), w(3)),
-            ),
+        one = update(h, head)
+        b.cbranch(b.icmp_unsigned("<", head, w(128)), ascii_case, multibyte)
+        b.position_at_end(ascii_case)
+        forbidden = b.or_(b.or_(eq(0), eq(9)), b.or_(eq(10), eq(13)))
+        self.guard(b.not_(forbidden), 13)
+        advance(1, one)
+
+        b.position_at_end(multibyte)
+        self.guard(between(b, head, 194, 244), 13)
+        width = b.select(
+            b.icmp_unsigned("<", head, w(224)),
+            w(2),
+            b.select(b.icmp_unsigned("<", head, w(240)), w(3), w(4)),
         )
-        lo.add_incoming(b.select(eq(224), w(160), b.select(eq(240), w(144), w(128))), b.block)
-        hi.add_incoming(b.select(eq(237), w(159), b.select(eq(244), w(143), w(191))), b.block)
-        left = b.sub(b.select(first, w(1), pending), w(1))
-        pending.add_incoming(b.select(first, n, left), b.block)
-        chars.add_incoming(b.add(chars, b.zext(first, i)), b.block)
-        # FNV-1a explicitly uses multiplication modulo 2^32.
-        h.add_incoming(b.mul(b.xor(h, ch), w(16777619)), b.block)
-        pos.add_incoming(b.add(pos, w(1)), b.block)
-        b.branch(loop)
+        self.guard(b.icmp_unsigned(">=", b.sub(length, pos), width), 13)
+        # E0 and F0 exclude overlong forms. ED excludes surrogates, F4 caps U+10FFFF.
+        lo = b.select(eq(224), w(160), b.select(eq(240), w(144), w(128)))
+        hi = b.select(eq(237), w(159), b.select(eq(244), w(143), w(191)))
+        second = byte(b, data, b.add(pos, w(1)))
+        self.guard(b.and_(b.icmp_unsigned(">=", second, lo), b.icmp_unsigned("<=", second, hi)), 13)
+        two = update(one, second)
+        advance(2, two, third, 224)
+
+        b.position_at_end(third)
+        ch3 = byte(b, data, b.add(pos, w(2)))
+        self.guard(between(b, ch3, 128, 191), 13)
+        three = update(two, ch3)
+        advance(3, three, fourth, 240)
+
+        b.position_at_end(fourth)
+        ch4 = byte(b, data, b.add(pos, w(3)))
+        self.guard(between(b, ch4, 128, 191), 13)
+        advance(4, update(three, ch4))
+
         b.position_at_end(finish)
-        self.guard(b.icmp_unsigned("==", pending, w(0)), 13)
         for j, value in enumerate((length, chars, h)):
             b.store(value, ptr(b, out, j), align=4)
         b.ret(w(0))

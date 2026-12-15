@@ -89,6 +89,49 @@ int main(void) {
 """
 
 
+OWNER = r"""
+#include <stdint.h>
+#include <string.h>
+extern uint32_t ax_owned_step(const uint32_t *,uint32_t *);
+extern uint32_t ax_owned_frame(const uint8_t *,uint32_t,uint32_t *);
+extern void ax_owned_copy(uint32_t *);
+extern void ax_owned_reset(void);
+static int matches(uint32_t a, uint32_t b) {
+    uint32_t got[6] = {99,99,99,99,99,99};
+    const uint32_t want[] = {99,a,0,b,0,99};
+    ax_owned_copy(got+1);
+    return !memcmp(got,want,sizeof got);
+}
+int main(void) {
+    if (!matches(0,0)) return 1;
+    uint32_t event[]={0,7,1,1,1,42}, out=0;
+    if (ax_owned_step(event,&out) || out!=7 || !matches(7,0)) return 2;
+    const uint8_t row[]="1\t1\t17\t1\tx";
+    if (ax_owned_frame(row,sizeof row-1,&out) || out!=17 || !matches(7,17)) return 3;
+    uint32_t copy[4];
+    ax_owned_copy(copy);
+    memset(copy,0xff,sizeof copy);
+    if (!matches(7,17)) return 4;
+    event[0]=2;
+    if (ax_owned_step(event,&out)!=15 || out!=17 || !matches(7,17)) return 5;
+    event[0]=1;
+    event[1]=101;
+    if (ax_owned_step(event,&out)!=14 || !matches(7,17)) return 6;
+    event[1]=256;
+    if (ax_owned_step(event,&out)!=12 || !matches(7,17)) return 7;
+    const uint8_t tail[]="1\t1\t3\t1\t\xf0\x90\x80";
+    if (ax_owned_frame(tail,sizeof tail-1,&out)!=13 || out!=17 || !matches(7,17)) return 8;
+    ax_owned_reset();
+    if (!matches(0,0)) return 9;
+    if (ax_owned_frame(row,sizeof row-1,&out) || out!=17 || !matches(0,17)) return 10;
+    ax_owned_reset();
+    ax_owned_reset();
+    if (!matches(0,0)) return 11;
+    return 0;
+}
+"""
+
+
 @unittest.skipIf(llvm is None or z is None, "native and solver extras")
 class StreamPolicy(unittest.TestCase):
     def test_external_guards(self):
@@ -109,6 +152,42 @@ class StreamPolicy(unittest.TestCase):
                 dest = Path(work) / (policy + str(opt) + (".exe" if os.name == "nt" else ""))
                 deliver(obj, dest, lambda p, unit=obj: link_with(unit, p, host, []))
                 subprocess.run([dest], timeout=10, check=True)
+
+    def test_private_state(self):
+        flow = parse_flow(PROGRAM)
+        with tempfile.TemporaryDirectory() as work:
+            host = Path(work) / "private_store.c"
+            host.write_text(OWNER, encoding="ascii")
+            for opt, policy in ((0, "proved"), (3, "guarded"), (3, "proved")):
+                obj = compile_flow(flow, opt, policy=policy, owned=True)
+                active = opt == 3 and policy == "proved"
+                self.assertEqual(obj.metadata["inputs"]["abi"], "owned32-v1")
+                self.assertIn("internal global [4 x i32] zeroinitializer", obj.source_ir)
+                self.assertNotIn('@"ax_step"', obj.source_ir)
+                self.assertNotIn('@"ax_frame"', obj.source_ir)
+                self.assertEqual(
+                    obj.metadata["inputs"]["discharged"]["assertions"], 5 if active else 0
+                )
+                for flag in (" nuw ", " nsw ", " noalias ", " inbounds ", " undef ", "unreachable"):
+                    self.assertNotIn(flag, obj.source_ir)
+                dest = Path(work) / (policy + str(opt) + (".exe" if os.name == "nt" else ""))
+                deliver(obj, dest, lambda p, unit=obj: link_with(unit, p, host, []))
+                subprocess.run([dest], timeout=10, check=True)
+
+    def test_no_private_storage_without_initial_proof(self):
+        flow = parse_flow(PROGRAM)
+        checked = verify_flow(flow)
+        for omit in ("initial/table/0/invariant", "rule/0/table/0/invariant", "rule/1/ensures"):
+            proof = dict(
+                checked, obligations=[r for r in checked["obligations"] if r["at"] != omit]
+            )
+            with (
+                patch("axiom.flow_native.verify_flow", return_value=proof),
+                self.assertRaisesRegex(Fault, "inconsistent"),
+            ):
+                compile_flow(flow, owned=True)
+        with self.assertRaisesRegex(Fault, "usage"):
+            compile_flow(flow, owned="yes")
 
     def test_only_complete_fresh_evidence(self):
         flow = parse_flow(PROGRAM)

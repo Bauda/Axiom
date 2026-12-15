@@ -77,7 +77,45 @@ fn label(bytes: &[u8]) -> Result<(u32, u32), u32> {
     Ok((text.chars().count() as u32, hash))
 }
 
-#[cfg(all(any(totals, utf8), matched))]
+#[cfg(all(any(totals, utf8), matched, by_scalar))]
+fn label(mut bytes: &[u8]) -> Result<(u32, u32), u32> {
+    #[inline]
+    fn mix(hash: u32, byte: u8) -> u32 {
+        (hash ^ u32::from(byte)).wrapping_mul(16777619)
+    }
+    let mut chars = 0;
+    let mut hash = 2166136261u32;
+    while let Some((&head, rest)) = bytes.split_first() {
+        chars += 1;
+        hash = mix(hash, head);
+        bytes = match (head, rest) {
+            (0 | b'\t' | b'\r' | b'\n', _) => return Err(13),
+            (0..=0x7f, tail) => tail,
+            (0xc2..=0xdf, [b @ 0x80..=0xbf, tail @ ..]) => {
+                hash = mix(hash, *b);
+                tail
+            }
+            (0xe0..=0xef, [b @ 0x80..=0xbf, c @ 0x80..=0xbf, tail @ ..]) => {
+                if (head == 0xe0 && *b < 0xa0) || (head == 0xed && *b > 0x9f) {
+                    return Err(13);
+                }
+                hash = mix(mix(hash, *b), *c);
+                tail
+            }
+            (0xf0..=0xf4, [b @ 0x80..=0xbf, c @ 0x80..=0xbf, d @ 0x80..=0xbf, tail @ ..]) => {
+                if (head == 0xf0 && *b < 0x90) || (head == 0xf4 && *b > 0x8f) {
+                    return Err(13);
+                }
+                hash = mix(mix(mix(hash, *b), *c), *d);
+                tail
+            }
+            _ => return Err(13),
+        };
+    }
+    Ok((chars, hash))
+}
+
+#[cfg(all(any(totals, utf8), matched, not(by_scalar)))]
 fn label(bytes: &[u8]) -> Result<(u32, u32), u32> {
     let mut todo = 0;
     let mut low = 0x80;

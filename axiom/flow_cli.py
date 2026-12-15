@@ -156,7 +156,7 @@ def command(args):
         ):
             from .flow_native import compile_flow
 
-            obj = compile_flow(read(path), policy="guarded" if flags else "proved")
+            obj = compile_flow(read(path), policy="guarded" if flags else "proved", owned=True)
             return {
                 "object": obj.metadata,
                 view: {

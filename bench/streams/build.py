@@ -70,7 +70,7 @@ def tools(work):
     return env
 
 
-def build(work, app, arms=ARMS, *, profile=False):
+def build(work, app, arms=ARMS, *, profile=False, by_scalar=False):
     flow = load(app)
     prefix = work / app
     prefix.mkdir()
@@ -83,20 +83,27 @@ def build(work, app, arms=ARMS, *, profile=False):
     start = time.monotonic()
     compile_c(HERE / "caller.c", prefix / "kernel.o", flags)
     compile_c(DRIVER, prefix / "stdio.o", flags)
+    compile_c(HERE / "caller.c", prefix / "private-kernel.o", [*flags, "-DAX_OWNED=1"])
+    compile_c(DRIVER, prefix / "private-stdio.o", [*flags, "-DAX_OWNED=1"])
     info = {
         "shared_ms": elapsed(start),
         "identity": flow.identity,
+        "state": "owned",
+        "matched_decoder": "by_scalar" if by_scalar else "by_byte",
         "state_bytes": flow.words * 4,
         "arms": {},
     }
     if profile:
         compile_c(HERE / "caller.c", prefix / "diagnose.o", [*flags, "-DPROFILE"])
+        compile_c(
+            HERE / "caller.c", prefix / "private-diagnose.o", [*flags, "-DPROFILE", "-DAX_OWNED=1"]
+        )
         compile_c(HERE / "probes.c", prefix / "probes.o", [])
     for arm in arms:
         start = time.monotonic()
         if arm == "axiom":
             obj = prefix / "axiom.o"
-            module = compile_flow(flow)
+            module = compile_flow(flow, owned=True)
             obj.write_bytes(module.code)
         elif arm in ("matched", "idiomatic"):
             obj = prefix / (arm + ".a")
@@ -108,6 +115,7 @@ def build(work, app, arms=ARMS, *, profile=False):
                     app,
                     "--cfg",
                     arm,
+                    *(["--cfg", "by_scalar"] if by_scalar and arm == "matched" else []),
                     str(HERE / "kernels.rs"),
                     "-o",
                     str(obj),
@@ -116,17 +124,29 @@ def build(work, app, arms=ARMS, *, profile=False):
         else:
             raise ValueError(arm)
         compile_ms = elapsed(start)
-        programs = link_programs(prefix, arm, obj, profile)
+        programs = link_programs(
+            prefix, arm, obj, profile, wrapper="private-" if arm == "axiom" else ""
+        )
         info["arms"][arm] = {"compile_ms": compile_ms, "programs": programs}
     return info
 
 
-def link_programs(prefix, arm, obj, profile, extra=()):
+def link_programs(prefix, arm, obj, profile, extra=(), *, wrapper=""):
     programs = {}
     for kind in ("kernel", "stdio"):
         start = time.monotonic()
         dest = prefix / f"{arm}-{kind}"
-        run(["cc", str(prefix / (kind + ".o")), str(obj), *extra, *LFLAGS, "-o", str(dest)])
+        run(
+            [
+                "cc",
+                str(prefix / (wrapper + kind + ".o")),
+                str(obj),
+                *extra,
+                *LFLAGS,
+                "-o",
+                str(dest),
+            ]
+        )
         link_ms = elapsed(start)
         stripped = dest.with_suffix(".stripped")
         run(["strip", "-o", str(stripped), str(dest)])
@@ -142,7 +162,7 @@ def link_programs(prefix, arm, obj, profile, extra=()):
         run(
             [
                 "cc",
-                str(prefix / "diagnose.o"),
+                str(prefix / (wrapper + "diagnose.o")),
                 str(prefix / "probes.o"),
                 str(obj),
                 *extra,

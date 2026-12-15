@@ -105,7 +105,7 @@ def schedule(arms, samples, *, seed=SEED, generate=designs):
                 yield index, case, position, arm
 
 
-def benchmark(work, out, core, samples, arms=ARMS):
+def benchmark(work, out, core, samples, arms=ARMS, *, by_scalar=False):
     os.sched_setaffinity(0, {core})
     info = {
         "study": "stream-release-1",
@@ -119,7 +119,7 @@ def benchmark(work, out, core, samples, arms=ARMS):
         **tools(work),
     }
     for app in PROGRAMS:
-        info["builds"][app] = build(work, app, arms)
+        info["builds"][app] = build(work, app, arms, by_scalar=by_scalar)
         info["preflight"][app] = verify(work, app, 512, arms)
     info["inputs"] = prepare(work, arms)
     collect(work, out, info, designs)
@@ -158,6 +158,9 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--core", type=int)
+    parser.add_argument(
+        "--by-scalar", action="store_true", help="match decoding one Unicode scalar at a time"
+    )
     args = parser.parse_args()
     if not 1 <= args.samples <= 1000:
         parser.error("samples must be in 1..1000")
@@ -167,7 +170,7 @@ def main():
         parser.error("core unavailable")
     args.out.mkdir(exist_ok=False)
     with tempfile.TemporaryDirectory() as work:
-        benchmark(Path(work), args.out, core, args.samples)
+        benchmark(Path(work), args.out, core, args.samples, by_scalar=args.by_scalar)
 
 
 if __name__ == "__main__":

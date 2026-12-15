@@ -127,11 +127,11 @@ FLOW = {
     ),
     "build": (
         "FILE -o NEW_PATH [--guarded]",
-        "Verify the flow and link a checked x86-64 native program. Execute it with --stdio. State starts at zero. Fresh proofs can discharge update assertions and add, subtract and multiply checks. Append --guarded for all runtime checks. Input, key, old row, division, cast and shift guards remain.",
+        "Verify the flow and link a checked x86-64 native program. Execute it with --stdio. The process owns a private zero-initialized store. Fresh proofs can discharge row invariants and update assertions as well as add, subtract and multiply checks. Append --guarded for all checks. Input, key, field type, division, cast and shift guards remain.",
     ),
     "inspect": (
         "FILE ir|optimized|assembly [--guarded]",
-        "Verify and inspect generated LLVM IR, optimized IR or assembly for the decoder and step. See object.inputs.discharged for proof-guided checks. Append --guarded to compare.",
+        "Verify and inspect generated LLVM IR, optimized IR or assembly for the decoder and step. See object.inputs.abi for the store boundary and object.inputs.discharged for proof-guided checks. Append --guarded to compare.",
     ),
     "edit": (
         "FILE RULE SLOT FORMULA [-o NEW_PATH]",

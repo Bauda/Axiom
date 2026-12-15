@@ -37,7 +37,7 @@ def check(path):
         machine.reply(frame) if frame is not None else rejected(10) for frame in frames([data])
     )
     for opt in (0, 3):
-        obj = compile_flow(flow, opt)
+        obj = compile_flow(flow, opt, owned=True)
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             (folder / "flow.o").write_bytes(obj.code)
@@ -54,6 +54,7 @@ def check(path):
                     "-fno-sanitize-recover=all",
                     "-fno-omit-frame-pointer",
                     "-no-pie",
+                    "-DAX_OWNED=1",
                     f"-DAX_STATE={max(flow.words, 1)}",
                     f"-DAX_OUTPUTS={len(flow.outputs)}",
                     f"-DAX_FRAME={MAX_FRAME}",

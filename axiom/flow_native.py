@@ -28,13 +28,59 @@ def word_function(module, name, params):
     return ir.Function(module, ir.FunctionType(ir.IntType(32), params), name)
 
 
+def private_state(module, words):
+    """Single-threaded executable store. Its address never crosses the native boundary."""
+    count = max(1, words)
+    ty = ir.ArrayType(ir.IntType(32), count)
+    rows = ir.GlobalVariable(module, ty, name="ax_private_rows")
+    rows.linkage = "internal"
+    rows.initializer = ir.Constant(ty, None)
+    rows.align = 4
+    return rows
+
+
+def observe(module, rows):
+    """Reset to the proved initial state or copy out. Neither accepts replacement rows."""
+    for copy in (False, True):
+        params = [ir.IntType(32).as_pointer()] if copy else []
+        signature = ir.FunctionType(ir.VoidType(), params)
+        fn = ir.Function(module, signature, "ax_owned_copy" if copy else "ax_owned_reset")
+        entry = fn.append_basic_block("entry")
+        body = fn.append_basic_block("body")
+        done = fn.append_basic_block("done")
+        b = ir.IRBuilder(entry)
+        b.branch(body)
+        b.position_at_end(body)
+        pos = b.phi(ir.IntType(32))
+        pos.add_incoming(w(0), entry)
+        here = b.gep(rows, [w(0), pos])
+        if copy:
+            b.store(b.load(here, align=4), ptr(b, fn.args[0], pos), align=4)
+        else:
+            b.store(w(0), here, align=4)
+        next_pos = b.add(pos, w(1))
+        pos.add_incoming(next_pos, body)
+        b.cbranch(b.icmp_unsigned("<", next_pos, w(rows.value_type.count)), body, done)
+        b.position_at_end(done)
+        b.ret_void()
+
+
 class Step(Lower):
-    def __init__(self, module, flow, reduced, proved):
+    def __init__(self, module, flow, reduced, proved, rows):
         self.proved = proved
         word = ir.IntType(32).as_pointer()
-        self.fn = fn = word_function(module, "ax_step", [word, word, word])
+        owned = rows is not None
+        self.fn = fn = (
+            word_function(module, "ax_owned_step", [word, word])
+            if owned
+            else word_function(module, "ax_step", [word, word, word])
+        )
         self.builder = b = ir.IRBuilder(fn.append_basic_block("entry"))
-        state, values, out = fn.args
+        if owned:
+            state = b.gep(rows, [w(0), w(0)])
+            values, out = fn.args
+        else:
+            state, values, out = fn.args
         self.env = []
         for i, (_, t) in enumerate(flow.event):
             raw = b.load(ptr(b, values, i), align=4)
@@ -63,7 +109,10 @@ class Step(Lower):
         for p, (_, t) in zip(pointers, flow.cells, strict=True):
             raw = b.load(p, align=4)
             old.append(self.narrow(self.extend(raw), t, 16))
-        self.rows(flow, old, "old")
+        # A caller-provided row always requires validation. Private rows are
+        # zero or a result of a previous, inductively proved transition.
+        if not (owned and reduced):
+            self.rows(flow, old, "old")
         self.env.extend(old)
         for i, (_, expr) in enumerate(flow.lets):
             self.env.append(self.expr(expr, f"let/{i}"))
@@ -109,15 +158,22 @@ class Step(Lower):
 
 
 class Frame(Lower):
-    def __init__(self, module, flow, step):
+    def __init__(self, module, flow, step, owned):
         from .flow_codec import Decimal, Utf8
 
         word = ir.IntType(32).as_pointer()
         byte = ir.IntType(8).as_pointer()
         number = Decimal(module).fn
-        self.fn = fn = word_function(module, "ax_frame", [word, byte, ir.IntType(32), word])
+        self.fn = fn = (
+            word_function(module, "ax_owned_frame", [byte, ir.IntType(32), word])
+            if owned
+            else word_function(module, "ax_frame", [word, byte, ir.IntType(32), word])
+        )
         self.builder = b = ir.IRBuilder(fn.append_basic_block("entry"))
-        state, data, length, out = fn.args
+        if owned:
+            data, length, out = fn.args
+        else:
+            state, data, length, out = fn.args
         cursor = b.alloca(ir.IntType(32))
         inputs = b.alloca(ir.IntType(32), size=w(len(flow.event)))
         cursor.align = inputs.align = 4
@@ -139,10 +195,10 @@ class Frame(Lower):
             text = Utf8(module).fn
             rc = b.call(text, [ptr(b, data, start), count, ptr(b, inputs, len(flow.inputs))])
             require_call(b, fn, rc)
-        b.ret(b.call(step, [state, inputs, out]))
+        b.ret(b.call(step, [inputs, out] if owned else [state, inputs, out]))
 
 
-def reductions(flow, proof):
+def reductions(flow, proof, owned=False):
     """Match the exact success obligations of this freshly verified program."""
     required = {
         (f"rule/{i}/table/{j}/invariant", "invariant")
@@ -151,6 +207,10 @@ def reductions(flow, proof):
     }
     required.update((f"rule/{i}/ensures", "postcondition") for i in range(len(flow.rules)))
     facts = {(r["at"], r["kind"]) for r in proof["obligations"] if r["status"] == "proved"}
+    if owned:
+        required.update(
+            (f"initial/table/{j}/invariant", "initial") for j in range(len(flow.tables))
+        )
     if not required <= facts:
         raise Fault("inconsistent", "flow", reason="missing transition evidence")
     arithmetic = frozenset(
@@ -166,8 +226,8 @@ def reductions(flow, proof):
     return len(required), arithmetic
 
 
-def compile_flow(flow, opt=3, *, policy="proved"):
-    if policy not in ("guarded", "proved") or opt not in (0, 3):
+def compile_flow(flow, opt=3, *, policy="proved", owned=False):
+    if type(owned) is not bool or policy not in ("guarded", "proved") or opt not in (0, 3):
         raise Fault("usage", expected="guarded or proved, optimization 0 or 3")
     if parse_flow(flow.source()) != flow:
         raise Fault("inconsistent", "flow")
@@ -175,10 +235,13 @@ def compile_flow(flow, opt=3, *, policy="proved"):
     if proof["status"] != "proved":
         raise Fault("unverified", detail=proof)
     reduced = opt == 3 and policy == "proved"
-    count, arithmetic = reductions(flow, proof) if reduced else (0, frozenset())
+    count, arithmetic = reductions(flow, proof, owned) if reduced else (0, frozenset())
     context = target_machine(opt)
-    step = Step(context[0], flow, reduced, arithmetic).fn
-    Frame(context[0], flow, step)
+    rows = private_state(context[0], flow.words) if owned else None
+    step = Step(context[0], flow, reduced, arithmetic, rows).fn
+    Frame(context[0], flow, step, owned)
+    if owned:
+        observe(context[0], rows)
     return emit(
         context,
         opt,
@@ -195,13 +258,14 @@ def compile_flow(flow, opt=3, *, policy="proved"):
             "max_frame": MAX_FRAME,
         },
         runtime=DRIVER,
-        abi="row32-v1",
+        abi="owned32-v1" if owned else "row32-v1",
     )
 
 
 def build_flow(flow, path, opt=3, *, policy="proved"):
-    obj = compile_flow(flow, opt, policy=policy)
+    obj = compile_flow(flow, opt, policy=policy, owned=True)
     flags = [
+        "AX_OWNED=1",
         f"AX_STATE={max(1, flow.words)}",
         f"AX_OUTPUTS={len(flow.outputs)}",
         f"AX_FRAME={MAX_FRAME}",

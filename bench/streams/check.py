@@ -70,6 +70,9 @@ def verify(work, app, n, arms=ARMS):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--program", choices=PROGRAMS)
+    parser.add_argument(
+        "--by-scalar", action="store_true", help="match decoding one Unicode scalar at a time"
+    )
     parser.add_argument("--events", type=int, default=512)
     args = parser.parse_args()
     if not 16 <= args.events <= 100000:
@@ -78,7 +81,7 @@ def main():
         work = Path(tmp)
         tools(work)
         for app in PROGRAMS if args.program is None else (args.program,):
-            build(work, app)
+            build(work, app, by_scalar=args.by_scalar)
             print(json.dumps(verify(work, app, args.events)), flush=True)
 
 

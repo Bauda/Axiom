@@ -48,13 +48,35 @@ def oracle(raw):
     return (0, len(raw), len(text), h, 7)
 
 
-def check(full):
+def edges():
+    """Each scalar width, every truncated tail and delimiters across word and page ends."""
+    tails = [b"", b"\0", b"\t", b"\r", b"\n", b"\x7f", b"\x80", b"\xff"]
+    for n in (128, 2047, 2048, 55295, 57344, 65535, 65536, 1114111):
+        scalar = chr(n).encode()
+        tails += [scalar[:i] for i in range(1, len(scalar) + 1)]
+        for i in range(1, len(scalar)):
+            for bad in (0x01, 0x7F, 0xC0, 0xFF):
+                tails.append(scalar[:i] + bytes([bad]) + scalar[i + 1 :])
+    for n in (*range(40), *range(240, 264), *range(4076, 4093)):
+        for tail in tails:
+            if len(tail) <= n:
+                yield b"q" * (n - len(tail)) + tail
+
+
+def check(full, *, edge=False):
     flow = parse_flow((ROOT / "examples/flows/utf8.axf").read_text(encoding="utf-8"))
     data = bytearray()
     expected = bytearray()
     accepted = 0
-    for raw in probes(full):
-        data.append(len(raw))
+
+    def corpus():
+        return edges() if edge else probes(full)
+
+    for raw in corpus():
+        if edge:
+            data.extend(len(raw).to_bytes(2, "little"))
+        else:
+            data.append(len(raw))
         data.extend(raw)
         row = oracle(raw)
         accepted += int(row[0] == 0)
@@ -63,12 +85,12 @@ def check(full):
     for opt in (0, 3):
         obj = compile_flow(flow, opt)
         with tempfile.TemporaryDirectory() as work:
-            exe = link_with(obj, Path(work), ROOT / "bench/probe.c", [])
+            exe = link_with(obj, Path(work), ROOT / "bench/probe.c", ["AX_LONG=1"] if edge else [])
             actual = subprocess.run(
                 [exe], input=data, stdout=subprocess.PIPE, timeout=60, check=True
             ).stdout
         if expected != actual:
-            for i, raw in enumerate(probes(full)):
+            for i, raw in enumerate(corpus()):
                 pos = i * ROW.size
                 if actual[pos : pos + ROW.size] != expected[pos : pos + ROW.size]:
                     raise RuntimeError(f"mismatch at O{opt} for {raw.hex()}")
@@ -76,6 +98,7 @@ def check(full):
         builds[opt] = obj.metadata["object_sha256"]
     return dict(
         full=full,
+        edge=edge,
         records=len(expected) // ROW.size,
         accepted=accepted,
         objects=builds,
@@ -88,5 +111,8 @@ def check(full):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--full", action="store_true")
-    print(json.dumps(check(parser.parse_args().full), indent=2))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true")
+    mode.add_argument("--edge", action="store_true", help="boundary alignment corpus")
+    args = parser.parse_args()
+    print(json.dumps(check(args.full, edge=args.edge), indent=2))

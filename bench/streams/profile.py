@@ -8,6 +8,7 @@ import random
 import statistics
 import subprocess
 import tempfile
+from functools import partial
 from pathlib import Path
 
 from .build import ARMS, build, run, tools
@@ -25,6 +26,8 @@ def inspect(work, app, arm):
         fields = line.split()
         if len(fields) == 4 and fields[-1] in (
             "ax_step",
+            "ax_owned_step",
+            "ax_owned_frame",
             "ax_frame",
             "ax_decimal",
             "ax_utf8",
@@ -59,9 +62,19 @@ def counters(work, case, data, arm, metric, repeat=count):
     )
 
 
-def collect(work, out, core, rounds):
+def collect(work, out, core, rounds, *, by_scalar=False):
     collect_profile(
-        work, out, core, rounds, SEED, PROGRAMS, DISTRIBUTIONS, SIZES, build, datasets, count
+        work,
+        out,
+        core,
+        rounds,
+        SEED,
+        PROGRAMS,
+        DISTRIBUTIONS,
+        SIZES,
+        partial(build, by_scalar=by_scalar),
+        datasets,
+        count,
     )
 
 
@@ -156,6 +169,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--collect", action="store_true")
+    parser.add_argument(
+        "--by-scalar", action="store_true", help="match decoding one Unicode scalar at a time"
+    )
     parser.add_argument("--core", type=int, default=4)
     parser.add_argument("--rounds", type=int, default=3)
     args = parser.parse_args()
@@ -164,7 +180,7 @@ def main():
             parser.error("rounds outside 1..100")
         args.directory.mkdir(exist_ok=False)
         with tempfile.TemporaryDirectory() as work:
-            collect(Path(work), args.directory, args.core, args.rounds)
+            collect(Path(work), args.directory, args.core, args.rounds, by_scalar=args.by_scalar)
     print(json.dumps(report(args.directory / "counters.csv"), indent=2))
 
 

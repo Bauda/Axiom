@@ -57,7 +57,7 @@ class NativeFlow(unittest.TestCase):
             for opt in opts:
                 exe = Path(work) / ("f" + str(opt) + (".exe" if os.name == "nt" else ""))
                 info = build_flow(flow, exe, opt)
-                self.assertEqual(info["object"]["inputs"]["abi"], "row32-v1")
+                self.assertEqual(info["object"]["inputs"]["abi"], "owned32-v1")
                 for args in ([], ["--bad"]):
                     r = subprocess.run(
                         [exe, *args], input=b"1\t0\tx\n", capture_output=True, timeout=10

@@ -19,7 +19,13 @@ typedef ssize_t count_t;
 #error inconsistent frame layout
 #endif
 enum { BLOCK = 65536, REPLY = AX_OUTPUTS * 11 + 16 };
+#ifdef AX_OWNED
+extern uint32_t ax_owned_frame(const uint8_t *, uint32_t, uint32_t *);
+#define AX_FRAME_CALL(data, length, output) ax_owned_frame((data), (length), (output))
+#else
 extern uint32_t ax_frame(uint32_t *, const uint8_t *, uint32_t, uint32_t *);
+#define AX_FRAME_CALL(data, length, output) ax_frame(state, (data), (length), (output))
+#endif
 
 static int send_all(const uint8_t *p, unsigned n) {
     while (n > 0) {
@@ -64,7 +70,9 @@ int main(int argc, char **argv) {
     if (_setmode(0, _O_BINARY) < 0 || _setmode(1, _O_BINARY) < 0) return 4;
 #endif
     /* Fixed storage, exclusively owned by this invocation, shared with no other thread. */
+#ifndef AX_OWNED
     static uint32_t state[AX_STATE];
+#endif
     uint32_t values[AX_OUTPUTS];
     uint8_t input[BLOCK], output[BLOCK], fragment[AX_FRAME];
     unsigned carry = 0;
@@ -88,7 +96,7 @@ int main(int argc, char **argv) {
                 carry += size;
             }
             if (!nl) break;
-            uint32_t rc = too_long ? 10 : ax_frame(state, carry ? fragment : start,
+            uint32_t rc = too_long ? 10 : AX_FRAME_CALL(carry ? fragment : start,
                                                     carry ? carry : size, values);
             if (BLOCK - used < REPLY) {
                 if (!send_all(output, used)) return 4;

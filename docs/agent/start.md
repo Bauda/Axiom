@@ -81,7 +81,7 @@ Use `axc docs get recipe.policy` for a complete program and expected history. Sa
 
 ## Audit a compiled stream
 
-Run `axc flow inspect examples/flows/totals.axf ir --json` and check `object.inputs.discharged`. For a fully guarded comparison append `--guarded` before `--json`. Use `axc flow build examples/flows/totals.axf -o checked --guarded` for the audit executable. Both modes require a new proof and an unused output path for the build.
+Run `axc flow inspect examples/flows/totals.axf ir --json` and check `object.inputs.discharged`. Standalone applications use `object.inputs.abi = owned32-v1` with private zero-initialized tables. Executing a new process starts a fresh store. For a fully guarded comparison append `--guarded` before `--json`. Use `axc flow build examples/flows/totals.axf -o checked --guarded` for the audit executable. Both modes require a new proof and an unused output path for the build.
 
 ## Transform binary data
 
