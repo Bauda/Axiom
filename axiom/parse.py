@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from .core import (
     ARITY,
+    BITS,
     BOUNDS,
     LOGIC,
     ORDER,
@@ -121,6 +122,10 @@ class Reader:
             if base == "bool" and op in ORDER:
                 raise Fault("type", at, expected="number", actual="bool", token=index)
             need = (base, base)
+        elif op in BITS:
+            if ty not in ("u8", "u32"):
+                raise Fault("type", at, expected="unsigned", actual=ty, token=index)
+            need = (ty, ty)
         elif op == "int" or op.startswith("to_"):
             base = args[0].hint or "i64"
             if base not in BOUNDS:

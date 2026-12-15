@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from .core import Expr, Fault
 from .parse import MAX_BYTES, MAX_DEPTH, MAX_NODES, Reader, parse
-from .projection import project
+from .projection import BIN, project
 from .synthesis import solve
 from .verify import verify
 
@@ -63,6 +63,8 @@ def validate(stmts):
             ends = yes and no
         elif isinstance(s, ast.Return) and s.value is not None:
             ends = True
+        elif isinstance(s, ast.AugAssign) and type(s.op) in BIN and isinstance(s.target, ast.Name):
+            continue
         elif not (
             isinstance(s, ast.Assign) and len(s.targets) == 1 and isinstance(s.targets[0], ast.Name)
         ):
@@ -132,10 +134,17 @@ def contract(d, text, *, delta=False):
             yes = go(stmt.body + rest, env)
             no = go(stmt.orelse + rest, env)
             return join("if", cond, yes, no)
-        name = stmt.targets[0].id
+        if isinstance(stmt, ast.AugAssign):
+            name = stmt.target.id
+            if name not in env:
+                raise Fault("unbound", "local", name=name[:64])
+            value = ast.BinOp(left=ast.Name(id=name, ctx=ast.Load()), op=stmt.op, right=stmt.value)
+        else:
+            name = stmt.targets[0].id
+            value = stmt.value
         if name in (*view.names, "min", "max", "abs", "previous") or len(name) > 63:
             raise Fault("bad_name", "local", name=name[:64])
-        expr = sub.apply(stmt.value)
+        expr = sub.apply(value)
         term = project(view, expr, "logic")
         more = go(rest, {**env, name: expr})
         # The equality forces even unused assignments to be defined on this path.

@@ -11,10 +11,11 @@ BOUNDS = {
 }
 TYPES = (*BOUNDS, "bool")
 ARITH = ("add", "sub", "mul", "div", "mod", "min", "max")
+BITS = ("band", "bor", "bxor", "shl", "shr")
 ORDER = ("lt", "le", "gt", "ge")
 LOGIC = ("and", "or")
 ARITY = {
-    **dict.fromkeys((*ARITH, *ORDER, *LOGIC, "eq", "ne"), 2),
+    **dict.fromkeys((*ARITH, *BITS, *ORDER, *LOGIC, "eq", "ne"), 2),
     "if": 3,
     "not": 1,
     "int": 1,

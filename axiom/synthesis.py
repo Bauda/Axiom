@@ -98,8 +98,21 @@ def lower(e, names, mode):
     args = [lower(a, names, mode) for a in e.args]
     if e.op == "int":
         return args[0] if mode == "narrow" else "to_i64 " + args[0]
+    if mode == "capped" and e.op in ("lt", "le", "gt", "ge", "eq", "ne"):
+        for i, term in enumerate(e.args):
+            limit = e.args[1 - i]
+            if limit.op == "int":
+                limit = limit.args[0]
+            if term.op != "mul" or term.ty != "int" or limit.op != "lit":
+                continue
+            k = limit.value
+            if k >= 0 and (k + 1) ** 2 < 2**63:
+                # For natural factors, once either one exceeds k, only a zero
+                # partner can make their product <= k. Recheck the whole relation.
+                a, b = (lower(t, names, "floor") for t in term.args)
+                args[i] = bounded(f"mul min {a} {k + 1} min {b} {k + 1}")
     v = bounded(" ".join([e.op, *args]))
-    if mode == "floor" and e.ty == "int" and e.op in ("div", "mod"):
+    if mode in ("floor", "capped") and e.ty == "int" and e.op in ("div", "mod"):
         a, b = args
         adjust = f"and ne mod {a} {b} 0 ne lt {a} 0 lt {b} 0"
         corrected = f"sub {v} 1" if e.op == "div" else f"add {v} {b}"
@@ -159,6 +172,8 @@ def proposals(d, old=None, strategy="full"):
 
 def lower_rules(d, rules, default, strategy, prefix):
     modes = ("narrow",) if strategy == "narrow" else ("narrow", "wide", "floor")
+    if strategy == "full":
+        modes += ("capped",)
     for mode in modes:
         try:
             body = default

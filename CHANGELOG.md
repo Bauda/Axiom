@@ -10,5 +10,6 @@
 - Added verified behavior comparisons with scoped exceptions and a native proof-guided optimization policy. Use `--guarded` to retain arithmetic guards.
 - Added `solve` with ambiguity witnesses and optional preservation of all legal prior results.
 - Added finite function edits and explicit partial changes with verified fallback.
+- Added checked unsigned bit operations, arithmetic updates to locals and proved alternatives for large product comparisons.
 
 There is no stable release yet.

@@ -123,6 +123,15 @@ class Lower:
             return compare(predicates[op], x, y)
         if op in ("min", "max"):
             return b.select(compare("<" if op == "min" else ">", x, y), x, y)
+        if op in ("band", "bor", "bxor"):
+            return {"band": b.and_, "bor": b.or_, "bxor": b.xor}[op](x, y)
+        if op in ("shl", "shr"):
+            self.guard(compare("<", y, integer(y.type.width, y.type.width)), 7)
+            if op == "shr":
+                return b.lshr(x, y)
+            shifted = b.shl(x, y)
+            self.guard(compare("==", b.lshr(shifted, y), x), 4)
+            return shifted
         if op in ("div", "mod"):
             self.guard(compare("!=", y, integer(y.type.width, 0)), 5)
             if signed:

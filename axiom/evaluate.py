@@ -64,6 +64,16 @@ def evaluate(e: Expr, env: tuple, at="body"):
             value = a - b
         case "mul":
             value = a * b
+        case "band":
+            value = a & b
+        case "bor":
+            value = a | b
+        case "bxor":
+            value = a ^ b
+        case "shl" | "shr":
+            if b >= BOUNDS[e.ty][1].bit_length():
+                raise Fault("shift_range", at, op=op, type=e.ty)
+            value = a << b if op == "shl" else a >> b
         case "div" | "mod":
             if b == 0:
                 raise Fault("zero_divisor", at, op=op, type=e.ty)

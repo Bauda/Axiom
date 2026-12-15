@@ -23,7 +23,7 @@ class Projections(unittest.TestCase):
             "(hi := 1)",
             "hi # comment",
             "x",
-            "hi<<2",
+            "hi<<2.0",
             "[]",
             "lo ** hi",
             "lo and hi",

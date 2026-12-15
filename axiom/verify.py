@@ -25,10 +25,22 @@ def variable(name, ty):
     return z.Bool(name) if ty == "bool" else z.Int(name)
 
 
+def from_bits(value):
+    return z.is_app_of(value, z.Z3_OP_BV2INT)
+
+
+def word(value, width):
+    if from_bits(value) and value.arg(0).size() == width:
+        return value.arg(0)
+    return z.Int2BV(value, width)
+
+
 def domain(value, ty):
     if ty not in BOUNDS:
         return z.BoolVal(True)
     low, high = BOUNDS[ty]
+    if ty.startswith("u") and from_bits(value) and value.arg(0).size() <= high.bit_length():
+        return z.BoolVal(True)
     return z.And(value >= low, value <= high)
 
 
@@ -39,6 +51,20 @@ def quotient(a, b, ty):
         return z.If(b < 0, (-a) / (-b), a / b)
     aa, bb = z.If(a < 0, -a, a), z.If(b < 0, -b, b)
     return z.If((a < 0) != (b < 0), -(aa / bb), aa / bb)
+
+
+def shift_expression(a, b, width, left):
+    """Finite dispatch preserves linear arithmetic even for variable counts."""
+
+    def tree(lo, hi):
+        if hi - lo == 1:
+            return a * (2**lo) if left else a / (2**lo)
+        mid = (lo + hi) // 2
+        return z.If(b < mid, tree(lo, mid), tree(mid, hi))
+
+    if z.is_int_value(b) and 0 <= b.as_long() < width:
+        return tree(b.as_long(), b.as_long() + 1)
+    return tree(0, width)
 
 
 class Encoder:
@@ -76,6 +102,21 @@ class Encoder:
         if op == "or":
             return z.Or(a, self.expr(e.args[1], env, at + "/1", z.And(active, z.Not(a))))
         b = self.expr(e.args[1], env, at + "/1", active)
+        # A checked unsigned comparison sees two values of the same width.
+        # Keep bit-vector expressions intact across these boundaries.
+        arg_type = e.args[0].ty
+        if (
+            op in ("eq", "ne", "lt", "gt", "le", "ge")
+            and arg_type in ("u8", "u32")
+            and (from_bits(a) or from_bits(b))
+        ):
+            width = BOUNDS[arg_type][1].bit_length()
+            x, y = word(a, width), word(b, width)
+            if op == "eq":
+                return x == y
+            if op == "ne":
+                return x != y
+            return {"lt": z.ULT, "gt": z.UGT, "le": z.ULE, "ge": z.UGE}[op](x, y)
         match op:
             case "eq":
                 return a == b
@@ -99,6 +140,22 @@ class Encoder:
                 value = a - b
             case "mul":
                 value = a * b
+            case "band" | "bor" | "bxor" | "shl" | "shr":
+                width = BOUNDS[ty][1].bit_length()
+                if op in ("shl", "shr"):
+                    require("shift_range", b < width)
+                    value = shift_expression(a, b, width, op == "shl")
+                    if op == "shl":
+                        require("overflow", domain(value, ty))
+                    return value
+                x, y = word(a, width), word(b, width)
+                if op == "band":
+                    bits = x & y
+                elif op == "bor":
+                    bits = x | y
+                else:
+                    bits = x ^ y
+                return z.BV2Int(bits)
             case "div" | "mod":
                 require("zero_divisor", b != 0)
                 q = quotient(a, b, ty)
@@ -166,7 +223,7 @@ def verify(d: Definition, timeout_ms=3000):
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-v1", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v2", solver, timeout_ms])
 
     def finish(status, **fields):
         return {

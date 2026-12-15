@@ -9,6 +9,13 @@ from .parse import parse
 from .verify import verify
 
 BIN = {ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.FloorDiv: "div", ast.Mod: "mod"}
+BIT = {
+    ast.BitAnd: "band",
+    ast.BitOr: "bor",
+    ast.BitXor: "bxor",
+    ast.LShift: "shl",
+    ast.RShift: "shr",
+}
 CMP = {ast.Lt: "lt", ast.LtE: "le", ast.Gt: "gt", ast.GtE: "ge", ast.Eq: "eq", ast.NotEq: "ne"}
 
 
@@ -40,6 +47,19 @@ def project(d, node, mode):
     lift = {"checked": "", "wide": "to_i64 ", "floor": "to_i64 ", "logic": "int "}[mode]
     remaining = 1024
 
+    def bit_tree(n):
+        nonlocal remaining
+        remaining -= 1
+        if remaining < 0:
+            raise Fault("limit", resource="bitwise expression")
+        if isinstance(n, ast.BinOp) and type(n.op) in BIT:
+            return f"{BIT[type(n.op)]} {bit_tree(n.left)} {bit_tree(n.right)}"
+        if isinstance(n, ast.Name) and n.id in names and names[n.id] != "bool":
+            return "to_u32 " + n.id
+        if isinstance(n, ast.Constant) and type(n.value) is int and 0 <= n.value < 2**32:
+            return "to_u32 " + str(n.value)
+        raise Fault("syntax", "body", expected="bit operations on unsigned words")
+
     def go(n):
         nonlocal remaining
         remaining -= 1
@@ -63,6 +83,10 @@ def project(d, node, mode):
                 and type(n.operand.value) is int
             ):
                 return ("int " if mode == "logic" else "") + str(-n.operand.value)
+        if isinstance(n, ast.BinOp) and type(n.op) in BIT:
+            if mode == "checked":
+                return f"{BIT[type(n.op)]} {go(n.left)} {go(n.right)}"
+            return lift + bit_tree(n)
         if isinstance(n, ast.BinOp) and type(n.op) in BIN:
             op = BIN[type(n.op)]
             a, b = go(n.left), go(n.right)
