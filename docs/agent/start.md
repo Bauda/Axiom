@@ -6,6 +6,8 @@ For a new change, save a single UTF-8 definition with a `?` body. Call `axc chec
 
 For precise evaluation rules see [scalars](../../spec/scalars.md). A successful run establishes behavior for that input only.
 
+For integer formulas try `axc put clamp.ax --math "return min(x, 10)" --json`. Use the returned `source` after both proofs succeed. `--infix` and `--prefix` only check types. Retrieve `axc grammar FILE --json` for constrained prefix decoding. See [edit rules](../../spec/edits.md).
+
 Run `axc verify FILE --json` for all-input verification. Only `proved` discharges the contract. If a checked expression fails, replay the witness with `axc run` using the signature order. Fix the failing operation, preserve the precondition and recheck. For example, on unsigned inputs, `max 0 sub x y` underflows before the maximum. Use `if ge x y sub x y 0` for subtraction floored at zero.
 
 Use `axc build FILE -o NEW_PATH --json` to prove, compile and link a standalone program. Run it with the same arguments as `axc run`. `axc inspect FILE ir`, `optimized` or `assembly` shows the lowering. `axc demo midpoint` and `axc demo retry` exercise broken edits, witness replay and a native repair without a workspace. See [native limits](../../spec/native.md).

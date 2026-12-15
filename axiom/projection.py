@@ -1,0 +1,121 @@
+"""Parse a restricted familiar expression. Never evaluate model text as Python."""
+
+import ast
+import re
+from dataclasses import replace
+
+from .core import Fault
+from .parse import parse
+from .verify import verify
+
+BIN = {ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.FloorDiv: "div", ast.Mod: "mod"}
+CMP = {ast.Lt: "lt", ast.LtE: "le", ast.Gt: "gt", ast.GtE: "ge", ast.Eq: "eq", ast.NotEq: "ne"}
+
+
+def fold(op, args):
+    v = args[-1]
+    for a in reversed(args[:-1]):
+        v = f"{op} {a} {v}"
+    return v
+
+
+def read_infix(text):
+    if len(text) > 4096 or not text.isascii():
+        raise Fault("limit", resource="infix")
+    text = re.sub(r"^return[ \t]+", "", text.strip(), count=1)
+    if "#" in text or "\\" in text:
+        raise Fault("syntax", "body", expected="one infix expression")
+    try:
+        tree = ast.parse(text, mode="eval")
+    except (ValueError, SyntaxError, RecursionError) as e:
+        raise Fault("syntax", "body", expected="one infix expression") from e
+    if sum(1 for _ in ast.walk(tree)) > 256:
+        raise Fault("limit", resource="infix nodes")
+    return tree.body
+
+
+def project(d, node, mode):
+    """Emit the same parse tree as checked core, signed machine code or exact intent."""
+    names = dict(d.params)
+    lift = {"checked": "", "wide": "to_i64 ", "logic": "int "}[mode]
+    remaining = 1024
+
+    def go(n):
+        nonlocal remaining
+        remaining -= 1
+        if remaining < 0:
+            raise Fault("limit", resource="expanded expression")
+        if isinstance(n, ast.Name):
+            if n.id not in names:
+                raise Fault("unbound", "body", name=n.id[:64])
+            return (lift if names[n.id] != "bool" else "") + n.id
+        if isinstance(n, ast.Constant):
+            if type(n.value) is bool:
+                return str(n.value).lower()
+            if type(n.value) is int and n.value < 2**63:
+                return ("int " if mode == "logic" else "") + str(n.value)
+        if isinstance(n, ast.UnaryOp):
+            if isinstance(n.op, ast.Not):
+                return "not " + go(n.operand)
+            if (
+                isinstance(n.op, ast.USub)
+                and isinstance(n.operand, ast.Constant)
+                and type(n.operand.value) is int
+            ):
+                return ("int " if mode == "logic" else "") + str(-n.operand.value)
+        if isinstance(n, ast.BinOp) and type(n.op) in BIN:
+            return f"{BIN[type(n.op)]} {go(n.left)} {go(n.right)}"
+        if isinstance(n, ast.BoolOp):
+            return fold("and" if isinstance(n.op, ast.And) else "or", [go(v) for v in n.values])
+        if isinstance(n, ast.IfExp):
+            return f"if {go(n.test)} {go(n.body)} {go(n.orelse)}"
+        if isinstance(n, ast.Compare) and all(type(op) in CMP for op in n.ops):
+            terms = []
+            for a, op, b in zip([n.left, *n.comparators[:-1]], n.ops, n.comparators, strict=True):
+                terms.append(f"{CMP[type(op)]} {go(a)} {go(b)}")
+            return fold("and", terms)
+        if (
+            isinstance(n, ast.Call)
+            and not n.keywords
+            and isinstance(n.func, ast.Name)
+            and n.func.id not in names
+        ):
+            op = n.func.id
+            if op in ("min", "max") and len(n.args) >= 2:
+                return fold(op, [go(a) for a in n.args])
+            if op == "abs" and len(n.args) == 1:
+                a = go(n.args[0])
+                if len(a) > 16000:
+                    raise Fault("limit", resource="expanded expression")
+                return f"max {a} sub 0 {a}"
+        raise Fault("syntax", "body", construct=type(n).__name__)
+
+    return go(node)
+
+
+def infix(d, text):
+    return d.put(project(d, read_infix(text), "checked"))
+
+
+def exact(d, text, timeout_ms=3000):
+    """Compile explicit mathematical intent. Prove agreement and original guarantees separately."""
+    root = read_infix(text)
+    ideal = project(d, root, "logic")
+    lhs = "result" if d.ret == "bool" else "int result"
+    wide = project(d, root, "wide")
+    if d.ret != "bool":
+        wide = f"to_{d.ret} {wide}"
+    implementation = d.put(wide)
+    # Construct the extra proof in a separate context. Never replace the authorized contract.
+    checked_source = implementation.source().split("\n")
+    checked_source[3] = f"post eq {lhs} {ideal}"
+    goal = parse("\n".join(checked_source))
+    if replace(goal, post=d.post) != implementation:
+        raise Fault("inconsistent", reason="roundtrip")
+    evidence = verify(goal, timeout_ms)
+    if evidence["status"] != "proved":
+        raise Fault("intent_unproved", detail=evidence)
+    original = verify(implementation, timeout_ms)
+    if original["status"] != "proved":
+        raise Fault("contract_unproved", detail=original)
+    return implementation, {"intent": evidence, "contract": original}

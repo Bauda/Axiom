@@ -49,6 +49,30 @@ def dispatch(args):
             return verify(parse(read_source(path)), timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
+        case ["grammar", path]:
+            from .grammar import gbnf
+
+            d = parse(read_source(path))
+            return {"format": "gbnf", "base": d.identity, "depth": 5, "grammar": gbnf(d)}
+        case ["put", path, mode, expression] if mode in ("--math", "--infix", "--prefix"):
+            from .projection import exact, infix
+
+            base = parse(read_source(path))
+            if mode == "--math":
+                d, evidence = exact(base, expression)
+                return {
+                    "status": "proved",
+                    "source": d.source(),
+                    "id": d.identity,
+                    "evidence": evidence,
+                }
+            d = infix(base, expression) if mode == "--infix" else base.put(expression)
+            return {
+                "status": "draft" if d.holes else "typed",
+                "source": d.source(),
+                "id": d.identity,
+                "holes": d.holes,
+            }
         case ["build", path, "-o", output]:
             from .native import build
 

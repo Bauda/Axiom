@@ -24,6 +24,8 @@ The midpoint is `2147483647`. The standalone retry program prints `20`. Use a fr
 
 ## Status
 
-The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract. [The first local Qwen pilot](research/001-first-contact.md) solved 0/12 public tasks with the original reference card. Interface experiments are in progress.
+The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract.
+
+On 12 public development tasks the [original Qwen interface](research/001-first-contact.md) solved none. [Typed decoding and mathematical edits](research/002-projections.md) separated parse failures from arithmetic errors. The follow-up includes a retrospective replay, with no claim about unseen tasks.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md). No license has been selected. No additional permission to use, modify or redistribute is granted here.

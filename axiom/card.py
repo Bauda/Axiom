@@ -13,6 +13,7 @@ def start():
         "commands": [
             "Save example as clamp.ax",
             "axc check clamp.ax --json",
+            'axc put clamp.ax --math "return min(x, 10)" --json',
             "axc run clamp.ax 42 --json",
             "axc verify clamp.ax --json",
             "axc build clamp.ax -o clamp.exe --json",
@@ -22,5 +23,6 @@ def start():
         "expressions": "Prefix, fixed arity. Use true, false, decimal integers, parameter names or ?. Only post sees result. int widens in contracts only.",
         "arities": ARITY,
         "types": {"bool": ["false", "true"], **BOUNDS},
-        "limits": "check checks structure and types. run checks one input. Neither proves a contract.",
+        "edit": "put FILE --math EXPR translates a Python-style integer expression under two proofs. The returned source preserves the signature and contracts. --infix uses machine arithmetic. --prefix accepts core syntax. No files are modified.",
+        "limits": "check checks structure and types. run checks one input. verify proves all-input safety and the written postcondition. Use the verify and native extras to prove and build.",
     }

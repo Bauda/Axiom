@@ -20,4 +20,5 @@ This is a defense-in-depth development runner, with the kernel, system libraries
 ## Model studies
 
 - [First reference-card trial](../research/001-first-contact.md) with a pinned local model and frozen public inputs.
+- [Projection study](../research/002-projections.md) with constrained decoding and paired arithmetic lowerings.
 - `python -m eval.report TRIAL_DIR NEW_CSV` exports outcomes, token usage and request times for these smoke experiments. Review the CSV before publishing. Keep the trial directory private and outside the checkout.

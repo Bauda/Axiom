@@ -4,6 +4,8 @@
 
 [First contact](001-first-contact.md) found zero accepted answers in either one-shot local arm. This is a failure of the initial interface on 12 development tasks. These results have no frontier control.
 
+[Projection study](002-projections.md) measured 0/12 constrained prefix passes and 4/12 mathematical passes. A subsequent syntax fix raised the retrospective replay to 10/12. The two familiar arithmetic modes were compared on the same generations.
+
 Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 ordered u8 pairs with the lower endpoint first, direct addition overflows on 16,384. Halving first loses a unit on 8,256. Adding half the gap to the lower endpoint has zero failures. This is exhaustive interpreter evidence for one small domain. It says nothing about model quality.
 
 | Target | Current evidence |

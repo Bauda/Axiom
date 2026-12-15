@@ -6,6 +6,10 @@ Use Python for compiler iteration. Keep the executable path independent of Pytho
 
 Use SHA-256 over an explicit canonical tree for early identities. Positional binders make local renames cheap. A content digest never constitutes proof.
 
+## 2026-12-15 · Make familiar mathematical intent an explicit edit
+
+The [projection experiment](research/002-projections.md) found that a grammar fixed parsing while leaving every task unsolved. Retain the compact core for review and exact machine control. Provide an agent-facing expression mode that proves safe compilation of mathematical intent, including the final narrowing, without changing existing contracts. Reject ambiguous semantics instead of trusting arbitrary Python. Test this on fresh tasks before changing the default.
+
 ## First research question
 
 Can a compiler generate safe code directly from a functional postcondition, defer only genuinely ambiguous decisions and reduce agent turns? Compare against explicit bodies and bounded search on public development fixtures. Abandon the shortcut if it silently picks policy, accepts unsafe intermediates or saves effort only by shifting it into contracts. Charge for the specification in requirements trials.
