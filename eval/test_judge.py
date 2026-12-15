@@ -30,6 +30,34 @@ class Boundary(unittest.TestCase):
             )
             self.assertIn("couldn't read", failure)
 
+    def test_old_calculation_controls(self):
+        from .change_judge import grade_one
+        from .changes import prepared
+        from .recalculation import CASES
+
+        task = CASES[0]
+        data = prepared(task)
+        edit = "if sandbox: return prior(listed=True)"
+        for view, body, expected in [
+            ("axiom-prior", edit, "pass"),
+            ("python-prior", edit, "pass"),
+            ("python-light", "author=False\n" + edit, "pass"),
+            ("axiom-reuse", edit, "helper_disabled"),
+            ("python-reuse", edit, "crash"),
+            (
+                "python",
+                "return original(listed or sandbox, author, reviewed, blocked, sandbox)",
+                "pass",
+            ),
+            ("rust", task.rust, "pass"),
+            ("python-prior", "return prior(listed=1)", "crash"),
+            ("axiom-prior", "return previous", "wrong"),
+        ]:
+            with self.subTest(view=view, body=body):
+                answer = {"stage": "generated", "reply": {"output": body, "stop": "stop"}}
+                g = grade_one(task, view, answer, data)
+                self.assertEqual(g["outcome"], expected, g)
+
     def test_native(self):
         task = tasks()[0]
         with tempfile.TemporaryDirectory() as work:

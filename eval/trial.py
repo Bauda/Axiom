@@ -28,9 +28,32 @@ DEADLINE = 90
 TASKS = {t.name: t for t in CASES}
 
 
+def inventory(study):
+    tasks = getattr(study, "CASES", CASES)
+    lookup = {t.name: t for t in tasks}
+    if not tasks or len(lookup) != len(tasks):
+        raise ValueError("invalid inventory")
+    return lookup
+
+
+def admission(study):
+    return getattr(study, "ADMISSION", ADMISSION)
+
+
+def seeds(study):
+    return getattr(study, "SEEDS", (study.SEED,))
+
+
 def schedule(study=changes):
-    tasks = list(CASES)
-    random.Random(study.SEED).shuffle(tasks)
+    rows = [r for seed in seeds(study) for r in single_round(study, seed)]
+    if not rows or len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("duplicate or empty schedule")
+    return rows
+
+
+def single_round(study, seed):
+    tasks = list(inventory(study).values())
+    random.Random(seed).shuffle(tasks)
     rows = []
     for i, t in enumerate(tasks):
         arms = list(study.VIEWS)
@@ -40,7 +63,7 @@ def schedule(study=changes):
                 "task": t.name,
                 "family": t.family,
                 "arm": arm,
-                "seed": study.SEED,
+                "seed": seed,
                 "task_id": digest("task", t.public),
                 "prompt_id": digest("messages", study.request(t, arm)),
             }
@@ -54,12 +77,12 @@ def schedule(study=changes):
     return rows
 
 
-def sources():
+def sources(study=changes):
     files = [
         *Path("axiom").glob("*.py"),
         Path("axiom/driver.c"),
         *Path("eval").glob("*.py"),
-        ADMISSION,
+        admission(study),
     ]
     return {f.as_posix(): sha(f) for f in sorted(files)}
 
@@ -69,10 +92,11 @@ def plan(study=changes):
     return {
         "study": study.STUDY,
         "model": MODEL_ID,
-        "tasks": len(TASKS),
+        "tasks": len(inventory(study)),
         "views": study.VIEWS,
         "calls": len(rows),
-        "repeats": 1,
+        "repeats": len(seeds(study)),
+        **({"seeds": list(seeds(study))} if hasattr(study, "SEEDS") else {}),
         "seed": study.SEED,
         "id": digest("order", rows),
         "max_tokens_each": {arm: study.limit(arm) for arm in study.VIEWS},
@@ -80,10 +104,16 @@ def plan(study=changes):
         "request_deadline_s": study.TIMEOUT,
         "combined_deadline_s": DEADLINE,
         "input_token_estimate": math.ceil(
-            sum(len(json.dumps(study.request(t, a))) for t in CASES for a in study.VIEWS) / 3
+            len(seeds(study))
+            * sum(
+                len(json.dumps(study.request(t, a)))
+                for t in inventory(study).values()
+                for a in study.VIEWS
+            )
+            / 3
         ),
         "estimated_s": sum(study.estimate(r["arm"]) for r in rows) / 50,
-        "storage_mib_estimate": 32,
+        "storage_mib_estimate": 32 * len(seeds(study)),
         "basis": "three input characters per token and 60 answer tokens plus any reasoning allowance, at 50 tokens/s, grading excluded",
         "paid_cap": 0,
         "energy_kwh": None,
@@ -97,7 +127,7 @@ def configuration(server, study=changes):
         "study": study.STUDY,
         "plan": plan(study),
         "order": schedule(study),
-        "sources": sources(),
+        "sources": sources(study),
         "weights": MODEL_SHA,
         "server": sha(server),
         "libraries": {p.name: sha(p) for p in sorted(server.resolve().parent.glob("*.dll"))},
@@ -114,7 +144,7 @@ def manifest(root, study=changes):
     if (
         m["kind"] != "empirical"
         or m["study"] != study.STUDY
-        or m["sources"] != sources()
+        or m["sources"] != sources(study)
         or m["order"] != schedule(study)
         or m["plan"] != plan(study)
         or m["weights"] != MODEL_SHA
@@ -137,7 +167,8 @@ def attempt(root, row):
 
 
 def record(client, row, session, study=changes):
-    messages = study.request(TASKS[row["task"]], row["arm"])
+    task = inventory(study)[row["task"]]
+    messages = study.request(task, row["arm"])
     if digest("messages", messages) != row["prompt_id"]:
         raise ValueError("prompt changed")
     start = time.monotonic()
@@ -156,7 +187,8 @@ def record(client, row, session, study=changes):
         fields.update(stage="interrupted", reason="interrupted")
     else:
         try:
-            reply = study.generate(client, messages, TASKS[row["task"]], row["arm"])
+            kw = {"seed": row["seed"]} if hasattr(study, "SEEDS") else {}
+            reply = study.generate(client, messages, task, row["arm"], **kw)
             fields.update(stage="generated", reply=reply)
             if time.monotonic() - start > study.TIMEOUT:
                 fields.update(stage="deadline", reason="timeout")
@@ -280,16 +312,17 @@ def score(root, study=changes):
                 raise ValueError("judge changed")
         else:
             put(root / "judge.json", "judge", env)
-        with ADMISSION.open() as f:
+        tasks = inventory(study)
+        with admission(study).open() as f:
             approved = {r["task"]: r for r in csv.DictReader(f)}
-        if set(approved) != set(TASKS):
+        if set(approved) != set(tasks):
             raise ValueError("unapproved task")
         # No grading before the full set of final answers has been sealed.
         for cell in m["order"]:
             attempt(root, cell)
         active = None
         for i, row in enumerate(m["order"], 1):
-            t = TASKS[row["task"]]
+            t = tasks[row["task"]]
             if active != t.name:
                 active = t.name
                 data = prepared(t)
@@ -335,7 +368,7 @@ def score(root, study=changes):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--study", choices=("changes", "decoding"), default="changes")
+    parser.add_argument("--study", choices=("changes", "decoding", "reapply"), default="changes")
     subs = parser.add_subparsers(dest="cmd", required=True)
     subs.add_parser("plan")
     for action in ("run", "resume"):
@@ -352,6 +385,8 @@ def main():
     study = changes
     if args.study == "decoding":
         from . import decoding as study
+    if args.study == "reapply":
+        from . import reapply as study
     if args.cmd == "plan":
         print(json.dumps(plan(study), indent=2))
     elif args.cmd in ("run", "resume"):

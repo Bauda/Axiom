@@ -11,7 +11,7 @@ from axiom.core import digest
 from . import change_protocol as changes
 from .analysis import percentile
 from .ledger import get
-from .trial import ADMISSION, DEADLINE, attempt, manifest, schedule, verdict
+from .trial import DEADLINE, admission, attempt, manifest, schedule, verdict
 
 
 def ms(x):
@@ -41,6 +41,7 @@ def export_csv(root, path, study=changes):
                     generation=job["arm"],
                     view=view,
                     id=job["id"],
+                    **({"seed": job["seed"]} if hasattr(study, "SEEDS") else {}),
                     outcome=g["outcome"],
                     cause=g.get("detail", {}).get("detail", {}).get("code", ""),
                     stop=reply.get("stop", ""),
@@ -70,7 +71,7 @@ def export_csv(root, path, study=changes):
 
 def validate(rows, study=changes):
     jobs = {(j["id"], v): j for j in schedule(study) for v in study.VIEWS[j["arm"]]}
-    with ADMISSION.open() as f:
+    with admission(study).open() as f:
         counts = {r["task"]: int(r["inputs"]) for r in csv.DictReader(f)}
     seen = {}
     for r in rows:
@@ -82,6 +83,7 @@ def validate(rows, study=changes):
             or job["task"] != r["task"]
             or job["arm"] != r["generation"]
             or job["family"] != r["family"]
+            or (hasattr(study, "SEEDS") and str(job["seed"]) != str(r.get("seed")))
         ):
             raise ValueError("duplicate or misassigned record")
         if not r["outcome"] or r["outcome"] in ("infrastructure", "interrupted"):
@@ -177,11 +179,21 @@ def summary(rows):
     )
 
 
+def task_means(rows):
+    by_task = defaultdict(list)
+    for r in rows:
+        by_task[r["task"], r["view"]].append(observation(r))
+    return {
+        k: tuple(statistics.mean(v) for v in zip(*values, strict=True))
+        for k, values in by_task.items()
+    }
+
+
 def compare(path, study=changes):
     with path.open(encoding="ascii") as f:
         rows = list(csv.DictReader(f))
     validate(rows, study)
-    by_task = {(r["task"], r["view"]): r for r in rows}
+    means = task_means(rows)
     by_method = {
         v: summary([r for r in rows if r["view"] == v])
         for arms in study.VIEWS.values()
@@ -190,13 +202,14 @@ def compare(path, study=changes):
     results = {}
     for a, b in study.PAIRS:
         groups = defaultdict(list)
-        for t in (r for r in rows if r["view"] == a):
-            groups[t["family"]].append((observation(t), observation(by_task[t["task"], b])))
+        for task, family in dict.fromkeys((r["task"], r["family"]) for r in rows if r["view"] == a):
+            groups[family].append((means[task, a], means[task, b]))
         results[a + "/" + b] = paired(groups)
     return {
         "study": study.STUDY,
         "requests": len(set(r["id"] for r in rows)),
         "methods": by_method,
         "paired": results,
+        **(study.breakdown(rows, means) if hasattr(study, "breakdown") else {}),
         "monetary_cost": None,
     }
