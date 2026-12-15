@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, FLOW, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev8"
+PREVIOUS = "0.1.0.dev9"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -19,6 +19,7 @@ VERSIONS = (
     "0.1.0.dev5",
     "0.1.0.dev6",
     "0.1.0.dev7",
+    "0.1.0.dev8",
     PREVIOUS,
     VERSION,
 )
@@ -125,7 +126,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev8")
                 else []
             ),
-            "Right shifts consumed by a bit operation use bit-vector logic with checked counts. Existing syntax and runtime behavior are unchanged.",
+            *(
+                [
+                    "Right shifts consumed by a bit operation use bit-vector logic with checked counts. Existing syntax and runtime behavior are unchanged."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev9")
+                else []
+            ),
+            "The owner can persist flow histories with flow.journal. Journal effects alone cannot grant file access. Use --stdio and an explicit log.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

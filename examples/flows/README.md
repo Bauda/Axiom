@@ -70,3 +70,15 @@ python -m unittest discover -s tests -p test_applications.py -v
 ```
 
 This changes the retry limit from six to three without changing the existing write set, schema or safety guarantees. The [test](../../tests/test_applications.py) checks the first different response. All three applications also have a deliberate incorrect modification that still satisfies the declared safety and partial functional guarantees. The [independent oracles](../../bench/applications.py) reject these modifications. Preserve those external checks when editing a rule.
+
+## Restart with the same state
+
+Use a new private path for each flow. The owner can initialize and audit a journal with the interpreter. Add the native option to process records through a freshly built worker. End the input stream before auditing.
+
+```sh
+axc flow journal examples/flows/kv.axf init state.axl
+axc flow run examples/flows/kv.axf --stdio --journal state.axl --native
+axc flow journal examples/flows/kv.axf audit state.axl
+```
+
+The same commands apply to the outbox using a different file. For a changed program keep the matching old source and use a separate history. Keep logs private. See [crash recovery](../../spec/journal.md) for the limits of retries after a lost reply.

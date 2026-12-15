@@ -207,7 +207,9 @@ def main():
             code = 5
         elif e.code == "conflict":
             code = 6
-        elif e.code in ("corrupt_store", "store_policy", "store_version"):
+        elif e.code in ("corrupt_store", "store_policy", "store_version") or e.code.startswith(
+            "journal_"
+        ):
             code = 4
     except subprocess.SubprocessError as e:
         doc, code = {"code": "tool_failure", "reason": type(e).__name__}, 4
@@ -215,5 +217,6 @@ def main():
         doc, code = {"code": "storage", "reason": getattr(e, "sqlite_errorname", "sqlite")}, 4
     except (OSError, UnicodeError) as e:
         doc, code = {"code": "io", "reason": type(e).__name__}, 4
-    print(json.dumps(doc, separators=(",", ":"), sort_keys=True))
+    stream = sys.stderr if args[:2] == ["flow", "run"] and "--stdio" in args else sys.stdout
+    print(json.dumps(doc, separators=(",", ":"), sort_keys=True), file=stream)
     return code

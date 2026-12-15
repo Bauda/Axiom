@@ -2,6 +2,36 @@
 
 # A third field names the first useful record to read in full.
 RECOVERY = {
+    "journal_identity": (
+        "Unknown log header or wrong flow",
+        "Use the original flow and an intact journal with the same semantic identity. Check the owner-selected file.",
+        "language.journal",
+    ),
+    "journal_partial": (
+        "Interrupted final record",
+        "Keep the original. Recover into a new path and check the returned tip against a separately retained record. Reconcile any unacknowledged operation.",
+        "language.journal",
+    ),
+    "journal_corrupt": (
+        "Invalid journal record or checksum",
+        "Keep the source for inspection and restore a trusted copy. Do not ignore a complete corrupt record.",
+        "language.journal",
+    ),
+    "journal_replay": (
+        "Replaying a record returned a different answer",
+        "Stop the writer, keep the exact history and audit against the original verified build. Investigate a possible runtime mismatch.",
+        "language.journal",
+    ),
+    "journal_lock": (
+        "Another writer is active or locking failed",
+        "Close the active owner and use one writer on a local volume with file locking.",
+        "language.journal",
+    ),
+    "journal_full": (
+        "Journal record or byte ceiling reached",
+        "Keep the current log. Audit before exporting to a separate store. No implicit eviction or automatic rollover.",
+        "language.journal",
+    ),
     "flow_format": (
         "Malformed bounded flow document",
         "Use UTF-8 TOML flow = 1. Check exact field names, types, output arity, table sizes and a final True rule.",

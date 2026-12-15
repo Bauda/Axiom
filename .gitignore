@@ -27,6 +27,7 @@ out/
 *.jsonl
 *.log
 *.axdb
+*.axl
 *.axdb-*
 *.ndjson
 private/

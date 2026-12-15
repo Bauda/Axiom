@@ -66,3 +66,7 @@ Use `axc docs get language.flow` for a complete TOML program. Follow `language.f
 Run a verified file with `axc flow run FILE --stdio` or build a native image with `axc flow build FILE -o APP`. Grant only stdin and stdout by launching `APP --stdio`. Frame errors use the [stream protocol](../../spec/flows.md). Never interpret those lines as a successful response.
 
 See the [application wire formats](../../examples/flows/README.md) for a map, running totals and a deduplicated outbox. The outbox includes a verified retry-policy change. With a masked variable shift, preserve the declared count bounds. A faster proof encoding does not alter the valid input range.
+
+## Persistent histories
+
+Retrieve `axc docs get language.journal`. For a flow declaring both journal effects, the owner creates an empty log with `axc flow journal FILE init LOG` and runs `axc flow run FILE --stdio --journal LOG`. Add `--native` to compile a fresh worker. The program itself receives no path. Stop the writer before audit or recovery. Keep trusted tip values outside the log. See the [journal protocol](../../spec/journal.md).

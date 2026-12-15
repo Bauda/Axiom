@@ -23,5 +23,6 @@
 - Added checked recalculation of a pinned implementation with keyword argument updates in 0.1.0.dev7. The local name `prior` is reserved in deltas. Audit and revalidate older scalar workspaces.
 - Added bounded row machines, strict UTF-8 and numeric framing, inductive transition verification and an independent native stream backend in 0.1.0.dev8. Audit and revalidate older scalar workspaces.
 - Added checked bit-vector encoding for masked shifts, a synthetic alert outbox and a versioned key-value example in 0.1.0.dev9. Audit and revalidate older scalar workspaces.
+- Added explicit journal capability grants, checked replay, native supervised execution and prefix recovery in 0.1.0.dev10. Audit and revalidate older scalar workspaces.
 
 There is no stable release yet.

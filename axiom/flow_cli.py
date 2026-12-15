@@ -99,6 +99,27 @@ def command(args):
                 "input": data.decode() + "\n",
                 "output": Machine(flow).apply(data).decode(),
             }
+        case ["journal", path, *parts]:
+            from .durable import manage
+
+            return manage(read(path), parts)
+        case ["run", path, "--stdio", "--journal", journal, *options] if path != "-":
+            from .durable import run
+
+            native = options[:1] == ["--native"]
+            if native:
+                options = options[1:]
+            if options and (len(options) != 2 or options[0] != "--expect"):
+                raise Fault("usage", expected="axc docs get flow.run")
+            streams = dict(zip(STDIO, [sys.stdin.buffer, sys.stdout.buffer], strict=True))
+            run(
+                read(path),
+                journal,
+                streams,
+                native=native,
+                expected=options[-1] if options else None,
+            )
+            return None
         case ["run", path, "--stdio"] if path != "-":
             flow = read(path)
             proved(flow)

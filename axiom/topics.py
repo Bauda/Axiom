@@ -24,8 +24,12 @@ FLOW = {
         "Verify the flow and return its sample input and output as complete records with final line feeds.",
     ),
     "run": (
-        "FILE --stdio",
-        "Verify, read LF-terminated tab-separated frames from stdin and write one line per frame. Use a file for the program. No additional JSON envelope.",
+        "FILE --stdio [--journal LOG [--native] [--expect TIP]]",
+        "Verify and stream LF-terminated tab-separated records. Use a file for the program. Replies go to stdout and errors to stderr. With a journal, replay first and sync complete records before replying. --native builds a fresh executable connected by pipes.",
+    ),
+    "journal": (
+        "FILE init LOG | FILE audit LOG [--expect TIP] | FILE recover LOG -o NEW_LOG [--expect TIP]",
+        "Owner only. Require read.journal and append.journal in addition to stdio. Create a fresh log, audit all frames by replay, or copy a checked prefix after a torn final entry. Use a local ordinary file in a trusted directory. See language.journal.",
     ),
     "build": (
         "FILE -o NEW_PATH",
@@ -539,12 +543,32 @@ def records():
         errors="!frame for malformed or truncated input, !schema for a different version, !type for numeric range, !text for invalid text, !requires for a rejected event and !bounds for a key outside its table. Each leaves rows unchanged. Treat !invariant, !ensures and !internal as compiler or runtime failures. Stop using that executable.",
         related=["language.flow", "flow.run", "flow.sample"],
     )
+    yield dict(
+        id="language.journal",
+        summary="Persist a stream through an owner-selected append-only journal. Declare both read.journal and append.journal in effects. The owner initializes a new file, opens one locked writer and keeps trusted tip digests separately. The guest sees frames only.",
+        syntax=[
+            "axc flow journal FILE init LOG",
+            "axc flow run FILE --stdio --journal LOG --native",
+            "axc flow journal FILE audit LOG",
+            "axc flow journal FILE recover LOG -o NEW_LOG --expect TIP",
+        ],
+        limits="Up to 65536 completed records and 64 MiB total. Linear replay on open. The header pins the whole program identity. The optional expected tip must match the complete prefix exactly. A digest chain alone cannot authenticate its author or detect removal of a complete suffix.",
+        failure="A reply may be lost after the sync. Use application-level request IDs for retries. Reopen after every error. Restore a separately checked copy only for an incomplete final record. Fully corrupt entries, incompatible programs and mismatched responses are refused.",
+        related=[
+            "flow.journal",
+            "flow.run",
+            "language.flow",
+            "error.journal_partial",
+            "error.journal_corrupt",
+        ],
+    )
     for name, (args, summary) in FLOW.items():
         yield dict(
             id="flow." + name,
             summary=summary,
             syntax=f"axc flow {name} {args}",
-            related=["cli.flow", "language.flow", "language.rows", "language.frames"],
+            related=["cli.flow", "language.flow", "language.rows", "language.frames"]
+            + (["language.journal"] if name in ("journal", "run") else []),
         )
     for name, (args, summary) in MODULE.items():
         yield dict(
