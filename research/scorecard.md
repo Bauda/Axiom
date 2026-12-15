@@ -10,7 +10,7 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Same model vs conventional tools, ablations | Unmeasured |
 | Time, energy, tokens and labor per change | Unmeasured |
 | Native runtime and memory vs optimized Rust | Unmeasured |
-| Safety | Type checks and interpreter guards on the scalar subset |
+| Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | Unmeasured |
 | Warm incremental p95 on 10,000 definitions | Unmeasured |
 | Replicated advantage | Unmeasured |

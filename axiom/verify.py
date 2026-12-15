@@ -1,0 +1,228 @@
+"""Symbolic scalar semantics. A proof requires exact guards and a feasible domain."""
+
+import time
+from dataclasses import dataclass
+
+from . import VERSION
+from .core import BOUNDS, Definition, Expr, Fault, digest
+from .evaluate import run
+
+try:
+    import z3 as z
+except (ImportError, OSError):
+    z = None
+
+
+@dataclass(frozen=True)
+class Obligation:
+    path: str
+    code: str
+    op: str
+    condition: object
+
+
+def variable(name, ty):
+    return z.Bool(name) if ty == "bool" else z.Int(name)
+
+
+def domain(value, ty):
+    if ty not in BOUNDS:
+        return z.BoolVal(True)
+    low, high = BOUNDS[ty]
+    return z.And(value >= low, value <= high)
+
+
+def quotient(a, b, ty):
+    if ty.startswith("u"):
+        return a / b
+    if ty == "int":
+        return z.If(b < 0, (-a) / (-b), a / b)
+    aa, bb = z.If(a < 0, -a, a), z.If(b < 0, -b, b)
+    return z.If((a < 0) != (b < 0), -(aa / bb), aa / bb)
+
+
+class Encoder:
+    def __init__(self, d: Definition):
+        self.x = tuple(variable(f"i{i}", t) for i, t in enumerate(d.types))
+        self.domain = z.And(*[domain(x, t) for x, t in zip(self.x, d.types, strict=True)])
+        self.goals: list[Obligation] = []
+
+    def expr(self, e: Expr, env, at, active=True):
+        op, ty = e.op, e.ty
+
+        def require(code, fact):
+            self.goals.append(Obligation(at, code, op, z.Implies(active, fact)))
+
+        if op == "var":
+            return env[e.value]
+        if op == "lit":
+            return z.BoolVal(e.value) if ty == "bool" else z.IntVal(e.value)
+        if op == "?":
+            raise Fault("hole", at)
+        a = self.expr(e.args[0], env, at + "/0", active)
+        if op == "int":
+            return a
+        if op == "not":
+            return z.Not(a)
+        if op.startswith("to_"):
+            require("overflow", domain(a, ty))
+            return a
+        if op == "if":
+            yes = self.expr(e.args[1], env, at + "/1", z.And(active, a))
+            no = self.expr(e.args[2], env, at + "/2", z.And(active, z.Not(a)))
+            return z.If(a, yes, no)
+        if op == "and":
+            return z.And(a, self.expr(e.args[1], env, at + "/1", z.And(active, a)))
+        if op == "or":
+            return z.Or(a, self.expr(e.args[1], env, at + "/1", z.And(active, z.Not(a))))
+        b = self.expr(e.args[1], env, at + "/1", active)
+        match op:
+            case "eq":
+                return a == b
+            case "ne":
+                return a != b
+            case "lt":
+                return a < b
+            case "gt":
+                return a > b
+            case "le":
+                return a <= b
+            case "ge":
+                return a >= b
+            case "min":
+                return z.If(a < b, a, b)
+            case "max":
+                return z.If(a > b, a, b)
+            case "add":
+                value = a + b
+            case "sub":
+                value = a - b
+            case "mul":
+                value = a * b
+            case "div" | "mod":
+                require("zero_divisor", b != 0)
+                q = quotient(a, b, ty)
+                if ty == "i64":
+                    require("overflow", z.Or(a != -(2**63), b != -1))
+                return q if op == "div" else a - q * b
+            case _:
+                raise Fault("unsupported", at, op=op)
+        if ty != "int":
+            require("overflow", domain(value, ty))
+        return value
+
+    def contract(self, d, result):
+        prior = len(self.goals)
+        post = self.expr(d.post, (*self.x, result), "post")
+        guards = [g.condition for g in self.goals[prior:]]
+        return z.And(domain(result, d.ret), *guards, post)
+
+    @staticmethod
+    def concrete(model, variables):
+        out = []
+        for var in variables:
+            value = model.eval(var, model_completion=True)
+            out.append(z.is_true(value) if z.is_bool(value) else value.as_long())
+        return tuple(out)
+
+
+class Budget:
+    def __init__(self, timeout_ms):
+        self.start = time.monotonic()
+        self.timeout_ms = timeout_ms
+        self.calls = 0
+
+    def query(self, *terms):
+        remaining = int(self.timeout_ms - self.elapsed_ms)
+        if remaining <= 0:
+            raise Fault("timeout")
+        solver = z.Solver()
+        solver.set(timeout=remaining, random_seed=0)
+        solver.add(*terms)
+        self.calls += 1
+        status = solver.check()
+        if status == z.unknown:
+            reason = solver.reason_unknown()
+            raise Fault("timeout" if reason == "timeout" else "solver_unknown", reason=reason)
+        return solver.model() if status == z.sat else None
+
+    @property
+    def elapsed_ms(self):
+        return round((time.monotonic() - self.start) * 1000, 3)
+
+
+def replay(d, values, goal):
+    try:
+        run(d, values)
+    except Fault as e:
+        if e.at == goal.path and e.code == goal.code:
+            return {"status": "refuted", **e.json(), "replayed": True}
+        return {"status": "inconsistent", "code": "replay_mismatch", "observed": e.json()}
+    return {"status": "inconsistent", "code": "replay_mismatch"}
+
+
+def verify(d: Definition, timeout_ms=3000):
+    budget = Budget(timeout_ms)
+    goals = []
+    assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
+    solver = z.get_version_string() if z else None
+    evidence = digest("verification", [d.identity, VERSION, "integer-v1", solver, timeout_ms])
+
+    def finish(status, **fields):
+        return {
+            "status": status,
+            "scope": "all scalar inputs",
+            "assumptions": assumptions,
+            "solver": solver,
+            "solver_calls": budget.calls,
+            "ms": budget.elapsed_ms,
+            "timeout_ms": timeout_ms,
+            "key": evidence,
+            "obligations": goals,
+            "fallback": None,
+            **fields,
+        }
+
+    if d.holes:
+        return finish("unsupported", code="hole", at=d.holes[0]["at"])
+    if z is None:
+        return finish("unsupported", code="solver_missing")
+    try:
+        enc = Encoder(d)
+        pre = enc.expr(d.pre, enc.x, "pre")
+        n_pre = len(enc.goals)
+        result = enc.expr(d.body, enc.x, "body")
+        post = enc.expr(d.post, (*enc.x, result), "post")
+        enc.goals.append(Obligation("post", "postcondition", "post", post))
+        for i, goal in enumerate(enc.goals):
+            if i == n_pre:
+                feasible = budget.query(enc.domain, pre)
+                goals.append(
+                    {
+                        "at": "pre",
+                        "kind": "nonempty",
+                        "status": "proved" if feasible is not None else "refuted",
+                    }
+                )
+                if feasible is None:
+                    return finish("refuted", code="vacuous", at="pre")
+            entry = {
+                "at": goal.path,
+                "kind": goal.code,
+                "op": goal.op,
+                "under": "domain" if i < n_pre else "domain+pre",
+                "status": "unknown",
+            }
+            goals.append(entry)
+            model = budget.query(enc.domain, True if i < n_pre else pre, z.Not(goal.condition))
+            if model is not None:
+                values = enc.concrete(model, enc.x)
+                outcome = replay(d, values, goal)
+                entry["status"] = outcome["status"]
+                return finish(**outcome, witness=dict(zip(d.names, values, strict=True)))
+            entry["status"] = "proved"
+        return finish("proved")
+    except Fault as e:
+        return finish("unknown", **e.json())
+    except z.Z3Exception:
+        return finish("unknown", code="solver_error")

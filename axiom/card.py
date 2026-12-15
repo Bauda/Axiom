@@ -14,6 +14,7 @@ def start():
             "Save example as clamp.ax",
             "axc check clamp.ax --json",
             "axc run clamp.ax 42 --json",
+            "axc verify clamp.ax --json",
         ],
         "result": 10,
         "syntax": "def NAME [NAME:TYPE ...] -> TYPE effects pure [pre BOOL] [post BOOL] body EXPR",

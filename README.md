@@ -7,10 +7,11 @@ Axiom is an experimental language for coding agents. Its research question is wh
 Use CPython 3.13 in a virtual environment on x86-64 Windows or Linux. From the repository root run
 
 ```sh
-python -m pip install ".[dev]"
+python -m pip install ".[dev,verify]"
 axc docs start --json
 axc check examples/midpoint.ax --json
 axc run examples/midpoint.ax 0 4294967295 --json
+axc verify examples/midpoint.ax --json
 python -m unittest discover -s tests -v
 ```
 
@@ -20,6 +21,6 @@ The last input pair gives `2147483647`. After installation these commands work o
 
 ## Status
 
-The first development build checks typed scalar expressions and evaluates them with explicit guards. A typed body may still fail its contract. Solver proofs, native output and agent trials are in development.
+The development build checks, executes and verifies pure scalar definitions. Both examples pass full-domain verification. A typed body may still fail its contract. Native output and agent trials are in development.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md). No license has been selected. No additional permission to use, modify or redistribute is granted here.

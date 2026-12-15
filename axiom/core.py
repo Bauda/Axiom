@@ -110,7 +110,7 @@ class Definition:
         formals = "".join(f" {n}:{t}" for n, t in self.params)
         return (
             f"def {self.name}{formals} -> {self.ret}\neffects pure\n"
-            f"pre {self.pre.text(self.names)}\npost {self.post.text(self.names)}\n"
+            f"pre {self.pre.text(self.names)}\npost {self.post.text((*self.names, 'result'))}\n"
             f"body {self.body.text(self.names)}\n"
         )
 

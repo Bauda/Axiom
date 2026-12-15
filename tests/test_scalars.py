@@ -16,6 +16,9 @@ def example(name):
 
 class Scalars(unittest.TestCase):
     def test_roundtrip(self):
+        for name in ("midpoint", "retry"):
+            d = example(name)
+            self.assertEqual(parse(d.source()), d)
         for body in [
             "0",
             "255",
@@ -34,11 +37,7 @@ class Scalars(unittest.TestCase):
         ]:
             d = parse(f"def f x:u8 y:u8 -> u8 effects pure body {body}")
             self.assertEqual(parse(d.source()), d)
-            renamed = parse(
-                f"def g p:u8 q:u8 -> u8 effects pure body {body.replace('x', 'p').replace('y', 'q')}"
-                if "max" not in body
-                else "def g p:u8 q:u8 -> u8 effects pure body max p q"
-            )
+            renamed = parse("def g p:u8 q:u8 -> u8 effects pure body " + d.body.text(("p", "q")))
             self.assertEqual(d.identity, renamed.identity)
         self.assertNotEqual(example("midpoint").identity, example("midpoint").put("hi").identity)
 

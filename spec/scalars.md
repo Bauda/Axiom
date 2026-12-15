@@ -17,3 +17,9 @@ Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true
 The v1 identity is SHA-256 of UTF-8 `axiom/1/TAG`, a zero byte and compact, sorted-key, ASCII JSON. Each node is `[operation,type,literal_or_parameter_index_or_null,children]`. The interface includes ordered types, result type, effects and contracts. A definition includes its interface hash and body. Names and file paths are excluded. This identifies normalized structure only.
 
 The CLI emits a single JSON value. Exit 0 means the requested operation completed, 2 means invalid source, usage or execution, and 4 means an I/O failure.
+
+## Verification
+
+`axc verify FILE [--timeout-ms N]` uses the optional Z3 dependency. It checks every safety obligation in evaluation order. The precondition itself must be defined over the entire input domain. The precondition must be satisfiable. Body and postcondition obligations assume the precondition and the branch path. Earlier obligations must already be discharged. The final condition checks the postcondition. A missing postcondition certifies only safety. Encodings use mathematical integers with explicit machine range constraints and signed quotient rules. This depends on the scalar translation and the solver. No result is reused from a cache.
+
+The default time allowance is 3,000 ms per definition. Zero requests an immediate timeout. A satisfiable negated goal must replay at the same path and with the same diagnostic in the evaluator. Paths use child indices from zero. Vacuity refutes the nonempty-domain requirement. An unresolved, refuted or unsupported obligation exits 3. Missing solver and solver errors exit 4. Inconsistent replay exits 5. All block verified publication. See [Z3 arithmetic](https://microsoft.github.io/z3guide/docs/theories/Arithmetic/) for the underlying theory.

@@ -5,3 +5,5 @@ Run `axc docs start --json` in the installed environment for the versioned boots
 For a new change, save a single UTF-8 definition with a `?` body. Call `axc check FILE --json` to see the required type. Replace the hole with a prefix expression and recheck. Call `axc run FILE ARG... --json` on boundary inputs. Use `axc fmt FILE --json` to retrieve normalized source. A file argument of `-` reads stdin.
 
 For precise evaluation rules see [scalars](../../spec/scalars.md). A successful run establishes behavior for that input only.
+
+Run `axc verify FILE --json` for all-input verification. Only `proved` discharges the contract. If a checked expression fails, replay the witness with `axc run` using the signature order. Fix the failing operation, preserve the precondition and recheck. For example, on unsigned inputs, `max 0 sub x y` underflows before the maximum. Use `if ge x y sub x y 0` for subtraction floored at zero.

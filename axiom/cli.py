@@ -39,6 +39,13 @@ def dispatch(args):
         case ["check", path]:
             d = parse(read_source(path))
             return {"status": "draft" if d.holes else "typed", "holes": d.holes, "id": d.identity}
+        case ["verify", path] | ["verify", path, "--timeout-ms", _]:
+            from .verify import verify
+
+            timeout = 3000 if len(args) == 2 else argument(args[-1])
+            if type(timeout) is not int or not 0 <= timeout <= 60000:
+                raise Fault("usage", hint="--timeout-ms 0..60000")
+            return verify(parse(read_source(path)), timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
         case ["run", path, *values]:
@@ -54,7 +61,11 @@ def main():
         args.pop()
     try:
         doc = dispatch(args)
-        code = 0
+        code = {"refuted": 3, "unsupported": 3, "unknown": 3, "inconsistent": 5}.get(
+            doc.get("status"), 0
+        )
+        if doc.get("code") in ("solver_missing", "solver_error"):
+            code = 4
     except Fault as e:
         doc, code = e.json(), 2
     except (OSError, UnicodeError) as e:
