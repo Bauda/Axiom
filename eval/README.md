@@ -38,3 +38,7 @@ See [007](../research/007-design.md) before generating any answers. `python -m e
 `python -m eval.trial --study decoding plan` estimates the [008 development ablation](../research/008-design.md). It uses the same admitted change tasks. The frozen revisions in each report identify the exact compiler, prompts and eligibility rules for reproduction.
 
 Study 008 has an infrastructure failure. The [diagnostic report](../research/008-results.md) is deliberately ineligible. Run `python -m eval.attrition research/008-incomplete.csv` for intact views. A separate replay of complete Python answers uses `python3 -m eval.transfer TRIAL NEW_CSV` in the Linux judge environment.
+
+## Installed cold clients
+
+[Study 009](../research/009-design.md) uses two isolated installations and a process per transaction. Run `python -m eval.cold plan` for the budget and `python -m eval.cold admit` to check every failing draft. All scored conversations use the ordinary offline agent protocol.
