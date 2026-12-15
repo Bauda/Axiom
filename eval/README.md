@@ -41,4 +41,4 @@ Study 008 has an infrastructure failure. The [diagnostic report](../research/008
 
 ## Installed cold clients
 
-[Study 009](../research/009-design.md) uses two isolated installations and a process per transaction. Run `python -m eval.cold plan` for the budget and `python -m eval.cold admit` to check every failing draft. All scored conversations use the ordinary offline agent protocol.
+[Study 009](../research/009-design.md) uses two isolated installations and a process per transaction. Run `python -m eval.cold plan` for the budget and `python -m eval.cold admit` to check every failing draft. All scored conversations use the ordinary offline agent protocol. Recompute the [results](../research/009-results.md) with `python -m eval.cold compare research/009-attempts.csv`.

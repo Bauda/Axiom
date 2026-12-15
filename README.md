@@ -26,7 +26,7 @@ The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md)
 
 ## Status
 
-The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract.
+The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract. A [cold-start study](research/009-results.md) found zero complete workflows across 24 local model conversations.
 
 On [40 public change requests](research/007-results.md), local Qwen3 4B passed 12 with Axiom's compact edit interface and 8 with ordinary compact Python. The paired interval includes zero. Python with the same automatic fallback passed 13. In an [incomplete follow-up](research/008-results.md), Python with bounded reasoning passed 25 on those same tasks. No language advantage or frontier result has been established.
 

@@ -21,7 +21,7 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Time, energy, tokens and labor per change | 007 compact Axiom 625.1 tokens and 2.530 measured stage seconds per pass. Energy, money and labor unmeasured. |
 | Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
-| Cold agent discovery, repair and commit | Unmeasured |
+| Cold agent discovery, repair and commit | [009](009-results.md) 0/8 per arm across three documentation interfaces. One of 24 conversations committed, with incorrect behavior. |
 | Warm incremental p95 on 10,000 definitions | Unmeasured |
 | Replicated advantage | Unmeasured |
 
