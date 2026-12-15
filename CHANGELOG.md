@@ -26,5 +26,8 @@
 - Added explicit journal capability grants, checked replay, native supervised execution and prefix recovery in 0.1.0.dev10. Audit and revalidate older scalar workspaces.
 - Added checked schema comparison, defaulted journal migration and ordered contract clauses in 0.1.0.dev11. Audit and revalidate older scalar workspaces.
 - Added guard suggestions from example histories, distinguishing requests and independently rechecked selection in 0.1.0.dev12. Regenerate older menus. Audit and revalidate older scalar workspaces.
+- Preserved checked numeric tests, tuple rebinding and eager boolean operations in familiar edits in 0.1.0.dev13. Strengthened exact-equation proofs.
+- Discharged specific transition checks at proved paths in 0.1.0.dev14. Use `--guarded` for direct comparison.
+- Added bounded binary pipelines, checked integer codecs, per-element proofs, ordered grouping and native sequence programs in 0.1.0.dev15.
 
-There is no stable release yet.
+After an upgrade audit and revalidate older scalar workspaces. There is no stable release yet.
