@@ -83,6 +83,7 @@ def sources(study=changes):
         Path("axiom/driver.c"),
         *Path("eval").glob("*.py"),
         admission(study),
+        *getattr(study, "EXTRA_SOURCES", ()),
     ]
     return {f.as_posix(): sha(f) for f in sorted(files)}
 
@@ -183,6 +184,8 @@ def record(client, row, session, study=changes):
         "billed_calls": 0,
         "tools": [],
     }
+    if hasattr(study, "assistance"):
+        fields.update(study.assistance(task, row["arm"]))
     if client is None:
         fields.update(stage="interrupted", reason="interrupted")
     else:
@@ -320,17 +323,21 @@ def score(root, study=changes):
         # No grading before the full set of final answers has been sealed.
         for cell in m["order"]:
             attempt(root, cell)
+        grade = getattr(study, "grade_one", grade_one)
         active = None
         for i, row in enumerate(m["order"], 1):
             t = tasks[row["task"]]
             if active != t.name:
                 active = t.name
-                data = prepared(t)
-                if (
-                    approved[active]["oracle"] != digest("change-oracle", list(data[1:]))
-                    or approved[active]["prior"] != t.base().identity
-                ):
-                    raise ValueError("reference mismatch")
+                if hasattr(study, "prepare_grade"):
+                    data = study.prepare_grade(t, approved[active])
+                else:
+                    data = prepared(t)
+                    if (
+                        approved[active]["oracle"] != digest("change-oracle", list(data[1:]))
+                        or approved[active]["prior"] != t.base().identity
+                    ):
+                        raise ValueError("reference mismatch")
             a = attempt(root, row)
             for view in study.VIEWS[row["arm"]]:
                 path = root / "grades" / (row["id"] + "-" + view + ".json")
@@ -342,11 +349,12 @@ def score(root, study=changes):
                     g = {"outcome": a["reason"]}
                 else:
                     try:
-                        g = grade_one(t, view, a, data)
+                        g = grade(t, view, a, data)
                     except subprocess.TimeoutExpired:
                         g = {"outcome": "timeout"}
                 duration = time.monotonic() - start
-                if a["elapsed"] is not None and duration + a["elapsed"] > DEADLINE:
+                prep_s = a.get("prep_ms", 0) / 1000
+                if a["elapsed"] is not None and duration + a["elapsed"] + prep_s > DEADLINE:
                     g["before_deadline_check"] = g["outcome"]
                     g["outcome"] = "timeout"
                 put(
@@ -368,7 +376,9 @@ def score(root, study=changes):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--study", choices=("changes", "decoding", "reapply"), default="changes")
+    parser.add_argument(
+        "--study", choices=("changes", "decoding", "reapply", "policy"), default="changes"
+    )
     subs = parser.add_subparsers(dest="cmd", required=True)
     subs.add_parser("plan")
     for action in ("run", "resume"):
@@ -387,6 +397,8 @@ def main():
         from . import decoding as study
     if args.study == "reapply":
         from . import reapply as study
+    if args.study == "policy":
+        from .policies import study
     if args.cmd == "plan":
         print(json.dumps(plan(study), indent=2))
     elif args.cmd in ("run", "resume"):

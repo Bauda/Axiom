@@ -48,3 +48,7 @@ Study 008 has an infrastructure failure. The [diagnostic report](../research/008
 [Study 014](../research/014-results.md) tests partial updates against ordinary Python, Rust and matched Python controls. Use the frozen revision for a new run. Recompute the paired estimates with `python -m eval.trial --study reapply compare research/014-attempts.csv` and the distinct generation totals with `python -m eval.session_report research/014-attempts.csv`. The latter accepts `--private TRIAL` for sealed session totals and whole-board samples, where available. Hardware telemetry is descriptive. It cannot establish the incremental cost of solving a task.
 
 For new local sessions, disable idle slot retention and the server RAM cache. [Probe 018](../research/018-cache.md) measures the additional memory consumed when prompt token reuse is disabled but idle storage is left on. Confirm the settings against the exact runtime before comparing other builds.
+
+## Stateful policy edits
+
+[Study 020](../research/020-design.md) separates locating a decision, generating replacements, showing contrasting histories and verifying the selected program. Run `python -m eval.trial --study policy plan` from the repository root. Generation uses only the public programs, observations and frozen assistance. The transition oracles and targets are loaded for admission and grading.

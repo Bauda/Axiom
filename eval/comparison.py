@@ -59,7 +59,8 @@ def export_csv(root, path, study=changes):
                     bytes_in=g.get("input_bytes", ""),
                     bytes_out=g.get("output_bytes", ""),
                     synthesis_ms=intent.get("ms", ""),
-                    solver_calls=intent.get("solver_calls", ""),
+                    solver_calls=g.get("queries", intent.get("solver_calls", "")),
+                    **(study.telemetry(a, g) if hasattr(study, "telemetry") else {}),
                 )
             )
     validate(rows, study)
@@ -89,6 +90,9 @@ def validate(rows, study=changes):
         if not r["outcome"] or r["outcome"] in ("infrastructure", "interrupted"):
             raise ValueError("incomplete trial, no eligible summary")
         timing = tuple(float(r[k]) for k in ("request_ms", "grade_ms"))
+        if hasattr(study, "validate_row"):
+            study.validate_row(r, job)
+            timing += (float(r["prep_ms"]),)
         if any(not math.isfinite(x) or x < 0 for x in timing):
             raise ValueError("invalid elapsed time")
         if r["outcome"] == "pass" and (
@@ -112,7 +116,7 @@ def observation(row):
     return (
         int(row["outcome"] == "pass"),
         int(row["input"]) + int(row["output"]),
-        (float(row["request_ms"]) + float(row["grade_ms"])) / 1000,
+        (float(row["request_ms"]) + float(row["grade_ms"]) + float(row.get("prep_ms", 0))) / 1000,
     )
 
 
@@ -168,7 +172,8 @@ def summary(rows):
         **{k: sum(int(r[k]) for r in rows) for k in ("input", "output", "cached")},
         **{
             k.replace("_ms", "_s"): round(sum(float(r[k]) for r in rows) / 1000, 4)
-            for k in ("request_ms", "grade_ms")
+            for k in ("request_ms", "grade_ms", "prep_ms", "solver_ms")
+            if k in rows[0]
         },
         tokens_per_pass=sum(t for _, t, _ in obs) / passed if passed else None,
         seconds_per_pass=sum(seconds) / passed if passed else None,
