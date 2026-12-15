@@ -20,7 +20,7 @@ python -m unittest discover -s tests -v
 
 The midpoint is `2147483647`. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
-[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Evidence](research/scorecard.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
 
 ## Status
 

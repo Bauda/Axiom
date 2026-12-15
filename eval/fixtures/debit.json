@@ -1,0 +1,6 @@
+{
+  "task": "debit",
+  "language": "python",
+  "candidate": "debit.py",
+  "timeout": 3
+}

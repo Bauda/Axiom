@@ -1,0 +1,23 @@
+# Evaluation
+
+## Independent command judge
+
+Use Ubuntu 24.04 on x86-64 with unprivileged user namespaces, Python 3.12, [bubblewrap](https://github.com/containers/bubblewrap) 0.9 or newer, libseccomp 2 and prlimit. Install the project with its verify and native extras for the native boundary test. Set `BWRAP` to an absolute, trusted executable when it is outside PATH.
+
+```sh
+python3 -m unittest eval.test_judge -v
+python3 -m eval.judge eval/fixtures/debit.json
+```
+
+The example manifest names a public task, one relative candidate file, language (`python` or `native`) and wall deadline in seconds. A native candidate uses the scalar batch ABI. The trusted parent owns the manifest, candidate path and independent oracle. It sends a batch of public inputs, retains expected outputs, compares every line and emits one JSON result. Exit 0 means pass, 5 means candidate failure, 4 means infrastructure failure. The [conventional control](fixtures/debit.py) and a native Axiom implementation both pass. Tests cover incorrect subtraction, a crash, timeout, excessive output and denied resources.
+
+## Boundary and limitations
+
+Run the judge as an ordinary Linux user in a disposable evaluation environment. Each command gets private user, network, IPC, PID and mount namespaces, no capabilities, a cleared environment, read-only candidate and system libraries, no home, grader, host root or proc mount, a syscall allowlist, capped CPU and address space, 2 MiB output and a wall timeout. It requires the sandbox. Never treat an infrastructure error as a candidate pass. The model worker has no shell or file tools and stops when the trial exits.
+
+This is a defense-in-depth development runner, with the kernel, system libraries, bubblewrap and compiler in its trusted base. It has not been independently audited. It is not designed for hostile multi-tenant code. No secret cases are shipped. A hidden study would additionally require independently curated tasks and isolation of build stages for untrusted conventional code.
+
+## Model studies
+
+- [First reference-card trial](../research/001-first-contact.md) with a pinned local model and frozen public inputs.
+- `python -m eval.report TRIAL_DIR NEW_CSV` exports outcomes, token usage and request times for these smoke experiments. Review the CSV before publishing. Keep the trial directory private and outside the checkout.
