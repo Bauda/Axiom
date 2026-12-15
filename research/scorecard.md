@@ -40,3 +40,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [012 capacity diagnostic](012-capacity.md) found that combining three existing proposals by output agreement patterns cannot cover more tasks than perfect whole-program selection on the 008 development inputs. Both optimistic upper bounds were 27/40. Neither is a measured agent success rate.
 
 [013 replay](013-replay.md) verified 54 of 108 recorded guided writes, up from 38. All 16 newly accepted writes passed exhaustive behavior checks, with three distinct first attempts. No new model results.
+
+[015 stream boundary](015-frames.md) checked 4,799,492 native decoder results across Windows and Linux with zero differences. The GCC-instrumented C drivers matched 300,636 replies. The generated object code was tested separately from C instrumentation.
