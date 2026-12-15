@@ -8,7 +8,7 @@ from .change_protocol import COMMON
 from .change_protocol import request as original
 from .sampling import SAMPLERS, THINK_LIMIT, VISIBLE_BUDGET, complete, config
 
-CONFIG = config()
+CONFIG = config(legacy=True)
 STUDY = "decoding-008"
 SEED = 81037
 TIMEOUT = 60

@@ -16,7 +16,7 @@ from pathlib import Path
 
 MODEL_SHA = "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
 MODEL_ID = "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b:Q4_K_M"
-CONFIG = [
+LEGACY_CONFIG = [
     "-c",
     "8192",
     "-ngl",
@@ -35,6 +35,8 @@ CONFIG = [
     "--cache-reuse",
     "0",
 ]
+# Request-level cache_prompt=false alone can still accumulate idle slot snapshots.
+CONFIG = [*LEGACY_CONFIG, "--cache-ram", "0", "--no-cache-idle-slots"]
 
 
 def sha(path):

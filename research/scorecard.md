@@ -46,3 +46,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [016 stateful histories](016-histories.md) compared 60,076 application records per execution on Windows and Linux. Both native optimization levels and the independent machine matched application-specific oracles. All three deliberately wrong variants passed their partial contracts and failed external behavior checks.
 
 [017 protocol upgrades](017-upgrades.md) proved preservation at explicit defaults for all three applications, rejected all three inverted defaults and found zero differences on 1,435 translated legacy events and eight feature examples per host. Two actual journal migrations retained all 1,076 admitted records.
+
+[018 local memory](018-cache.md) cut mean peak server working set by 53.3% in an ABBA test with fixed one-digit replies. The new worker disables host-side prompt storage. Previous trials retain their measured resource costs.

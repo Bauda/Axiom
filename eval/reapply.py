@@ -9,7 +9,7 @@ from .recalculation import CASES
 from .sampling import SAMPLERS, THINK_LIMIT, VISIBLE_BUDGET, complete, config
 
 ADMISSION = Path("research/014-admission.csv")
-CONFIG = config()
+CONFIG = config(legacy=True)
 STUDY = "reapply-014"
 SEEDS = (141031, 141037, 141041)
 SEED = SEEDS[0]

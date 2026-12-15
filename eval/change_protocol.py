@@ -2,7 +2,9 @@
 
 from .change_judge import declaration
 from .changes import CASES
-from .local import CONFIG as CONFIG
+from .local import LEGACY_CONFIG
+
+CONFIG = LEGACY_CONFIG
 
 STUDY = "changes-007"
 SEED = 71037

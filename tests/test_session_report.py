@@ -3,10 +3,19 @@ import unittest
 from pathlib import Path
 
 from eval.adoption import counts, markers
+from eval.sampling import config
 from eval.session_report import boards, generation
 
 
 class MeterTest(unittest.TestCase):
+    def test_worker_settings(self):
+        new = config()
+        self.assertIn("--no-cache-prompt", new)
+        self.assertIn("--no-cache-idle-slots", new)
+        i = new.index("--cache-ram")
+        self.assertEqual(new[i + 1], "0")
+        self.assertEqual(new[:i] + new[i + 3 :], config(legacy=True))
+
     def test_device_gaps_and_unknowns(self):
         def row(s, w, device=0):
             return f"2026/01/02 10:11:{s:02d}.000, {device}, {w}, 2841, 23\n"

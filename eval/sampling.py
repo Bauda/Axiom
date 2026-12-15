@@ -2,7 +2,7 @@
 
 import time
 
-from .local import CONFIG, final_answer
+from .local import CONFIG, LEGACY_CONFIG, final_answer
 
 THINK_LIMIT = 512
 VISIBLE_BUDGET = 256
@@ -13,8 +13,8 @@ SAMPLERS = {
 }
 
 
-def config():
-    flags = CONFIG.copy()
+def config(*, legacy=False):
+    flags = (LEGACY_CONFIG if legacy else CONFIG).copy()
     flags[flags.index("--reasoning") + 1] = "auto"
     return [
         *flags,
