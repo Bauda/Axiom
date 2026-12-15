@@ -39,3 +39,7 @@ As in [Unison's structural hashing](https://www.unison-lang.org/docs/language-re
 ## 2026-12-15 · Keep transaction state on the client
 
 In [009](research/009-results.md), repeating the entire API consumed context and still yielded no complete repair. Test a narrower guided client on a single authorized binding. Keep state, grant validation and reference handling inside tools. Preserve explicit inspection, verification and the model's decision to commit. A state-specific grammar can constrain an action while leaving the implementation to the model.
+
+## 2026-12-15 · Let the client retain the current edit handle
+
+The [raw protocol study](research/009-results.md) failed on every task. A single-binding client can track the active reference and ask the offline tool for available actions after each response. This removes mechanical ref management and request construction. It also exposes a function-body projection and limits the actions shown. Keep inspection, verification and publication explicit. The [new trial](research/011-results.md) gained four of eight new repairs with the live command menu. Prefer that workflow in the agent entry point. The raw protocol remains necessary for multi-binding changes, custom retrieval and precise node edits. The menu cannot check an unstated business rule.

@@ -18,10 +18,10 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | --- | --- |
 | Local vs frontier success and cost | Unmeasured |
 | Same model vs conventional tools, ablations | [007](007-results.md) compact Axiom minus compact Python +10 pp [−7.5, 27.5]. Against matched fallback −2.5 [−7.5, 0]. Earlier math minus checked +17.5 [7.5, 30]. |
-| Time, energy, tokens and labor per change | 007 compact Axiom 625.1 tokens and 2.530 measured stage seconds per pass. Energy, money and labor unmeasured. |
+| Time, energy, tokens and labor per change | 007 compact Axiom 625.1 tokens and 2.530 measured stage seconds per pass. 011 new-task guide 7,156 tokens and 4.99 interaction seconds per pass. Different tasks and budgets. Energy, money and labor unmeasured. |
 | Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
-| Cold agent discovery, repair and commit | [009](009-results.md) 0/8 per arm across three documentation interfaces. One of 24 conversations committed, with incorrect behavior. |
+| Cold agent discovery, repair and commit | [011](011-results.md) 4/8 new repairs with a live menu, 5/8 with a repeated request, 3/8 with command grammar, 0/8 with raw JSON packet. [009](009-results.md) 0/8 per arm. |
 | Warm incremental p95 on 10,000 definitions | [010](010-leaf.md) Windows leaf check 1.813 ms, verification 7.648 ms. WSL2 0.966 and 6.087 ms. High fan-out unmeasured. |
 | Replicated advantage | Unmeasured |
 
