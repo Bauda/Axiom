@@ -30,8 +30,15 @@ def from_bits(value):
 
 
 def word(value, width):
-    if from_bits(value) and value.arg(0).size() == width:
-        return value.arg(0)
+    if from_bits(value):
+        # BV2Int is unsigned. Truncate or zero-extend exactly as Int2BV
+        # would. Narrow casts still have a separate range obligation.
+        bits = value.arg(0)
+        if bits.size() < width:
+            return z.ZeroExt(width - bits.size(), bits)
+        if bits.size() > width:
+            return z.Extract(width - 1, 0, bits)
+        return bits
     if z.is_app_of(value, z.Z3_OP_ITE):
         test, yes, no = value.children()
         return z.If(test, word(yes, width), word(no, width))
@@ -53,8 +60,11 @@ def domain(value, ty):
     if ty not in BOUNDS:
         return z.BoolVal(True)
     low, high = BOUNDS[ty]
-    if ty.startswith("u") and from_bits(value) and value.arg(0).size() <= high.bit_length():
-        return z.BoolVal(True)
+    if ty.startswith("u") and from_bits(value):
+        bits = value.arg(0)
+        if bits.size() <= high.bit_length():
+            return z.BoolVal(True)
+        return z.ULE(bits, z.BitVecVal(high, bits.size()))
     return z.And(value >= low, value <= high)
 
 
@@ -236,7 +246,7 @@ def verify(d: Definition, timeout_ms=3000):
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v3", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v4", solver, timeout_ms])
 
     def finish(status, **fields):
         return {

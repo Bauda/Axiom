@@ -18,7 +18,7 @@ Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true
 
 The v1 identity is SHA-256 of UTF-8 `axiom/1/TAG`, a zero byte and compact, sorted-key, ASCII JSON. Each node is `[operation,type,literal_or_parameter_index_or_null,children]`. The interface includes ordered types, result type, effects and contracts. A definition includes its interface hash and body. Names and file paths are excluded. This identifies normalized structure only.
 
-The CLI emits a single JSON value. Exit 0 means the requested operation completed, 2 means invalid source, usage or execution, and 4 means an I/O failure.
+Single-request CLI commands emit one JSON value. Streaming commands emit one per request. Exit 0 means the requested operation completed, 2 means invalid source, usage or execution, and 4 means an I/O failure.
 
 ## Verification
 
@@ -27,3 +27,11 @@ The CLI emits a single JSON value. Exit 0 means the requested operation complete
 For an unsigned operand, a direct logical widening of an unsigned value or a fitting nonnegative literal, the solver can retain bit-vector comparison at a common width that covers both operands. This requires known bounds for each operand. Mathematical intermediates have no such guarantee. Synthesis likewise compares candidate results as words only inside checked unsigned domains.
 
 The default time allowance is 3,000 ms per definition. Zero requests an immediate timeout. A satisfiable negated goal must replay at the same path and with the same diagnostic in the evaluator. Paths use child indices from zero. Vacuity refutes the nonempty-domain requirement. An unresolved, refuted or unsupported obligation exits 3. Missing solver and solver errors exit 4. Inconsistent replay exits 5. All block verified publication. See [Z3 arithmetic](https://microsoft.github.io/z3guide/docs/theories/Arithmetic/) and [bit vectors](https://microsoft.github.io/z3guide/docs/theories/Bitvectors/) for the underlying theory.
+
+### Finite cross-check
+
+`axc verify FILE --enumerate [--timeout-ms N]` uses the concrete interpreter independently of the optional SMT solver. Compute the exact cardinality of the **typed** input product before applying any precondition. A nullary signature has one tuple. More than 65,536 tuples rejects this method with `unsupported`. There is no sampling. First evaluate the precondition at every input and demand a nonempty admitted domain. Then check the body and postcondition at every admitted input. Reject an undefined precondition even on a value that the author intended to exclude. A concrete failure must replay. A complete proof reports `pre_checked == domain` and `executed == admitted > 0`. Incomplete or timed-out enumeration never counts as proved.
+
+This method checks the specified interpreter semantics and depends on correct enumeration. It cannot certify native lowering. It has a separate evidence key and does not replace the ordinary symbolic proof required for verified publication or native optimization.
+
+For symbolic checks the unsigned integer view of a bit vector converts back to a narrower vector by selecting low bits or to a wider vector by zero extension. The conversion computes the exact residue. A narrowing cast has its own guard that compares the entire original unsigned word to the new maximum. No overflow obligation is discharged by truncation.

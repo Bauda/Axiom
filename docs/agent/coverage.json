@@ -2,17 +2,17 @@
   "administration": 10,
   "commands": 17,
   "diagnostics": 85,
-  "digest": "e03af5ec0841d55ab74f8f13d4a3bb72244494ab13fee4bd09838651fca47c7d",
+  "digest": "e4e0650948c53daef0048c150c8d182bdd8bdf9b779758f5bf43e820ebe8a93d",
   "edits": 7,
-  "examples": 29,
+  "examples": 30,
   "module_commands": 7,
   "module_examples": 2,
   "operations": 16,
   "operators": 26,
-  "records": 183,
+  "records": 184,
   "repairs": 16,
   "schema": 1,
   "status": "checked",
   "types": 4,
-  "version": "0.1.0.dev5"
+  "version": "0.1.0.dev6"
 }

@@ -59,13 +59,23 @@ def dispatch(args):
         case ["check", path]:
             d = parse(read_source(path))
             return {"status": "draft" if d.holes else "typed", "holes": d.holes, "id": d.identity}
-        case ["verify", path] | ["verify", path, "--timeout-ms", _]:
-            from .verify import verify
-
-            timeout = 3000 if len(args) == 2 else argument(args[-1])
+        case ["verify", path, *options]:
+            finite = options[:1] == ["--enumerate"]
+            if finite:
+                options = options[1:]
+            if options and (len(options) != 2 or options[0] != "--timeout-ms"):
+                raise Fault("usage", hint="verify FILE [--enumerate] [--timeout-ms 0..60000]")
+            timeout = 3000 if not options else argument(options[1])
             if type(timeout) is not int or not 0 <= timeout <= 60000:
                 raise Fault("usage", hint="--timeout-ms 0..60000")
-            return verify(parse(read_source(path)), timeout)
+            definition = parse(read_source(path))
+            if finite:
+                from .exhaustive import complete
+
+                return complete(definition, timeout)
+            from .verify import verify
+
+            return verify(definition, timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
         case ["solve", path] | ["solve", path, "--preserve", _]:

@@ -47,10 +47,12 @@ For a partial change try `axc grammar examples/selection.ax --delta --json`. Pas
 
 For an owner-granted session, send `{"op":"begin"}` and keep the returned `ref`. Use `context`, `patch`, `verify` and `commit`. After each successful patch use the new ref. `axc protocol --json` gives the schema and [scoped sessions](../../spec/sessions.md) has a full example.
 
-See `axc docs get language.familiar` for local rebinding, finite tuple membership and bitwise operands. In function edits, `x += 1` creates a path-local value. The pinned `previous` stays immutable. In contracts, `to_u8 add int x 1` must fit in the range 0 to 255 before use.
+See `axc docs get language.familiar` for local rebinding, finite literal membership and bitwise operands. In function edits, `x += 1` creates a path-local value. The pinned `previous` stays immutable. In contracts, `to_u8 add int x 1` must fit in the range 0 to 255 before use.
 
 For a complete call graph use `axc docs get language.module`. Save its `module` object as JSON, then use `axc module verify FILE` and `axc module run FILE 6`. The output is 6. See `language.tail` for bounded recursion and [module rules](../../spec/modules.md) for proof scope.
 
 For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
 
 To change a shared rule with an unchanged signature, use `axc module revise examples/parcel.axm rules.base -o changed.axm`. Send `{"op":"head"}` then `{"op":"edit","base":0,"body":"min units 175"}`. After a proved reply save with `{"op":"save","base":1}`. Persist the replies for review. The previous file is untouched. Get `recipe.revise` for rollback or see [live module revisions](../../spec/modules.md#live-module-revisions).
+
+For an independent check on a small input space run `axc verify FILE --enumerate --json`. Use `axc docs get recipe.enumerate` for the expected counts. An input product above 65,536 returns unsupported. In familiar edits, literal membership accepts tuples, sets and lists. Use `a ^ b` on booleans to require exactly one.

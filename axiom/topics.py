@@ -61,8 +61,8 @@ CLI = {
         "Check structure and types. A draft can have holes. Only a separate verify discharges obligations.",
     ),
     "verify": (
-        "FILE [--timeout-ms 0..60000]",
-        "Prove safety and the written postcondition over the entire nonempty precondition. Default 3000 ms. Requires verify extra. Treat every status other than proved as unresolved or failed.",
+        "FILE [--enumerate] [--timeout-ms 0..60000]",
+        "Prove safety and the written postcondition over the entire nonempty precondition. Default 3000 ms and verify extra. For a solver-free cross-check use --enumerate over up to 65536 typed input tuples. Incomplete enumeration never passes. Treat every status other than proved as unresolved or failed.",
     ),
     "fmt": (
         "FILE",
@@ -351,8 +351,16 @@ def records():
         related=["contracts.pre", "conversion.int", "cli.verify"],
     )
     yield dict(
+        id="recipe.enumerate",
+        summary="Save the source as field.ax. Check all 256 inputs with axc verify field.ax --enumerate. Expect proved with pre_checked 256, admitted 128, executed 128. Compare to the separate symbolic verifier without --enumerate.",
+        source="def field code:u8 -> u8 effects pure pre lt code 128 post eq band result 15 band code 15 body to_u8 bxor to_u32 code 32",
+        args=[8],
+        result=40,
+        related=["cli.verify", "error.timeout"],
+    )
+    yield dict(
         id="language.familiar",
-        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean tuple literals.",
+        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean literals in a tuple, list or set. Boolean ^ means inequality and evaluates both sides.",
         locals="A parameter name can be rebound locally. The original inputs and previous stay immutable. Do not assign previous, min, max or abs.",
         bitwise="& | ^ << >> require like unsigned types. In math each operand must fit u32 before the operation. One complemented operand of & is allowed. Standalone shifts of two nonnegative literals fold in math if the left and result fit i64 and count < 63.",
         limits="4096 characters and 256 syntax nodes. Function edits allow 8192 characters, 512 syntax nodes and 192 continuation visits. Expanded core limits also apply.",

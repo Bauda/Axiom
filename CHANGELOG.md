@@ -19,5 +19,6 @@
 - Added closed modules, modular proofs, impact analysis and native bounded tail recursion in 0.1.0.dev3. Audit and revalidate older scalar workspaces.
 - Added a guided session for one editable binding, live command menus and per-step grammar in 0.1.0.dev4. Audit and revalidate older scalar workspaces.
 - Added live, single-body module revisions in 0.1.0.dev5. A save recomputes the module and every proof from source. Audit and revalidate older scalar workspaces.
+- Added exhaustive small-domain verification, width-aware symbolic conversions, boolean XOR and literal set and list membership in 0.1.0.dev6. Audit and revalidate older scalar workspaces.
 
 There is no stable release yet.

@@ -47,6 +47,19 @@ def project(d, node, mode):
     lift = {"checked": "", "wide": "to_i64 ", "floor": "to_i64 ", "logic": "int "}[mode]
     remaining = 1024
 
+    def boolean(n):
+        if isinstance(n, ast.Name):
+            return names.get(n.id) == "bool"
+        if isinstance(n, ast.Constant):
+            return type(n.value) is bool
+        if isinstance(n, ast.IfExp):
+            return boolean(n.body) and boolean(n.orelse)
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitXor):
+            return boolean(n.left) and boolean(n.right)
+        return isinstance(n, (ast.Compare, ast.BoolOp)) or (
+            isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not)
+        )
+
     def bit_tree(n):
         nonlocal remaining
         remaining -= 1
@@ -93,6 +106,8 @@ def project(d, node, mode):
             ):
                 return ("int " if mode == "logic" else "") + str(-n.operand.value)
         if isinstance(n, ast.BinOp) and type(n.op) in BIT:
+            if isinstance(n.op, ast.BitXor) and boolean(n):
+                return f"ne {go(n.left)} {go(n.right)}"
             if mode == "checked":
                 return f"{BIT[type(n.op)]} {go(n.left)} {go(n.right)}"
             if (
@@ -134,7 +149,7 @@ def project(d, node, mode):
             isinstance(n, ast.Compare)
             and len(n.ops) == 1
             and isinstance(n.ops[0], (ast.In, ast.NotIn))
-            and isinstance(n.comparators[0], ast.Tuple)
+            and isinstance(n.comparators[0], (ast.Tuple, ast.List, ast.Set))
         ):
             items = n.comparators[0].elts
             if not 1 <= len(items) <= 16 or not all(
