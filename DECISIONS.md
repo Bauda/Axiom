@@ -53,3 +53,9 @@ A language model that can write one predicate can still miss a second write, a s
 ## 2026-12-15 · Keep the shifted bits when masking a flag
 
 The alert outbox checks a province bit selected at runtime. Expanding every possible shift count to an integer quotient and converting the result back to a bit vector exhausted a ten-second feasibility budget. A logical shift with the same count check proved the unchanged transition system. Keep the quotient representation for arithmetic contexts. The caller's type and operation select the encoding, independent of application or field names.
+
+## 2026-12-15 · Compare complete transitions and test repair by example
+
+A request can return the right answer while corrupting a row. Check preservation of the projected old outputs and all updated rows at the same time. A [three-application exercise](research/017-upgrades.md) now checks both code and actual journal contents. The projection deliberately requires identical table layouts.
+
+The next experiment asks how often a model can select a policy change once the compiler has generated candidates consistent with a reported failure. [Oracle-guided synthesis](https://people.eecs.berkeley.edu/~sseshia/pubdir/icse10-TR.pdf), [Learn2Fix](https://mboehme.github.io/paper/TSE24.pdf) and [Socrates](https://doi.org/10.1145/3808279) motivate the use of distinguishing examples and multiple-choice questions. Here the teacher is the same inexpensive model that would otherwise write the change. It has only the original request, public cases and program. Test against the simplest automatic edit, a direct edit in ordinary code and selection without distinguishing examples. If the correct change is frequently absent, expand or replace the search before testing a more elaborate selector.
