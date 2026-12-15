@@ -36,3 +36,7 @@ For decision changes run `python -m bench.policy_lab --full --plain` then `pytho
 ## Stateful services
 
 [022](../research/022-design.md) compares all three applications and a separate UTF-8 and hash program against two Rust decoders. Use the Linux toolchain above. Run `python3 -m bench.streams.check --events 2048` for correctness. The isolated timing command is `python3 -m bench.streams.run ../streams --samples 40 --core 4`. Use `python3 -m bench.streams.report ../streams` to recalculate the estimates. Collect the optional hardware counters in a separate process as described in the protocol. Avoid concurrent inference during timing and counter collection.
+
+## Stateful differential testing
+
+Use `python3 -m bench.transition_fuzz --programs 96 --events 1024` with the verify and native extras. The generator varies field widths, capacities, two independent key domains, command ordering and simultaneous writes. It checks an independent mathematical model, rejects an incorrect output mutation and compares every reply from three executable modes. On a mismatch a deterministic reducer removes chunks from the failing history. The seed and program index recover the application. Unknown proof outcomes stop the run.

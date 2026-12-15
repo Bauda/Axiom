@@ -72,6 +72,7 @@ class Proof:
         result = self.enc.expr(expression, env, at, path)
         for goal in self.enc.goals:
             self.prove(goal.path, goal.code, goal.condition)
+            self.items[-1]["op"] = goal.op
         self.enc.goals.clear()
         return result
 
@@ -171,7 +172,7 @@ def verify_flow(flow, timeout_ms=10000):
     budget = Budget(timeout_ms)
     items = []
     solver = z.get_version_string() if z else None
-    key = digest("flow-proof-v2", [flow.identity, flow.sample, VERSION, solver, timeout_ms])
+    key = digest("flow-proof-v3", [flow.identity, flow.sample, VERSION, solver, timeout_ms])
 
     def finish(status, **kwargs):
         return {

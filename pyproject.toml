@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axiom-axc"
-version = "0.1.0.dev13"
+version = "0.1.0.dev14"
 description = "A research compiler for checked, agent-authored software"
 requires-python = ">=3.11"
 dependencies = []

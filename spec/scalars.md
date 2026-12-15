@@ -41,3 +41,5 @@ For symbolic checks the unsigned integer view of a bit vector converts back to a
 When a logical right shift is an argument to unsigned bitwise AND, OR or XOR, the verifier uses a width-preserving logical bit-vector shift. It generates the same count guard. For a legal count and unsigned operand this is division by the corresponding power of two rounded down. Integer arithmetic retains the finite count dispatch. The [regression](../tests/test_bits.py) compares both interpretations at every legal count for u8 and u32 and checks rejection beyond the range.
 
 Familiar [function edits](edits.md) may use simultaneous bindings, numeric tests and eager boolean operations. These lower to existing core nodes. For `and` and `or` the core still evaluates the second operand only when necessary. [Synthesis](synthesis.md) can prove uniqueness independently of the original implementation.
+
+[Flow builds](flows.md) also use exact operation paths for proof-guided arithmetic. A guarded audit build retains all checks. Flow entry, prior state and key bounds remain checked in both modes.

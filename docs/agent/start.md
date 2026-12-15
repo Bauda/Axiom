@@ -78,3 +78,7 @@ Retrieve `axc docs get language.compatibility`. Use `axc flow compare BEFORE AFT
 ## Repair one policy decision
 
 Use `axc docs get recipe.policy` for a complete program and expected history. Save the two fields `flow` and `example_data` to separate files as TOML and JSON. Run `axc flow suggest FILE EXAMPLES -o NEW_MENU`. Inspect the numbered conditions and the concrete differences before choosing. Use `axc flow pick FILE EXAMPLES NEW_MENU INDEX -o NEW_FILE` only for an option that matches the requirement. Add tests outside the examples. See [policy search](../../spec/policy.md) and the [map exercise](../../examples/flows/README.md#repair-an-expiry-rule).
+
+## Audit a compiled stream
+
+Run `axc flow inspect examples/flows/totals.axf ir --json` and check `object.inputs.discharged`. For a fully guarded comparison append `--guarded` before `--json`. Use `axc flow build examples/flows/totals.axf -o checked --guarded` for the audit executable. Both modes require a new proof and an unused output path for the build.

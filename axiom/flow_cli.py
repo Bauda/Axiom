@@ -146,14 +146,17 @@ def command(args):
             return None
         case ["edit", path, rule, slot, formula] | ["edit", path, rule, slot, formula, "-o", _]:
             return change(read(path), rule, slot, formula, args[-1] if len(args) == 7 else None)
-        case ["build", path, "-o", out]:
+        case ["build", path, "-o", out] | ["build", path, "-o", out, "--guarded"]:
             from .flow_native import build_flow
 
-            return build_flow(read(path), out)
-        case ["inspect", path, ("ir" | "optimized" | "assembly") as view]:
+            return build_flow(read(path), out, policy="guarded" if len(args) == 5 else "proved")
+        case ["inspect", path, ("ir" | "optimized" | "assembly") as view, *flags] if flags in (
+            [],
+            ["--guarded"],
+        ):
             from .flow_native import compile_flow
 
-            obj = compile_flow(read(path))
+            obj = compile_flow(read(path), policy="guarded" if flags else "proved")
             return {
                 "object": obj.metadata,
                 view: {

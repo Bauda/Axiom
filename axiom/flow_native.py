@@ -29,8 +29,8 @@ def word_function(module, name, params):
 
 
 class Step(Lower):
-    def __init__(self, module, flow):
-        self.proved = frozenset()
+    def __init__(self, module, flow, reduced, proved):
+        self.proved = proved
         word = ir.IntType(32).as_pointer()
         self.fn = fn = word_function(module, "ax_step", [word, word, word])
         self.builder = b = ir.IRBuilder(fn.append_basic_block("entry"))
@@ -79,14 +79,16 @@ class Step(Lower):
             updated = old.copy()
             for pos, expr in r.writes:
                 updated[pos] = self.expr(expr, path + "/set/" + flow.cells[pos][0])
-            self.rows(flow, updated, path)
+            if not reduced:
+                self.rows(flow, updated, path)
             self.env = inputs + updated
             result = [
                 self.expr(expr, path + "/emit/" + name)
                 for expr, (name, _) in zip(r.emits, flow.outputs, strict=True)
             ]
             self.env.extend(result)
-            self.guard(self.expr(flow.ensures, path + "/ensures"), 17)
+            if not reduced:
+                self.guard(self.expr(flow.ensures, path + "/ensures"), 17)
             # All guards dominate the first commit store. Result and state cannot alias.
             for pos, _ in r.writes:
                 b.store(pack(b, updated[pos]), pointers[pos], align=4)
@@ -140,14 +142,42 @@ class Frame(Lower):
         b.ret(b.call(step, [state, inputs, out]))
 
 
-def compile_flow(flow, opt=3):
+def reductions(flow, proof):
+    """Match the exact success obligations of this freshly verified program."""
+    required = {
+        (f"rule/{i}/table/{j}/invariant", "invariant")
+        for i in range(len(flow.rules))
+        for j in range(len(flow.tables))
+    }
+    required.update((f"rule/{i}/ensures", "postcondition") for i in range(len(flow.rules)))
+    facts = {(r["at"], r["kind"]) for r in proof["obligations"] if r["status"] == "proved"}
+    if not required <= facts:
+        raise Fault("inconsistent", "flow", reason="missing transition evidence")
+    arithmetic = frozenset(
+        (r["at"], r["op"])
+        for r in proof["obligations"]
+        if r["kind"] == "overflow"
+        and r["status"] == "proved"
+        and r.get("op") in ("add", "sub", "mul")
+        and not r["at"].startswith("old/")
+        and "/ensures" not in r["at"]
+        and not (r["at"].startswith("rule/") and "/table/" in r["at"])
+    )
+    return len(required), arithmetic
+
+
+def compile_flow(flow, opt=3, *, policy="proved"):
+    if policy not in ("guarded", "proved") or opt not in (0, 3):
+        raise Fault("usage", expected="guarded or proved, optimization 0 or 3")
     if parse_flow(flow.source()) != flow:
         raise Fault("inconsistent", "flow")
     proof = verify_flow(flow)
     if proof["status"] != "proved":
         raise Fault("unverified", detail=proof)
+    reduced = opt == 3 and policy == "proved"
+    count, arithmetic = reductions(flow, proof) if reduced else (0, frozenset())
     context = target_machine(opt)
-    step = Step(context[0], flow).fn
+    step = Step(context[0], flow, reduced, arithmetic).fn
     Frame(context[0], flow, step)
     return emit(
         context,
@@ -155,7 +185,11 @@ def compile_flow(flow, opt=3):
         {
             "linked": flow.identity,
             "proof": proof["key"],
-            "policy": "guarded-rows",
+            "policy": "proved-rows" if reduced else "guarded-rows",
+            "discharged": {
+                "assertions": count,
+                "arithmetic": [list(k) for k in sorted(arithmetic)],
+            },
             "state_words": flow.words,
             "output_words": len(flow.outputs),
             "max_frame": MAX_FRAME,
@@ -165,8 +199,8 @@ def compile_flow(flow, opt=3):
     )
 
 
-def build_flow(flow, path, opt=3):
-    obj = compile_flow(flow, opt)
+def build_flow(flow, path, opt=3, *, policy="proved"):
+    obj = compile_flow(flow, opt, policy=policy)
     flags = [
         f"AX_STATE={max(1, flow.words)}",
         f"AX_OUTPUTS={len(flow.outputs)}",
