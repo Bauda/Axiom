@@ -52,3 +52,5 @@ For new local sessions, disable idle slot retention and the server RAM cache. [P
 ## Stateful policy edits
 
 [Study 020](../research/020-design.md) separates locating a decision, generating replacements, showing contrasting histories and verifying the selected program. Run `python -m eval.trial --study policy plan` from the repository root. Generation uses only the public programs, observations and frozen assistance. The transition oracles and targets are loaded for admission and grading.
+
+The [014 diagnostic replay](../research/021-replay.md) checks all original receipts and external behavior after compiler changes. Run `python -m eval.reapply_replay research/021-replay.csv` for the public summary. Replays are ineligible for primary comparisons.

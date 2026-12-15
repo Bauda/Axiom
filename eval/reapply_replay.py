@@ -3,9 +3,10 @@
 import argparse
 import csv
 import json
+import statistics
 import subprocess
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from axiom import VERSION
@@ -14,7 +15,7 @@ from axiom.core import digest
 from . import reapply as study
 from .change_judge import grade_one
 from .changes import prepared
-from .comparison import validate
+from .comparison import paired, validate
 from .ledger import get
 from .local import MODEL_SHA
 from .trial import DEADLINE, attempt, grade_environment, schedule, verdict
@@ -110,6 +111,17 @@ def collect(trial):
     return rows
 
 
+def difference(rows):
+    groups = defaultdict(list)
+    for t in study.CASES:
+        part = [r for r in rows if r["task"] == t.name]
+        pair = [
+            (statistics.mean(r[k] == "pass" for r in part), 0, 0) for k in ("replay", "initial")
+        ]
+        groups[t.family].append(pair)
+    return paired(groups)["points"]
+
+
 def analyze(rows):
     grades = references()
     expected = {(i, v) for i, v in grades if v in VIEWS}
@@ -145,6 +157,7 @@ def analyze(rows):
     for view in VIEWS:
         part = [r for r in rows if r["view"] == view]
         result[view] = {
+            "points": difference(part),
             **{k: sum(r[k] == "pass" for r in part) for k in ("initial", "matched", "replay")},
             "joint": sum(r["matched"] == r["replay"] == "pass" for r in part),
             "gains": sum(r["initial"] != "pass" and r["replay"] == "pass" for r in part),
@@ -155,6 +168,7 @@ def analyze(rows):
             "independent": sum(r["uniqueness"] == "independent" for r in part),
             "screened": sum(int(r["screened"]) for r in part),
         }
+    result["all_points"] = difference(rows)
     return result
 
 

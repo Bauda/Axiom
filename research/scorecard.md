@@ -50,3 +50,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [018 local memory](018-cache.md) cut mean peak server working set by 53.3% in an ABBA test with fixed one-digit replies. The new worker disables host-side prompt storage. Previous trials retain their measured resource costs.
 
 [019 guard search](019-policy.md) increased target coverage from 6/10 to 10/10 and first-choice accuracy from 5/10 to 7/10 on known calibration cases. Screening and full checks gave identical menus. The model's ability to select a correct option on new applications is a separate question.
+
+[021 compatibility replay](021-replay.md) recovered 23 previously correct Python replies at the checked boundary, from 102/360 to 125/360 with zero losses. The primary replay reached 58/120 versus the separate Python baseline at 67/120. Original trial outcomes remain unchanged.
