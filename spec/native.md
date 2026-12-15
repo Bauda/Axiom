@@ -1,0 +1,11 @@
+# Native execution 1
+
+The Axiom frontend checks source and the verifier discharges all required scalar obligations before lowering. `axc build FILE -o NEW_PATH` emits LLVM IR, verifies it, runs LLVM's level 3 optimization pipeline, verifies the optimized IR and emits a native object. The linker combines this object with a small C argument and output driver. No Axiom expressions are translated to C or Rust. The product needs no interpreter, solver, Python installation or GPU.
+
+The target is generic x86-64, small code model, position-independent code, native Windows MSVC COFF or Linux ELF. The driver owns the arrays for the internal `ax_eval` symbol. Pointers designate aligned, live, nonoverlapping signed 64-bit slots, one input slot per formal and one output slot. This is a private ABI. Integers and booleans are range checked before truncation. No source-level foreign calls exist.
+
+Machine arithmetic uses [LLVM overflow intrinsics](https://llvm.org/docs/LangRef.html#arithmetic-with-overflow-intrinsics) with guards, explicit checks before division and narrowing, and branch-local evaluation. Source integer widths are preserved. The frontend emits no unchecked overflow or alias promises. Postconditions are erased only after proof. The first native version rejects logical integers in entry preconditions. Such definitions can still be checked in the evaluator.
+
+A standalone program accepts the declared positional arguments, prints one decimal integer or lower-case boolean and exits 0. Exit codes are 2 for invalid inputs, 3 for a false precondition, 4 for arithmetic overflow and 5 for division by zero. The last two indicate a compiler problem if reached through a verified program. Batch mode `--batch` reads one input tuple per line and prints one result or `!` followed by the error code. It rejects lines longer than 2,047 bytes, embedded zero bytes and noncanonical numbers. Unlike the compiler CLI the executable uses plain text.
+
+Builds require a fresh output path and a filesystem supporting same-volume hard links. Failed verification or linking leaves previous artifacts intact. The manifest separates build inputs, object bytes and the final linked file hash. Toolchain timestamps can affect the latter. No byte-for-byte reproducibility or formal backend proof is claimed.

@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,6 +49,26 @@ def dispatch(args):
             return verify(parse(read_source(path)), timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
+        case ["build", path, "-o", output]:
+            from .native import build
+
+            return build(parse(read_source(path)), output)
+        case ["demo", name]:
+            from .demo import tutorial
+
+            return tutorial(name)
+        case ["inspect", path, ("ir" | "optimized" | "assembly") as view]:
+            from .native import compile_object
+
+            obj = compile_object(parse(read_source(path)))
+            return {
+                "object": obj.metadata,
+                view: {
+                    "ir": obj.source_ir,
+                    "optimized": obj.optimized_ir,
+                    "assembly": obj.assembly,
+                }[view],
+            }
         case ["run", path, *values]:
             result = run(parse(read_source(path)), tuple(map(argument, values)))
             return {"status": "tested", "result": result}
@@ -68,6 +89,22 @@ def main():
             code = 4
     except Fault as e:
         doc, code = e.json(), 2
+        if e.code in ("unverified", "intent_unproved", "contract_unproved"):
+            code = 3
+            if e.info["detail"].get("code") in ("solver_missing", "solver_error"):
+                code = 4
+        elif e.code in (
+            "linker_missing",
+            "link_error",
+            "backend_missing",
+            "native_unsupported",
+            "object_format",
+        ):
+            code = 4
+        elif e.code in ("inconsistent", "comparison"):
+            code = 5
+    except subprocess.SubprocessError as e:
+        doc, code = {"code": "tool_failure", "reason": type(e).__name__}, 4
     except (OSError, UnicodeError) as e:
         doc, code = {"code": "io", "reason": type(e).__name__}, 4
     print(json.dumps(doc, separators=(",", ":"), sort_keys=True))

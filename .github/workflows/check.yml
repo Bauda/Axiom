@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.13"
-      - run: python -m pip install ".[dev,verify]"
+      - run: python -m pip install ".[dev,verify,native]"
       - run: ruff format --check .
       - run: ruff check .
       - run: python -m unittest discover -s tests -v
@@ -29,3 +29,4 @@ jobs:
       - run: axc run examples/midpoint.ax 0 4294967295 --json
       - run: axc verify examples/midpoint.ax --json
       - run: axc verify examples/retry.ax --json
+      - run: axc demo retry --json

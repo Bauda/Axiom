@@ -17,6 +17,8 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Warm incremental p95 on 10,000 definitions | Unmeasured |
 | Replicated advantage | Unmeasured |
 
+Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions each to the evaluator and unbounded reference on Windows x86-64. Zero mismatches. Reversed inputs triggered 2,061 midpoint precondition rejections. The native u8 regression also checks all 65,536 pairs. These checks cover one backend and a limited corpus.
+
 ## Next tests
 
 1. Check safety, non-vacuity and functional correctness over complete machine domains. Replay counterexamples.

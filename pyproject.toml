@@ -20,6 +20,9 @@ axc = "axiom.cli:main"
 [tool.setuptools]
 packages = ["axiom"]
 
+[tool.setuptools.package-data]
+axiom = ["driver.c"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
