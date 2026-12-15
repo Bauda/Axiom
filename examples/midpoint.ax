@@ -1,0 +1,5 @@
+def midpoint lo:u32 hi:u32 -> u32
+effects pure
+pre le lo hi
+post eq int result div add int lo int hi 2
+body add lo div sub hi lo 2

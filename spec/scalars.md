@@ -1,0 +1,19 @@
+# Scalar core 1
+
+One UTF-8 definition per file. Whitespace separates tokens. The keywords and operator names are reserved. Names match `[a-zA-Z_][a-zA-Z_0-9]{0,62}`. No comments, strings, implicit conversions or imports. Trailing input and missing children are errors. Limits are 65,536 bytes, 32 parameters, 1,024 expression nodes and depth 64 below each root.
+
+```text
+def NAME (NAME:TYPE)* -> TYPE effects pure (pre BOOL)? (post BOOL)? body EXPR
+```
+
+Types are `u8`, `u32`, `i64` and `bool`. Decimal integers omit plus signs, separators, leading zeroes and negative zero. Boolean literals are `true` and `false`. A parameter is immutable. A draft can have explicit `?` holes in its body. The signature grants no effects. There is no executable allocation or recursion in this subset.
+
+Operators use prefix form. Each subtree has exactly one type. A body receives the return type. Comparisons infer a common operand type from nonliteral operands, defaulting to i64 when neither supplies a type. Arithmetic and branch result types propagate to their operands. `eq ne` compare like types. `lt le gt ge` require numbers. `not and or` take booleans. `if` takes a boolean and two equal result types.
+
+Evaluation goes left to right. `if` evaluates only the selected branch. `and` and `or` short-circuit. `min max add sub mul div mod` require like numeric types. Machine arithmetic checks every intermediate. Division truncates toward zero. Remainder equals dividend minus quotient times divisor. Zero divisors and signed minimum divided by −1 fail for both operations. `to_u8 to_u32 to_i64` check range before conversion.
+
+Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true. Only `post` sees `result`. Within contracts, `int` widens a machine integer into a logical integer with mathematical floor division and the corresponding remainder. Ordinary machine expressions retain their checks. A failed postcondition is an execution error in the interpreter.
+
+The v1 identity is SHA-256 of UTF-8 `axiom/1/TAG`, a zero byte and compact, sorted-key, ASCII JSON. Each node is `[operation,type,literal_or_parameter_index_or_null,children]`. The interface includes ordered types, result type, effects and contracts. A definition includes its interface hash and body. Names and file paths are excluded. This identifies normalized structure only.
+
+The CLI emits a single JSON value. Exit 0 means the requested operation completed, 2 means invalid source, usage or execution, and 4 means an I/O failure.

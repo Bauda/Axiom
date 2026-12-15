@@ -1,0 +1,63 @@
+"""Single-document CLI. No diagnostic logging on stdout."""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+from . import VERSION, card
+from .core import Fault
+from .evaluate import run
+from .parse import MAX_BYTES, parse
+
+
+def read_source(path):
+    if path == "-":
+        data = sys.stdin.buffer.read(MAX_BYTES + 1)
+    else:
+        with Path(path).open("rb") as f:
+            data = f.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise Fault("limit", resource="source")
+    return data.decode("utf-8-sig")
+
+
+def argument(s):
+    if s in ("true", "false"):
+        return s == "true"
+    if re.fullmatch(r"0|-?[1-9][0-9]{0,19}", s):
+        return int(s)
+    raise Fault("input", "arguments")
+
+
+def dispatch(args):
+    match args:
+        case ["version" | "--version"]:
+            return {"version": VERSION}
+        case ["docs", "start"] | [] | ["--help"]:
+            return card.start()
+        case ["check", path]:
+            d = parse(read_source(path))
+            return {"status": "draft" if d.holes else "typed", "holes": d.holes, "id": d.identity}
+        case ["fmt", path]:
+            return {"source": parse(read_source(path)).source()}
+        case ["run", path, *values]:
+            result = run(parse(read_source(path)), tuple(map(argument, values)))
+            return {"status": "tested", "result": result}
+        case _:
+            raise Fault("usage", hint="axc docs start")
+
+
+def main():
+    args = sys.argv[1:]
+    if args[-1:] == ["--json"]:
+        args.pop()
+    try:
+        doc = dispatch(args)
+        code = 0
+    except Fault as e:
+        doc, code = e.json(), 2
+    except (OSError, UnicodeError) as e:
+        doc, code = {"code": "io", "reason": type(e).__name__}, 4
+    print(json.dumps(doc, separators=(",", ":"), sort_keys=True))
+    return code

@@ -1,0 +1,7 @@
+# Agent entry point
+
+Run `axc docs start --json` in the installed environment for the versioned bootstrap, types, exact operator arities, example and checks. The command needs no workspace or network.
+
+For a new change, save a single UTF-8 definition with a `?` body. Call `axc check FILE --json` to see the required type. Replace the hole with a prefix expression and recheck. Call `axc run FILE ARG... --json` on boundary inputs. Use `axc fmt FILE --json` to retrieve normalized source. A file argument of `-` reads stdin.
+
+For precise evaluation rules see [scalars](../../spec/scalars.md). A successful run establishes behavior for that input only.

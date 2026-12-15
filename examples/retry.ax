@@ -1,0 +1,4 @@
+def retry tries:u32 cap:u32 -> u32
+effects pure
+post eq int result min int cap mul int tries 3
+body if gt tries div cap 3 cap mul tries 3
