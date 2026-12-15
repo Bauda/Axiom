@@ -34,3 +34,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 1. Check safety, non-vacuity and functional correctness over complete machine domains. Replay counterexamples.
 2. Execute native artifacts and compare with independent oracles.
 3. Investigate contract-directed synthesis and ambiguity. Compare fresh local agents on public tasks before locking any study.
+
+[008 decoding diagnostics](008-results.md) record one lost response out of 320. The registered comparison is ineligible. In intact views, complete Python functions with bounded reasoning passed 25 of 40. Greedy Axiom with a grammar passed 7 of 40, identical to the Python fallback on those same answers. A later replay of full reasoning answers preserved 20 of the 25 passes in Axiom.

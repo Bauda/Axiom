@@ -103,6 +103,8 @@ def grade_one(task, view, answer, prepared_data):
     reply = answer["reply"]
     if reply["stop"] == "length":
         return {"outcome": "truncated"}
+    if "rejection" in reply:
+        return {"outcome": reply["rejection"]}
     body = clean(reply["output"])
     if not body:
         return {"outcome": "empty"}

@@ -2,7 +2,7 @@
 
 import time
 
-from .local import CONFIG
+from .local import CONFIG, final_answer
 
 THINK_LIMIT = 512
 VISIBLE_BUDGET = 256
@@ -43,20 +43,4 @@ def complete(client, messages, profile, *, seed=81037, grammar=None, timeout=60)
     start = time.monotonic()
     response = client.request("v1/chat/completions", payload, timeout=timeout)
     seconds = time.monotonic() - start
-    choice = response["choices"][0]
-    message = choice["message"]
-    answer = message.get("content") or ""
-    if "<think>" in answer or "</think>" in answer:
-        raise ValueError("unparsed response")
-    if len(answer.encode()) > 65536:
-        raise ValueError("oversized answer")
-    # Never retain private reasoning. Meter the complete generation as returned
-    # by the server, including tokens not visible in the final answer.
-    return {
-        "output": answer,
-        "stop": choice["finish_reason"],
-        "usage": response["usage"],
-        "timings": response.get("timings", {}),
-        "seconds": seconds,
-        "reasoning_present": bool(message.get("reasoning_content") or message.get("reasoning")),
-    }
+    return final_answer(response, seconds)

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -46,6 +47,45 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def final_answer(response, seconds):
+    """Retain aggregate billing and a bounded final answer. Discard mixed channels."""
+    choice = response["choices"][0]
+    message = choice["message"]
+    answer = message.get("content") or ""
+    usage = response["usage"]
+    charge = {k: usage[k] for k in ("prompt_tokens", "completion_tokens")}
+    if "total_tokens" in usage:
+        charge["total_tokens"] = usage["total_tokens"]
+    for field, name in (
+        ("prompt_tokens_details", "cached_tokens"),
+        ("completion_tokens_details", "reasoning_tokens"),
+    ):
+        if usage.get(field) and name in usage[field]:
+            charge[field] = {name: usage[field][name]}
+    if any(
+        type(n) is not int or n < 0
+        for x in charge.values()
+        for n in (x.values() if isinstance(x, dict) else (x,))
+    ):
+        raise ValueError("invalid accounting")
+    data = {
+        "stop": choice["finish_reason"],
+        "usage": charge,
+        "timings": {
+            k: v for k, v in response.get("timings", {}).items() if type(v) in (float, int)
+        },
+        "seconds": seconds,
+        "reasoning_present": bool(message.get("reasoning_content") or message.get("reasoning")),
+    }
+    if not isinstance(answer, str):
+        return {**data, "output": "", "rejection": "invalid_content"}
+    if re.search(r"<\s*/?\s*(think|reasoning)\b", answer, re.IGNORECASE):
+        return {**data, "output": "", "rejection": "mixed_channels"}
+    if len(answer.encode()) > 65536:
+        return {**data, "output": "", "rejection": "oversized"}
+    return {**data, "output": answer}
+
+
 class Local:
     def __init__(self, port, key):
         self.base = f"http://127.0.0.1:{port}/"
@@ -75,14 +115,7 @@ class Local:
             body["grammar"] = grammar
         begin = time.perf_counter()
         data = self.request("v1/chat/completions", body, timeout)
-        choice = data["choices"][0]
-        return {
-            "output": choice["message"]["content"] or "",
-            "stop": choice["finish_reason"],
-            "usage": data["usage"],
-            "timings": data.get("timings", {}),
-            "seconds": time.perf_counter() - begin,
-        }
+        return final_answer(data, time.perf_counter() - begin)
 
 
 @contextmanager

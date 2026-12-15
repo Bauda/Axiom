@@ -114,3 +114,54 @@ class Ledger(unittest.TestCase):
         self.assertTrue(r["reasoning_present"])
         self.assertNotIn("private-test-string", str(r))
         self.assertEqual(r["usage"]["completion_tokens"], 37)
+
+    def test_incomplete_is_never_an_empirical_report(self):
+        import csv
+
+        from eval import decoding
+        from eval.attrition import diagnose
+
+        with Path("research/008-incomplete.csv").open(newline="", encoding="ascii") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 520)
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            validate(rows, decoding)
+        with self.assertRaisesRegex(ValueError, "absent"):
+            diagnose(rows[:-1])
+        with self.assertRaisesRegex(ValueError, "wrong record"):
+            diagnose([*rows, rows[0]])
+
+    def test_rejected_output_never_becomes_a_lost_receipt(self):
+        from eval.change_judge import grade_one
+        from eval.local import final_answer
+
+        for bad, code in (
+            ("<think>private</think>outside", "mixed_channels"),
+            ("x</THINK>", "mixed_channels"),
+            ("z" * 65537, "oversized"),
+            (["private"], "invalid_content"),
+        ):
+            usage = {
+                "prompt_tokens": 12,
+                "completion_tokens": 120,
+                "extra": "private",
+                "prompt_tokens_details": {"cached_tokens": 0, "notes": "private"},
+            }
+            data = {
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": bad, "reasoning_content": "private"},
+                    }
+                ],
+                "usage": usage,
+                "timings": {"secret": "private", "wall": 0.2},
+            }
+            reply = final_answer(data, 0.2)
+            self.assertNotIn("private", repr(reply))
+            self.assertEqual(reply["usage"]["completion_tokens"], 120)
+            self.assertEqual(reply["output"], "")
+            self.assertEqual(
+                grade_one(None, "python", {"stage": "generated", "reply": reply}, None)["outcome"],
+                code,
+            )
