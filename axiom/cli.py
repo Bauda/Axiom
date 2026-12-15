@@ -2,6 +2,7 @@
 
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,10 @@ def dispatch(args):
             return {"version": VERSION}
         case ["docs", "start"] | [] | ["--help"]:
             return card.start()
+        case ["store", *parts]:
+            from .workspace import administer
+
+            return administer(parts, read_source)
         case ["check", path]:
             d = parse(read_source(path))
             return {"status": "draft" if d.holes else "typed", "holes": d.holes, "id": d.identity}
@@ -67,6 +72,16 @@ def dispatch(args):
 
             d = parse(read_source(path))
             return {"format": "gbnf", "base": d.identity, "depth": 5, "grammar": gbnf(d)}
+        case ["grammar", path, "--delta"]:
+            from .grammar import delta_grammar
+
+            d = parse(read_source(path))
+            return {
+                "format": "gbnf",
+                "base": d.identity,
+                "mode": "delta",
+                "grammar": delta_grammar(d),
+            }
         case ["put", path, mode, expression] if mode in (
             "--math",
             "--infix",
@@ -156,8 +171,14 @@ def main():
             code = 4
         elif e.code in ("inconsistent", "comparison"):
             code = 5
+        elif e.code == "conflict":
+            code = 6
+        elif e.code in ("corrupt_store", "store_policy", "store_version"):
+            code = 4
     except subprocess.SubprocessError as e:
         doc, code = {"code": "tool_failure", "reason": type(e).__name__}, 4
+    except sqlite3.Error as e:
+        doc, code = {"code": "storage", "reason": getattr(e, "sqlite_errorname", "sqlite")}, 4
     except (OSError, UnicodeError) as e:
         doc, code = {"code": "io", "reason": type(e).__name__}, 4
     print(json.dumps(doc, separators=(",", ":"), sort_keys=True))

@@ -26,5 +26,8 @@ out/
 *.safetensors
 *.jsonl
 *.log
+*.axdb
+*.axdb-*
+*.ndjson
 private/
 STATUS.md

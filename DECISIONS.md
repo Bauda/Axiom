@@ -21,3 +21,7 @@ Use exact path obligations and translation validation for the [measured arithmet
 ## 2026-12-15 · Let the previous version constrain a repair
 
 Offer pointwise preservation only on explicit request. A new contract can be incomplete. An old answer that still satisfies it fixes the result for that input. If the remaining relation still admits two outputs, show both and decline to choose. [The contract experiment](research/005-synthesis.md) supports exposing this operation. The cost of writing the rules remains an open question.
+
+## 2026-12-15 · Publish immutable snapshots with a single transactional head
+
+Store normalized definitions separately from names and projections. Rebuild only the affected name buckets. Pin the verifier policy and require fresh proof for each new body. Use the same SQLite transaction for history and the current root. The [workspace tests](tests/test_store.py) cover process termination inside the transaction, competing writers, stale reads, rollback, corruption and upgrades. Trust the local database owner and keep authority out of agent requests.

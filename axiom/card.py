@@ -18,6 +18,7 @@ def start():
             "axc verify clamp.ax --json",
             "axc build clamp.ax -o clamp.exe --json",
         ],
+        "workspace": "Owner only. axc store init DB, then axc store add DB 0 clamp clamp.ax. Inspect with axc store show DB clamp. Audit using axc store audit DB.",
         "result": 10,
         "syntax": "def NAME [NAME:TYPE ...] -> TYPE effects pure [pre BOOL] [post BOOL] body EXPR",
         "expressions": "Prefix, fixed arity. Use true, false, decimal integers, parameter names or ?. Only post sees result. int widens in contracts only.",

@@ -21,3 +21,7 @@ For a whole function use `axc put examples/midpoint.ax --function "return (lo+hi
 Use `bor shl hi 8 lo` on two u32 parameters bounded by 255 to pack two bytes. In `--function` use `return (hi << 8) | lo`. Check the shift count first, then bound the high field to avoid overflow. A local initialized with `n = 0` can later use `n += 1`.
 
 To clear unsigned bits in a mathematical function edit, use `return word & ~mask`. Both operands must fit u32. A standalone mathematical complement is unsupported.
+
+Owners can initialize a verified workspace with `axc store init project.axdb` and `axc store add project.axdb 0 examples.retry examples/retry.ax`. Read it with `axc store show project.axdb examples.retry`. Keep the returned event digest separately for `axc store audit project.axdb EVENT`. See [workspace administration](../../spec/workspaces.md) for rollback and verification after upgrades.
+
+For a partial change try `axc grammar examples/selection.ax --delta --json`. Pass the returned grammar to a compatible decoder. Submit the code to `axc put FILE --delta TEXT` for verification.
