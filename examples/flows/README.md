@@ -97,3 +97,15 @@ axc flow journal next.axf audit next.axl
 ```
 
 The example assumes the stopped journal from the preceding section. In actual use pass `--expect TIP` with a separately retained source tip to the migration and check the new tip independently. The [compatibility proof](../../spec/flows.md#preserve-a-protocol) covers old events translated to the new schema with the flag set to false. Setting it to true produces a counterexample. New clients send schema 2 with an additional 0 or 1 at the end of the numeric fields. The map appends expiry to each reply. A metadata-only read of a live key reports the revision, a zero value and its expiry.
+
+## Repair an expiry rule
+
+Allow a write whose expiration equals the current instant. Keep rejecting earlier nonzero deadlines. Save the menu to a fresh file.
+
+```sh
+axc flow suggest examples/flows/kv.axf examples/flows/expiry.json -o options.json
+axc flow pick examples/flows/kv.axf examples/flows/expiry.json options.json 1 -o revised.axf
+axc flow compare examples/flows/kv.axf revised.axf --except "now == until and until != 0"
+```
+
+Check the actual list before selecting. For this build choice 1 excludes equal times from the invalid-expiry rule. A zero deadline remains indefinite. A successful write for an already expiring key remains unreadable at the same instant because the read policy uses exclusive expiry. The last command checks the effect on events outside the exception. It does not imply preservation once an exempt write changes a row. See [the search boundaries](../../spec/policy.md).

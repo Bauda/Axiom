@@ -7,6 +7,14 @@ from .repairs import RECOVERY, example
 from .session import MODES, OPERATIONS
 
 FLOW = {
+    "suggest": (
+        "FILE EXAMPLES [-o NEW_MENU]",
+        "Find changes to one existing rule guard. Use request and histories in the examples JSON. The numbered options are advisory. Save the menu to use flow.pick. See recipe.policy.",
+    ),
+    "pick": (
+        "FILE EXAMPLES MENU INDEX -o NEW_PATH",
+        "Select a one-based option from a menu made by flow.suggest. Rebuild the guard, reverify both programs, replay every example, regenerate choices and contrasts and save only to a new file. Test the behavior independently.",
+    ),
     "compare": (
         "BEFORE AFTER [--default NAME=VALUE ...] [--except FORMULA]",
         "Prove equal admission, selected rows, updates and old output fields at the given defaults. The optional exception is a total predicate on old input fields. See language.compatibility.",
@@ -530,6 +538,7 @@ def records():
         related=[
             "language.rows",
             "language.compatibility",
+            "recipe.policy",
             "language.frames",
             "flow.edit",
             "flow.build",
@@ -589,6 +598,32 @@ def records():
             "error.flow_schema",
         ],
     )
+    yield dict(
+        id="recipe.policy",
+        summary="Use reported traces to change one existing nonfinal condition. Write a UTF-8 JSON object with request and histories. Each history starts at zero and lists pairs of input and expected output arrays. Omit the schema number. Use JSON booleans. Append text after numeric inputs if declared.",
+        syntax=[
+            "axc flow suggest FILE EXAMPLES -o NEW_MENU",
+            "axc flow pick FILE EXAMPLES NEW_MENU 3 -o CHANGED",
+            'axc flow compare FILE CHANGED --except "account == 2"',
+        ],
+        flow='flow = 1\nname = "cart"\nschema = 1\neffects = ["read.stdin", "write.stdout"]\ninput = "key:u32 account:u8 price:u8"\noutput = "code:u8 value:u8"\nrequires = "account <= 3 and price <= 2"\n[[table]]\nname = "carts"\nrows = 2\nkey = "key"\nfields = "stored:u8"\n[[rule]]\nname = "read"\nwhen = "account == 0"\nemit = ["1", "stored"]\n[[rule]]\nname = "save"\nwhen = "account == 1"\nset.stored = "price"\nemit = ["0", "0"]\n[[rule]]\nname = "ignore"\nwhen = "True"\nemit = ["0", "0"]\n',
+        result="1\t0\n",
+        example_data={
+            "request": "Also save for account 2",
+            "histories": [[[[0, 2, 1], [0, 0]], [[0, 0, 0], [1, 1]]]],
+        },
+        interpretation="Save flow and example_data as separate files. In this example choice 3 preserves account 1 and excludes 3. Read choices and contrasts before picking. Each contrast replaces a field at a one-based step in a supplied history, stops there and compares a projection of replies and new rows. These are predictions. The model or owner must decide which behavior to require.",
+        limits="1 to 16 histories, 64 admitted events total. Search is incomplete. Zero choices may mean the examples already pass or a different kind of change is necessary. A screened option has no publication proof. Use a fresh name and the exact same inputs and compiler to save a choice.",
+        aliases=["suggestions", "guard repair", "policy changes"],
+        related=[
+            "flow.suggest",
+            "flow.pick",
+            "flow.edit",
+            "flow.compare",
+            "language.rows",
+            "error.flow_menu",
+        ],
+    )
     for name, (args, summary) in FLOW.items():
         yield dict(
             id="flow." + name,
@@ -596,7 +631,8 @@ def records():
             syntax=f"axc flow {name} {args}",
             related=["cli.flow", "language.flow", "language.rows", "language.frames"]
             + (["language.journal"] if name in ("journal", "run", "migrate") else [])
-            + (["language.compatibility"] if name in ("compare", "migrate") else []),
+            + (["language.compatibility"] if name in ("compare", "migrate") else [])
+            + (["recipe.policy"] if name in ("suggest", "pick") else []),
         )
     for name, (args, summary) in MODULE.items():
         yield dict(

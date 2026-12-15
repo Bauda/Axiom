@@ -25,5 +25,6 @@
 - Added checked bit-vector encoding for masked shifts, a synthetic alert outbox and a versioned key-value example in 0.1.0.dev9. Audit and revalidate older scalar workspaces.
 - Added explicit journal capability grants, checked replay, native supervised execution and prefix recovery in 0.1.0.dev10. Audit and revalidate older scalar workspaces.
 - Added checked schema comparison, defaulted journal migration and ordered contract clauses in 0.1.0.dev11. Audit and revalidate older scalar workspaces.
+- Added guard suggestions from example histories, distinguishing requests and independently rechecked selection in 0.1.0.dev12. Regenerate older menus. Audit and revalidate older scalar workspaces.
 
 There is no stable release yet.

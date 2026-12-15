@@ -99,6 +99,14 @@ def command(args):
                 "input": data.decode() + "\n",
                 "output": Machine(flow).apply(data).decode(),
             }
+        case ["suggest", path, cases] | ["suggest", path, cases, "-o", _]:
+            from .policy_menu import offer
+
+            return offer(read(path), cases, args[4] if len(args) == 5 else None)
+        case ["pick", path, cases, menu, index, "-o", out]:
+            from .policy_menu import pick
+
+            return pick(read(path), cases, menu, index, out)
         case ["compare", a, b, *options] if not (a == b == "-"):
             from .flow_relation import compare_flows
             from .migrate import flags

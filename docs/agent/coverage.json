@@ -1,20 +1,20 @@
 {
   "administration": 10,
   "commands": 18,
-  "diagnostics": 96,
-  "digest": "e2c6af4f4cf0b98bbaace07009b1660e0b8989de34f645c552481adbaecd8c0a",
+  "diagnostics": 97,
+  "digest": "cc5f1784923acccbfd1e2b4b65dd20ba92647b72df3e3cf375839d4f51694f64",
   "edits": 7,
   "examples": 31,
-  "flow_commands": 11,
-  "flow_examples": 1,
+  "flow_commands": 13,
+  "flow_examples": 2,
   "module_commands": 7,
   "module_examples": 2,
   "operations": 16,
   "operators": 26,
-  "records": 213,
+  "records": 217,
   "repairs": 16,
   "schema": 1,
   "status": "checked",
   "types": 4,
-  "version": "0.1.0.dev11"
+  "version": "0.1.0.dev12"
 }

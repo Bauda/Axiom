@@ -34,7 +34,7 @@ The [running totals example](examples/flows/totals.axf) decodes UTF-8 records an
 python -c "import subprocess; print(subprocess.check_output(['./totals.exe','--stdio'],input=b'1\t2\t7\tblue\n1\t2\t5\tgold\n').decode())"
 ```
 
-The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. The [application guide](examples/flows/README.md) also covers a versioned key-value map and a synthetic alert outbox with leases and cancellation. An [owner-held journal](spec/journal.md) can replay those programs across restarts. The compiler can also [check schema changes](spec/flows.md#preserve-a-protocol) against existing histories before a journal upgrade. See the [stream format and guarantees](spec/flows.md).
+The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. The [application guide](examples/flows/README.md) also covers a versioned key-value map and a synthetic alert outbox with leases and cancellation. An [owner-held journal](spec/journal.md) can replay those programs across restarts. Given a failing example, the compiler can [suggest changes to a decision](examples/flows/README.md#repair-an-expiry-rule) and show inputs where the choices differ. It can also [check schema changes](spec/flows.md#preserve-a-protocol) against existing histories before a journal upgrade. See the [stream format and guarantees](spec/flows.md).
 
 ## Status
 

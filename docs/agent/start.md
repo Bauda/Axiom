@@ -74,3 +74,7 @@ Retrieve `axc docs get language.journal`. For a flow declaring both journal effe
 ## Change a protocol
 
 Retrieve `axc docs get language.compatibility`. Use `axc flow compare BEFORE AFTER --default enabled=false` for one new boolean field. A changed reply or row can yield an abstract counterexample. Compare a narrower business policy with `--except "op == 3"` only when that is the intended scope. [Migrating an old journal](../../spec/journal.md#change-the-program) requires full preservation and a new path.
+
+## Repair one policy decision
+
+Use `axc docs get recipe.policy` for a complete program and expected history. Save the two fields `flow` and `example_data` to separate files as TOML and JSON. Run `axc flow suggest FILE EXAMPLES -o NEW_MENU`. Inspect the numbered conditions and the concrete differences before choosing. Use `axc flow pick FILE EXAMPLES NEW_MENU INDEX -o NEW_FILE` only for an option that matches the requirement. Add tests outside the examples. See [policy search](../../spec/policy.md) and the [map exercise](../../examples/flows/README.md#repair-an-expiry-rule).

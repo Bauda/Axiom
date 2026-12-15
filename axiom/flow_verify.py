@@ -88,6 +88,21 @@ class Proof:
             start = end
         return z.And(*facts)
 
+    def decision(self, i, rule, scope, path):
+        return self.term(rule.guard, scope, f"rule/{i}/when", path)
+
+    def feasible(self, at, take):
+        viable = self.budget.query(self.domain, take)
+        self.items.append(
+            {
+                "at": at,
+                "kind": "abstract_feasibility",
+                "status": "proved" if viable is not None else "refuted",
+            }
+        )
+        if viable is None:
+            raise Fault("vacuous", at)
+
     def verify(self):
         flow = self.flow
         initial = tuple(x for t in flow.tables for x in zero(t))
@@ -130,18 +145,9 @@ class Proof:
             scope += (self.term(expr, scope, f"let/{i}", path),)
         for i, rule in enumerate(flow.rules):
             at = f"rule/{i}"
-            guard = self.term(rule.guard, scope, at + "/when", path)
+            guard = self.decision(i, rule, scope, path)
             take = z.And(path, guard)
-            viable = self.budget.query(self.domain, take)
-            self.items.append(
-                {
-                    "at": at,
-                    "kind": "abstract_feasibility",
-                    "status": "proved" if viable is not None else "refuted",
-                }
-            )
-            if viable is None:
-                raise Fault("vacuous", at)
+            self.feasible(at, take)
             updated = list(self.cells)
             for pos, expr in rule.writes:
                 updated[pos] = self.term(expr, scope, at + "/set/" + flow.cells[pos][0], take)

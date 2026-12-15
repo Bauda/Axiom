@@ -60,6 +60,8 @@ The interface identity covers the wire schema and field names, effects, tables, 
 
 The native object implements typed record decoding and row processing. The small trusted [C driver](../axiom/flow_driver.c) supplies input chunks, numeric formatting and exclusive state. The private ABI uses nonoverlapping arrays of aligned u32 for state, scalar inputs and outputs, and byte-aligned bounded input slices. Rows are contiguous in table, row and field order. Booleans take a full word in storage. The step borrows the event until it returns, takes exclusive access to state and output, exposes no pointers, allocates no heap storage and makes no external calls. Up to 4 MiB of fixed state, two 64 KiB buffers and a 4096-byte fragment are distinct from stack spills, runtime overhead and measured process RSS. Trusted obligations include correct linking, the pointer and alignment contract, the decoder, the solver and LLVM. Differential tests do not prove compiler correctness.
 
+For an example-driven repair of one decision, see [policy search](policy.md). The search has a separate advisory status. Applying a change always uses the ordinary full verifier.
+
 ## Persistence
 
 The standalone driver remains volatile. A separate [journal owner](journal.md) can provide recovery across invocations for flows that declare both journal effects. It owns the file and mediates each request and reply.

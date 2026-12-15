@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, FLOW, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev10"
+PREVIOUS = "0.1.0.dev11"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -21,6 +21,7 @@ VERSIONS = (
     "0.1.0.dev7",
     "0.1.0.dev8",
     "0.1.0.dev9",
+    "0.1.0.dev10",
     PREVIOUS,
     VERSION,
 )
@@ -141,7 +142,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev10")
                 else []
             ),
-            "Use flow.compare to check legacy events across schema revisions. Use flow.migrate on a stopped journal with explicit defaults. See language.compatibility.",
+            *(
+                [
+                    "Use flow.compare to check legacy events across schema revisions. Use flow.migrate on a stopped journal with explicit defaults. See language.compatibility."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev11")
+                else []
+            ),
+            "Let flow.suggest search one decision from public examples. Use flow.pick to recheck a selected guard and save to a fresh file. Regenerate menus made by other builds.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

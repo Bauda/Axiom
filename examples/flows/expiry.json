@@ -1,0 +1,8 @@
+{
+  "request": "Accept a write when until equals now. Earlier nonzero expiry is still invalid.",
+  "histories": [
+    [
+      [[1, 0, 1, 4, 0, 2, 2], [0, 1, 0]]
+    ]
+  ]
+}
