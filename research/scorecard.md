@@ -22,7 +22,7 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | [009](009-results.md) 0/8 per arm across three documentation interfaces. One of 24 conversations committed, with incorrect behavior. |
-| Warm incremental p95 on 10,000 definitions | Unmeasured |
+| Warm incremental p95 on 10,000 definitions | [010](010-leaf.md) Windows leaf check 1.813 ms, verification 7.648 ms. WSL2 0.966 and 6.087 ms. High fan-out unmeasured. |
 | Replicated advantage | Unmeasured |
 
 Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions each to the evaluator and unbounded reference on Windows x86-64. Zero mismatches. Reversed inputs triggered 2,061 midpoint precondition rejections. The native u8 regression also checks all 65,536 pairs. These checks cover one backend and a limited corpus.
