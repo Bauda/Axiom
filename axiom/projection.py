@@ -41,7 +41,7 @@ def read_infix(text):
     return tree.body
 
 
-def project(d, node, mode):
+def project(d, node, mode, *, predicate=False):
     """Emit the same parse tree as checked core, signed machine code or exact intent."""
     names = dict(d.params)
     lift = {"checked": "", "wide": "to_i64 ", "floor": "to_i64 ", "logic": "int "}[mode]
@@ -54,11 +54,25 @@ def project(d, node, mode):
             return type(n.value) is bool
         if isinstance(n, ast.IfExp):
             return boolean(n.body) and boolean(n.orelse)
-        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitXor):
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.BitXor, ast.BitOr, ast.BitAnd)):
             return boolean(n.left) and boolean(n.right)
         return isinstance(n, (ast.Compare, ast.BoolOp)) or (
             isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not)
         )
+
+    def truth(n):
+        # Only conditional positions use numeric truth values. In value position
+        # Python and/or can return operands, which are not core booleans.
+        if mode == "checked":
+            return go(n)
+        if isinstance(n, ast.BoolOp):
+            return fold("and" if isinstance(n.op, ast.And) else "or", [truth(a) for a in n.values])
+        if isinstance(n, ast.IfExp):
+            return f"if {truth(n.test)} {truth(n.body)} {truth(n.orelse)}"
+        value = go(n)
+        if boolean(n):
+            return value
+        return "ne " + value + (" int 0" if mode == "logic" else " 0")
 
     def bit_tree(n):
         nonlocal remaining
@@ -98,7 +112,7 @@ def project(d, node, mode):
                 return ("int " if mode == "logic" else "") + str(n.value)
         if isinstance(n, ast.UnaryOp):
             if isinstance(n.op, ast.Not):
-                return "not " + go(n.operand)
+                return "not " + truth(n.operand)
             if (
                 isinstance(n.op, ast.USub)
                 and isinstance(n.operand, ast.Constant)
@@ -106,8 +120,16 @@ def project(d, node, mode):
             ):
                 return ("int " if mode == "logic" else "") + str(-n.operand.value)
         if isinstance(n, ast.BinOp) and type(n.op) in BIT:
-            if isinstance(n.op, ast.BitXor) and boolean(n):
-                return f"ne {go(n.left)} {go(n.right)}"
+            if boolean(n):
+                a, b = go(n.left), go(n.right)
+                if isinstance(n.op, ast.BitXor):
+                    return f"ne {a} {b}"
+                # Equality evaluates both operands, in order. When equal we can
+                # return either, otherwise AND is false and OR is true.
+                if len(a) + len(b) + min(len(a), len(b)) > 65520:
+                    raise Fault("limit", resource="eager boolean")
+                op = "and eq" if isinstance(n.op, ast.BitAnd) else "or ne"
+                return f"{op} {a} {b} {min((a, b), key=len)}"
             if mode == "checked":
                 return f"{BIT[type(n.op)]} {go(n.left)} {go(n.right)}"
             if (
@@ -144,7 +166,7 @@ def project(d, node, mode):
         if isinstance(n, ast.BoolOp):
             return fold("and" if isinstance(n.op, ast.And) else "or", [go(v) for v in n.values])
         if isinstance(n, ast.IfExp):
-            return f"if {go(n.test)} {go(n.body)} {go(n.orelse)}"
+            return f"if {truth(n.test)} {go(n.body)} {go(n.orelse)}"
         if (
             isinstance(n, ast.Compare)
             and len(n.ops) == 1
@@ -181,7 +203,7 @@ def project(d, node, mode):
                 return f"max {a} sub 0 {a}"
         raise Fault("syntax", "body", construct=type(n).__name__)
 
-    return go(node)
+    return truth(node) if predicate else go(node)
 
 
 def infix(d, text):

@@ -2,7 +2,7 @@
   "administration": 10,
   "commands": 18,
   "diagnostics": 97,
-  "digest": "cc5f1784923acccbfd1e2b4b65dd20ba92647b72df3e3cf375839d4f51694f64",
+  "digest": "d6a2141e6563b6dc2e1f3c0a99bc238fe33579faba94b4625b4deaf2a053ceb7",
   "edits": 7,
   "examples": 31,
   "flow_commands": 13,
@@ -16,5 +16,5 @@
   "schema": 1,
   "status": "checked",
   "types": 4,
-  "version": "0.1.0.dev12"
+  "version": "0.1.0.dev13"
 }

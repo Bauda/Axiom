@@ -430,9 +430,10 @@ def records():
     )
     yield dict(
         id="language.familiar",
-        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean literals in a tuple, list or set. Boolean ^ means inequality and evaluates both sides.",
-        locals="A parameter name can be rebound locally. The original inputs and previous stay immutable. Do not assign previous, min, max or abs.",
-        bitwise="& | ^ << >> require like unsigned types. In math each operand must fit u32 before the operation. One complemented operand of & is allowed. Standalone shifts of two nonnegative literals fold in math if the left and result fit i64 and count < 63.",
+        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean literals in a tuple, list or set. Boolean &, | and ^ evaluate both sides. Boolean ^ means inequality.",
+        locals="A parameter name can be rebound locally. Write a, b = b, a for simultaneous assignment to 2..16 distinct names. Use += -= *= //= %= &= |= ^= <<= >>= on bound names. The original inputs and previous stay immutable. Do not assign previous, min, max or abs.",
+        tests="In math, function and delta tests, an integer is true when nonzero. This also applies under not. Use boolean operands for and/or in value position and in checked infix.",
+        bitwise="Numeric & | ^ << >> require like unsigned types. In math each operand must fit u32 before the operation. One complemented operand of & is allowed. Standalone shifts of two nonnegative literals fold in math if the left and result fit i64 and count < 63.",
         limits="4096 characters and 256 syntax nodes. Function edits allow 8192 characters, 512 syntax nodes and 192 continuation visits. Expanded core limits also apply.",
         related=["edit.math", "edit.infix", "edit.function", "edit.delta"],
     )

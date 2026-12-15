@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, FLOW, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev11"
+PREVIOUS = "0.1.0.dev12"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -22,6 +22,7 @@ VERSIONS = (
     "0.1.0.dev8",
     "0.1.0.dev9",
     "0.1.0.dev10",
+    "0.1.0.dev11",
     PREVIOUS,
     VERSION,
 )
@@ -149,7 +150,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev11")
                 else []
             ),
-            "Let flow.suggest search one decision from public examples. Use flow.pick to recheck a selected guard and save to a fresh file. Regenerate menus made by other builds.",
+            *(
+                [
+                    "Let flow.suggest search one decision from public examples. Use flow.pick to recheck a selected guard and save to a fresh file. Regenerate menus made by other builds."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev12")
+                else []
+            ),
+            "Function edits now support parallel name bindings, word updates and numeric tests. Boolean &, | and ^ are eager. Infix still requires boolean conditions.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

@@ -40,6 +40,11 @@ class Study(unittest.TestCase):
             info["id"], "692744212aae2896abd65e53b65713c9ed0a82f1ad74ee33cace293fc9faa7af"
         )
 
+    def test_live_runs_require_frozen_menus(self):
+        study.require_compiler("0.1.0.dev12")
+        with self.assertRaisesRegex(ValueError, "077628d"):
+            study.require_compiler("future-build")
+
     def test_generate_only_imports_public_tasks(self):
         import subprocess
 
@@ -73,7 +78,11 @@ class Study(unittest.TestCase):
             self.assertEqual(base.interface, revised.interface)
             report = ASSISTANCE[t.name]["report"].copy()
             key = report.pop("menu")
-            self.assertEqual(key, stamp(base, data, report))
+            self.assertEqual(report["compiler"], "0.1.0.dev12")
+            with patch("axiom.policy_menu.VERSION", report["compiler"]):
+                self.assertEqual(key, stamp(base, data, report))
+            with patch("axiom.policy_menu.VERSION", "future-build"):
+                self.assertNotEqual(key, stamp(base, data, report))
             self.assertEqual(sorted(order(t.name, report)), [c["index"] for c in report["choices"]])
             self.assertEqual(study.request(t, "light"), study.request(t, "contrast"))
             for arm in study.VIEWS:

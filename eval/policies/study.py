@@ -51,6 +51,13 @@ PAIRS = [
 LOOKUP = {t.name: t for t in CASES}
 
 
+def require_compiler(version):
+    if any(v["report"]["compiler"] != version for v in ASSISTANCE.values()):
+        raise ValueError(
+            "The study uses compiler-bound menus. For capture or scoring use revision 077628d."
+        )
+
+
 def grammar(task, arm):
     return None
 

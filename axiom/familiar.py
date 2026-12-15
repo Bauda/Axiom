@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from .core import Expr, Fault
 from .parse import MAX_BYTES, MAX_DEPTH, MAX_NODES, Reader, parse
-from .projection import BIN, project
+from .projection import BIN, BIT, project
 from .synthesis import solve
 from .verify import verify
 
@@ -53,6 +53,32 @@ def statements(d, text):
     return tree.body
 
 
+def assignments(stmt):
+    if (
+        isinstance(stmt, ast.AugAssign)
+        and type(stmt.op) in (*BIN, *BIT)
+        and isinstance(stmt.target, ast.Name)
+    ):
+        name = stmt.target.id
+        return [
+            (name, ast.BinOp(left=ast.Name(id=name, ctx=ast.Load()), op=stmt.op, right=stmt.value))
+        ]
+    if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+        target = stmt.targets[0]
+        if isinstance(target, ast.Name):
+            return [(target.id, stmt.value)]
+        if (
+            isinstance(target, ast.Tuple)
+            and isinstance(stmt.value, ast.Tuple)
+            and 2 <= len(target.elts) <= 16
+            and len(target.elts) == len(stmt.value.elts)
+            and all(isinstance(item, ast.Name) for item in target.elts)
+            and len({item.id for item in target.elts}) == len(target.elts)
+        ):
+            return [(k.id, v) for k, v in zip(target.elts, stmt.value.elts, strict=True)]
+    raise Fault("syntax", "body", construct=type(stmt).__name__)
+
+
 def validate(stmts):
     ends = False
     for s in stmts:
@@ -63,12 +89,8 @@ def validate(stmts):
             ends = yes and no
         elif isinstance(s, ast.Return) and s.value is not None:
             ends = True
-        elif isinstance(s, ast.AugAssign) and type(s.op) in BIN and isinstance(s.target, ast.Name):
-            continue
-        elif not (
-            isinstance(s, ast.Assign) and len(s.targets) == 1 and isinstance(s.targets[0], ast.Name)
-        ):
-            raise Fault("syntax", "body", construct=type(s).__name__)
+        else:
+            assignments(s)
     return ends
 
 
@@ -185,7 +207,7 @@ def contract(d, text, *, delta=False):
             if isinstance(expr, ast.IfExp) and any(prior_call(n) for n in ast.walk(expr)):
                 return join(
                     "if",
-                    project(view, expr.test, "logic"),
+                    project(view, expr.test, "logic", predicate=True),
                     returns(expr.body),
                     returns(expr.orelse),
                 )
@@ -205,27 +227,28 @@ def contract(d, text, *, delta=False):
         if isinstance(stmt, ast.Return):
             return returns(sub.apply(stmt.value))
         if isinstance(stmt, ast.If):
-            cond = project(view, sub.apply(stmt.test), "logic")
+            cond = project(view, sub.apply(stmt.test), "logic", predicate=True)
             yes = go(stmt.body + rest, env)
             no = go(stmt.orelse + rest, env)
             return join("if", cond, yes, no)
-        if isinstance(stmt, ast.AugAssign):
-            name = stmt.target.id
-            if name not in env and name not in view.names:
+        updates = {}
+        guards = []
+        for name, value in assignments(stmt):
+            if isinstance(stmt, ast.AugAssign) and name not in env and name not in view.names:
                 raise Fault("unbound", "local", name=name[:64])
-            value = ast.BinOp(left=ast.Name(id=name, ctx=ast.Load()), op=stmt.op, right=stmt.value)
-        else:
-            name = stmt.targets[0].id
-            value = stmt.value
-        if delta and name == "prior":
-            raise Fault("prior_call", "local")
-        if name in ("min", "max", "abs", "previous") or len(name) > 63:
-            raise Fault("bad_name", "local", name=name[:64])
-        expr = sub.apply(value)
-        term = project(view, expr, "logic")
-        more = go(rest, {**env, name: expr})
-        # The equality forces even unused assignments to be defined on this path.
-        return join("and eq", term, term, more)
+            if delta and name == "prior":
+                raise Fault("prior_call", "local")
+            if name in ("min", "max", "abs", "previous") or len(name) > 63:
+                raise Fault("bad_name", "local", name=name[:64])
+            # All right sides see the same old bindings, even for swaps.
+            expr = sub.apply(value)
+            updates[name] = expr
+            guards.append(project(view, expr, "logic"))
+        more = go(rest, {**env, **updates})
+        for term in reversed(guards):
+            # Force every reached assignment to be defined, even if its value is unused.
+            more = join("and eq", term, term, more)
+        return more
 
     try:
         relation = go(body, {})

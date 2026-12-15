@@ -123,6 +123,8 @@ def plan(study=changes):
 
 
 def configuration(server, study=changes):
+    if hasattr(study, "require_compiler"):
+        study.require_compiler(VERSION)
     return {
         "kind": "empirical",
         "study": study.STUDY,
@@ -305,6 +307,8 @@ def grade_environment():
 
 
 def score(root, study=changes):
+    if hasattr(study, "require_compiler"):
+        study.require_compiler(VERSION)
     if sys.platform != "linux":
         raise RuntimeError("run in the Linux judge environment")
     m = manifest(root, study)

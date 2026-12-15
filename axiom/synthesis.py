@@ -201,6 +201,40 @@ def accepts(d, values, result):
         return False
 
 
+def equation_shape(e, index):
+    """Choose a query, never a proof. A false positive only adds a solver call."""
+    if e.op == "and":
+        return any(equation_shape(n, index) for n in e.args)
+    if e.op == "if" and not occurs(e.args[0], index):
+        return all(equation_shape(n, index) for n in e.args[1:])
+    if e.op == "eq":
+        for side, other in (e.args, e.args[::-1]):
+            if side.op == "int":
+                side = side.args[0]
+            if side.op == "var" and side.value == index and not occurs(other, index):
+                return True
+    return False
+
+
+def reuse_witness(d, old):
+    """Refute a redundant proposal cheaply. No successful result relies on these samples."""
+    neutral = tuple(False if t == "bool" else 0 for t in d.types)
+    one = tuple(True if t == "bool" else 1 for t in d.types)
+    high = tuple(True if t == "bool" else BOUNDS[t][1] for t in d.types)
+    low = tuple(False if t == "bool" else BOUNDS[t][0] for t in d.types)
+    samples = [neutral, one, high, low]
+    for i, t in enumerate(d.types):
+        if t == "bool":
+            samples.append((*neutral[:i], True, *neutral[i + 1 :]))
+    for values in dict.fromkeys(samples):
+        if not evaluate(d.pre, values, "pre"):
+            continue
+        result = run(old, values)
+        if not accepts(d, values, result):
+            return {"witness": dict(zip(d.names, values, strict=True)), "original": result}
+    return None
+
+
 def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, strategy="full"):
     """Return one verified proposal only if the requested policy is unambiguous."""
     if d.body.op != "?" or strategy not in ("narrow", "direct", "rules", "full"):
@@ -251,11 +285,7 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
         given = z.And(enc.domain, pre)
         a, b = variable("alternative_a", d.ret), variable("alternative_b", d.ret)
         valid = enc.contract(d, a)
-        if old:
-            prior = enc.expr(old.body, enc.x, "prior")
-            keep = enc.contract(d, prior)
-        else:
-            keep = z.BoolVal(False)
+        second = enc.contract(d, b)
 
         def distinct(lhs, rhs):
             # Only called under two checked result domains. At that width
@@ -265,7 +295,18 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
                 return word(lhs, width) != word(rhs, width)
             return lhs != rhs
 
-        ambiguous = budget.query(given, z.Not(keep), valid, enc.contract(d, b), distinct(a, b))
+        # For an exact edit first ask a stronger question, independent of the
+        # previous code. Two different legal outputs would refute uniqueness.
+        # If UNSAT, a legal previous result must equal any verified proposal.
+        independent = not old or equation_shape(d.post, len(d.params))
+        if independent:
+            ambiguous = budget.query(given, valid, second, distinct(a, b))
+            if ambiguous is not None and old:
+                independent = False
+        if not independent:
+            prior = enc.expr(old.body, enc.x, "prior")
+            keep = enc.contract(d, prior)
+            ambiguous = budget.query(given, z.Not(keep), valid, second, distinct(a, b))
         if ambiguous is not None:
             xs = enc.concrete(ambiguous, enc.x)
             pair = enc.concrete(ambiguous, (a, b))
@@ -298,6 +339,11 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
             except Fault as e:
                 record["code"] = e.code
                 continue
+            if old and mode == "reuse" and candidate.body == old.body:
+                failure = reuse_witness(d, old)
+                if failure is not None:
+                    record.update(status="refuted", code="postcondition", replayed=True, **failure)
+                    continue
             result = check(candidate)
             record.update({"status": result["status"], "ms": result["ms"], "proof": result["key"]})
             if result["status"] != "proved":
@@ -305,7 +351,7 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
                 if result["status"] in ("unknown", "inconsistent", "unsupported"):
                     return finish(result["status"], code=result["code"], detail=result)
                 continue
-            if old:
+            if old and not independent:
                 new = enc.expr(candidate.body, enc.x, "candidate")
                 diff = budget.query(given, keep, distinct(new, prior))
                 if diff is not None:
@@ -325,6 +371,7 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
                 id=candidate.identity,
                 proof=result["key"],
                 entry=entry["key"],
+                uniqueness="independent" if independent else "preserve",
                 mode=mode,
             )
         # A failed search is not a proof of impossibility. Demand an admitted input

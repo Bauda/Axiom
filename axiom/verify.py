@@ -29,6 +29,13 @@ def from_bits(value):
     return z.is_app_of(value, z.Z3_OP_BV2INT)
 
 
+def has_bits(value):
+    """Does a selected result originate in unsigned bit-vector arithmetic?"""
+    if from_bits(value):
+        return True
+    return z.is_app_of(value, z.Z3_OP_ITE) and (has_bits(value.arg(1)) or has_bits(value.arg(2)))
+
+
 def word(value, width):
     if from_bits(value):
         # BV2Int is unsigned. Truncate or zero-extend exactly as Int2BV
@@ -46,13 +53,16 @@ def word(value, width):
 
 
 def unsigned_width(e):
-    """Only direct widenings retain their machine bounds in logical arithmetic."""
+    """A select of bounded words fits the larger width on either path."""
     if e.op == "int":
         e = e.args[0]
     if e.ty in ("u8", "u32"):
         return BOUNDS[e.ty][1].bit_length()
     if e.op == "lit" and e.ty != "bool" and 0 <= e.value < 2**32:
         return 32
+    if e.op == "if":
+        a, b = map(unsigned_width, e.args[1:])
+        return max(a, b) if a and b else 0
     return 0
 
 
@@ -131,8 +141,8 @@ class Encoder:
         # a known unsigned range at this exact comparison site.
         if (
             op in ("eq", "ne", "lt", "gt", "le", "ge")
-            and (from_bits(a) or from_bits(b))
             and all(map(unsigned_width, e.args))
+            and (has_bits(a) or has_bits(b))
         ):
             width = max(map(unsigned_width, e.args))
             x, y = word(a, width), word(b, width)
@@ -252,7 +262,7 @@ def verify(d: Definition, timeout_ms=3000):
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v5", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v6", solver, timeout_ms])
 
     def finish(status, **fields):
         return {
