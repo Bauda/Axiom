@@ -13,3 +13,7 @@ The [projection experiment](research/002-projections.md) found that a grammar fi
 ## First research question
 
 Can a compiler generate safe code directly from a functional postcondition, defer only genuinely ambiguous decisions and reduce agent turns? Compare against explicit bodies and bounded search on public development fixtures. Abandon the shortcut if it silently picks policy, accepts unsafe intermediates or saves effort only by shifting it into contracts. Charge for the specification in requirements trials.
+
+## 2026-12-15 · Prove behavior before eliminating redundant work
+
+Use exact path obligations and translation validation for the [measured arithmetic bottlenecks](research/004-scalar.md). Recheck every definition before lowering. Use the same relation checker for human or model edits through `axc compare`. Retain the fully guarded path as an independent control. Disable either optimization on a mismatch. Larger workloads, including memory access, still require separate evidence.

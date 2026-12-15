@@ -32,7 +32,8 @@ def integer(bits, n):
 class Lower:
     """SSA lowering with a checked native entry and explicit branch-local traps."""
 
-    def __init__(self, module, d):
+    def __init__(self, module, d, proved=frozenset()):
+        self.proved = proved
         word = ir.IntType(64).as_pointer()
         signature = ir.FunctionType(ir.IntType(32), [word, word])
         self.fn = ir.Function(module, signature, "ax_eval")
@@ -41,9 +42,9 @@ class Lower:
         for i, t in enumerate(d.types):
             raw = b.load(b.gep(self.fn.args[0], [integer(64, i)]), align=8)
             self.env.append(self.narrow(raw, t, 2))
-        pre = self.expr(d.pre)
+        pre = self.expr(d.pre, "pre")
         self.guard(pre, 3)
-        result = self.expr(d.body)
+        result = self.expr(d.body, "body")
         b.store(self.extend(result), self.fn.args[1], align=8)
         b.ret(integer(32, 0))
 
@@ -90,7 +91,7 @@ class Lower:
         value.add_incoming(right, rpred)
         return value
 
-    def expr(self, e):
+    def expr(self, e, path):
         op = e.op
         b = self.builder
         if e.ty == "int":
@@ -99,18 +100,22 @@ class Lower:
             return self.env[e.value]
         if op == "lit":
             return integer(WIDTH[e.ty], int(e.value))
-        x = self.expr(e.args[0])
+        x = self.expr(e.args[0], path + "/0")
         if op == "if":
-            return self.branch(x, lambda: self.expr(e.args[1]), lambda: self.expr(e.args[2]))
+            return self.branch(
+                x,
+                lambda: self.expr(e.args[1], path + "/1"),
+                lambda: self.expr(e.args[2], path + "/2"),
+            )
         if op == "and":
-            return self.branch(x, lambda: self.expr(e.args[1]), lambda: integer(1, 0))
+            return self.branch(x, lambda: self.expr(e.args[1], path + "/1"), lambda: integer(1, 0))
         if op == "or":
-            return self.branch(x, lambda: integer(1, 1), lambda: self.expr(e.args[1]))
+            return self.branch(x, lambda: integer(1, 1), lambda: self.expr(e.args[1], path + "/1"))
         if op == "not":
             return b.not_(x)
         if op.startswith("to_"):
             return self.narrow(self.extend(x), e.ty)
-        y = self.expr(e.args[1])
+        y = self.expr(e.args[1], path + "/1")
         signed = e.args[0].ty == "i64"
         compare = b.icmp_signed if signed else b.icmp_unsigned
         predicates = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
@@ -130,6 +135,9 @@ class Lower:
                 return b.sdiv(x, y) if op == "div" else b.srem(x, y)
             return b.udiv(x, y) if op == "div" else b.urem(x, y)
         if op in ("add", "sub", "mul"):
+            if (path, op) in self.proved:
+                # Plain modular IR, without poison-producing no-wrap annotations.
+                return getattr(b, op)(x, y)
             operation = getattr(b, ("s" if signed else "u") + op + "_with_overflow")
             pair = operation(x, y)
             self.guard(b.not_(b.extract_value(pair, 1)), 4)
@@ -146,7 +154,11 @@ class Object:
     metadata: dict
 
 
-def compile_object(d: Definition, opt=3):
+def compile_object(d: Definition, opt=3, *, policy="simplify"):
+    from .relate import optimize
+
+    if policy not in ("guarded", "proved", "simplify"):
+        raise Fault("usage", expected="guarded, proved or simplify")
     if opt not in (0, 3):
         raise Fault("usage", expected="optimization 0 or 3")
     if llvm is None:
@@ -154,6 +166,20 @@ def compile_object(d: Definition, opt=3):
     proof = verify(d)
     if proof["status"] != "proved":
         raise Fault("unverified", detail=proof)
+    lowered, rewrite = optimize(d) if policy == "simplify" and opt else (d, None)
+    exact = verify(lowered) if rewrite else proof
+    if exact["status"] != "proved":
+        raise Fault("unverified", detail=exact)
+    proved = {
+        (g["at"], g["op"])
+        for g in exact["obligations"]
+        if opt
+        and policy != "guarded"
+        and g["kind"] == "overflow"
+        and g["status"] == "proved"
+        and g["at"].startswith("body")
+        and g["op"] in ("add", "sub", "mul")
+    }
     llvm.initialize_native_target()
     llvm.initialize_native_asmprinter()
     triple = llvm.get_default_triple()
@@ -165,7 +191,7 @@ def compile_object(d: Definition, opt=3):
     module = ir.Module(name="axiom")
     module.triple = triple
     module.data_layout = str(machine.target_data)
-    Lower(module, d)
+    Lower(module, lowered, proved)
     raw = str(module)
     bound = llvm.parse_assembly(raw)
     bound.verify()
@@ -182,6 +208,11 @@ def compile_object(d: Definition, opt=3):
     inputs = {
         "linked": d.identity,
         "proof": proof["key"],
+        "lowered": lowered.identity,
+        "lowered_proof": exact["key"],
+        "rewrite": rewrite,
+        "policy": policy,
+        "discharged": sorted(proved),
         "compiler": VERSION,
         "llvm": llvm.llvm_version_info,
         "binding": llvmlite.__version__,
@@ -312,9 +343,9 @@ def link(d: Definition, obj: Object, work: Path):
     return binary
 
 
-def build(d: Definition, path, opt=3):
+def build(d: Definition, path, opt=3, *, policy="simplify"):
     path = Path(path).absolute()
-    obj = compile_object(d, opt)
+    obj = compile_object(d, opt, policy=policy)
     if path.exists() or path.is_symlink():
         raise Fault("output_exists")
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:

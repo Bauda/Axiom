@@ -49,6 +49,14 @@ def dispatch(args):
             return verify(parse(read_source(path)), timeout)
         case ["fmt", path]:
             return {"source": parse(read_source(path)).source()}
+        case ["compare", before, after] | ["compare", before, after, "--except", _]:
+            from .relate import compare
+
+            return compare(
+                parse(read_source(before)),
+                parse(read_source(after)),
+                "false" if len(args) == 3 else args[-1],
+            )
         case ["grammar", path]:
             from .grammar import gbnf
 
@@ -73,10 +81,12 @@ def dispatch(args):
                 "id": d.identity,
                 "holes": d.holes,
             }
-        case ["build", path, "-o", output]:
+        case ["build", path, "-o", output] | ["build", path, "-o", output, "--guarded"]:
             from .native import build
 
-            return build(parse(read_source(path)), output)
+            return build(
+                parse(read_source(path)), output, policy="guarded" if len(args) == 5 else "simplify"
+            )
         case ["demo", name]:
             from .demo import tutorial
 

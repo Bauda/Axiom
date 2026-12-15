@@ -1,0 +1,4 @@
+def cyclic x:u32 y:u32 -> u32
+effects pure
+post eq int result mod add int x int y 24
+body mod add mod x 24 mod y 24 24

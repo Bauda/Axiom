@@ -1,0 +1,4 @@
+def distance x:u32 y:u32 -> u32
+effects pure
+post eq int result sub max int x int y min int x int y
+body if ge x y sub x y sub y x

@@ -7,5 +7,6 @@
 - Added path-sensitive Z3 verification, witness replay and a regression for formatting postconditions that refer to the result.
 - Added the x86-64 native backend, LLVM inspection and replayable midpoint and retry demos.
 - Added familiar expression edits, checked mathematical translation and bounded GBNF export.
+- Added verified behavior comparisons with scoped exceptions and a native proof-guided optimization policy. Use `--guarded` to retain arithmetic guards.
 
 There is no stable release yet.

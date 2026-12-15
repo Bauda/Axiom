@@ -26,7 +26,8 @@ class Native(unittest.TestCase):
             obj = compile_object(d)
             self.assertTrue(obj.code.startswith(b"\x64\x86" if os.name == "nt" else b"\x7fELF"))
             self.assertIn("ax_eval", obj.assembly)
-            self.assertIn("with.overflow", obj.source_ir)
+            self.assertIn("with.overflow", compile_object(d, policy="guarded").source_ir)
+            self.assertTrue(obj.metadata["inputs"]["discharged"])
 
     def test_exhaustive(self):
         d = parse(example("midpoint").source().replace("u32", "u8"))

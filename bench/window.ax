@@ -1,0 +1,4 @@
+def window x:u32 y:u32 -> u32
+effects pure
+post eq result if lt int x int y 0 if le int x add int y 60 1 if lt int x add int y 3600 2 3
+body if lt x y 0 if le sub x y 60 1 if lt sub x y 3600 2 3
