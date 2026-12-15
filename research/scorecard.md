@@ -27,6 +27,8 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 
 Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions each to the evaluator and unbounded reference on Windows x86-64. Zero mismatches. Reversed inputs triggered 2,061 midpoint precondition rejections. The native u8 regression also checks all 65,536 pairs. These checks cover one backend and a limited corpus.
 
+[Prospective study 007](007-design.md) freezes a fresh change comparison and controls for the conventional wrapper defect. No results at registration.
+
 ## Next tests
 
 1. Check safety, non-vacuity and functional correctness over complete machine domains. Replay counterexamples.

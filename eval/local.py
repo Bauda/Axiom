@@ -137,6 +137,7 @@ def worker(server, model, log):
         ) as proc:
             try:
                 client = Local(port, key)
+                client.pid = proc.pid
                 deadline = time.monotonic() + 240
                 while time.monotonic() < deadline and proc.poll() is None:
                     try:

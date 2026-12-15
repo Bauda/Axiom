@@ -28,3 +28,7 @@ This is a defense-in-depth development runner, with the kernel, system libraries
 ## Public synthesis study
 
 Run `python3 -m eval.contracts run ../contracts.csv` in the same Linux environment as the judge. Recompute the table without executing candidates via `python3 -m eval.contracts report research/005-observations.csv`. Read the [design and limitations](../research/005-synthesis.md).
+
+## Prospective change comparison
+
+See [007](../research/007-design.md) before generating any answers. `python -m eval.trial plan` shows calls, limits and exclusions. `python -m eval.fixture` checks the offline protocol with a clearly labeled fake output. The tests reject it as experimental evidence. Keep the complete trial, including private logs and request data, outside Git.
