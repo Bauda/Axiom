@@ -274,7 +274,8 @@ class Reservations(unittest.TestCase):
         post.assert_called_once()
 
     @patch("eval.frontier.providers.http.client.HTTPSConnection")
-    def test_mock_transport(self, https):
+    @patch("eval.frontier.providers.ssl.create_default_context")
+    def test_mock_transport(self, context, https):
         class Response(io.BytesIO):
             status = 200
 
@@ -283,6 +284,8 @@ class Reservations(unittest.TestCase):
         conn.getresponse.return_value = Response(json.dumps(opened()).encode())
         with patch.dict(os.environ, {"OPENAI_API_KEY": "only-a-fixture"}, clear=True):
             result = self.issue()
+        context.assert_called_once_with()
+        self.assertIs(https.call_args.kwargs["context"], context.return_value)
         self.assertEqual(https.call_args.args[0], "api.openai.com")
         self.assertEqual(conn.request.call_args.args, ("POST", "/v1/responses"))
         self.assertEqual(result["answer"], "fixture")
@@ -291,7 +294,8 @@ class Reservations(unittest.TestCase):
         conn.close.assert_called_once()
 
     @patch("eval.frontier.providers.http.client.HTTPSConnection")
-    def test_messages_and_failed_submission(self, https):
+    @patch("eval.frontier.providers.ssl.create_default_context")
+    def test_messages_and_failed_submission(self, context, https):
         class Response(io.BytesIO):
             status = 200
 
@@ -304,6 +308,8 @@ class Reservations(unittest.TestCase):
         account.create(path, budget)
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "only-a-fixture"}, clear=True):
             result = account.dispatch(path, budget, SLOT, req, approval=budget.permit(SLOT, req))
+            context.assert_called_once_with()
+            self.assertIs(https.call_args.kwargs["context"], context.return_value)
             self.assertEqual(https.call_args.args[0], "api.anthropic.com")
             self.assertEqual(conn.request.call_args.args, ("POST", "/v1/messages"))
             self.assertEqual(result["status"], "completed")
@@ -315,3 +321,18 @@ class Reservations(unittest.TestCase):
         self.assertEqual(https.call_count, 2)
         self.assertEqual(account.balance(path, budget)["pending"], 1)
         self.assertNotIn(b"only-a-fixture", path.read_bytes())
+
+    @patch("eval.frontier.providers.http.client.HTTPSConnection")
+    @patch(
+        "eval.frontier.providers.ssl.create_default_context",
+        side_effect=OSError("test trust store"),
+    )
+    def test_tls_initialization_failure(self, context, https):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "only-a-fixture"}, clear=True):
+            with self.assertRaisesRegex(ProviderError, "transport or encoding failure"):
+                self.issue()
+            with self.assertRaises(account.Blocked):
+                self.issue()
+        context.assert_called_once_with()
+        https.assert_not_called()
+        self.assertEqual(account.balance(self.path, self.budget)["pending"], 1)
