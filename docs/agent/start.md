@@ -50,3 +50,5 @@ For an owner-granted session, send `{"op":"begin"}` and keep the returned `ref`.
 See `axc docs get language.familiar` for local rebinding, finite tuple membership and bitwise operands. In function edits, `x += 1` creates a path-local value. The pinned `previous` stays immutable. In contracts, `to_u8 add int x 1` must fit in the range 0 to 255 before use.
 
 For a complete call graph use `axc docs get language.module`. Save its `module` object as JSON, then use `axc module verify FILE` and `axc module run FILE 6`. The output is 6. See `language.tail` for bounded recursion and [module rules](../../spec/modules.md) for proof scope.
+
+For a small client with one editable binding, use [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.

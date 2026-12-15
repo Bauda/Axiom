@@ -124,6 +124,10 @@ STORE = {
 }
 
 SESSION = {
+    "guide": (
+        "One editable binding. Use its ref without text to start. Show display to the model. Send one command in text with the latest ref. Use the returned GBNF only for the next command. Follow inspect, verify, write BODY, verify, commit. Abort discards the whole transaction.",
+        {"ref": "REF"},
+    ),
     "hello": ("Discover operation names, modes and versions. No active transaction needed.", {}),
     "docs": (
         "Retrieve the installed reference. Default action start. Use get, search, index, error, changes or check. No transaction needed.",

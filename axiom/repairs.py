@@ -2,6 +2,11 @@
 
 # A third field names the first useful record to read in full.
 RECOVERY = {
+    "guide_action": (
+        "Unavailable or malformed guided command",
+        "Send one listed action. Write needs a complete function body and docs needs a topic ID. Use the latest ref.",
+        "session.guide",
+    ),
     "module_shape": (
         "Malformed closed module",
         "Use a format 1 object with one entry and bindings. Check names, exact keys and ordered calls.",

@@ -10,8 +10,8 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev2"
-VERSIONS = ("0.1.0.dev1", PREVIOUS, VERSION)
+PREVIOUS = "0.1.0.dev3"
+VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", PREVIOUS, VERSION)
 ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
 OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
 
@@ -71,7 +71,14 @@ def migration(since):
                 if since == "0.1.0.dev1"
                 else []
             ),
-            "Use axc module verify FILE for typed calls and bounded tail groups. Module documents are separate from scalar workspace databases.",
+            *(
+                [
+                    "Use axc module verify FILE for typed calls and bounded tail groups. Module documents are separate from scalar workspace databases."
+                ]
+                if since in ("0.1.0.dev1", "0.1.0.dev2")
+                else []
+            ),
+            "Use session.guide after begin on one editable binding for a live menu and an optional decoder grammar.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

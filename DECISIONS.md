@@ -35,3 +35,7 @@ Store normalized definitions separately from names and projections. Rebuild only
 Use [declared contracts](https://verus-lang.github.io/verus/guide/requires_ensures.html) at calls and require a [decreasing measure](https://dafny.org/latest/OnlineTutorial/Termination) on every recursive step. Acyclic calls and tail cycles cover two distinct control-flow requirements. Restrict mutual recursion to one tail successor per member and a u8 rank. This permits an explicit loop and a canonical rooted slot order without a general graph isomorphism procedure.
 
 As in [Unison's structural hashing](https://www.unison-lang.org/docs/language-reference/hashes/), names do not belong in semantic keys. Use different keys for a caller proof and a linked entry so changing the callee body can preserve one and change the other. The [module tests](tests/test_modules.py) compare incremental checks with clean verification, rename the recursive group and exercise the native ABI.
+
+## 2026-12-15 · Keep transaction state on the client
+
+In [009](research/009-results.md), repeating the entire API consumed context and still yielded no complete repair. Test a narrower guided client on a single authorized binding. Keep state, grant validation and reference handling inside tools. Preserve explicit inspection, verification and the model's decision to commit. A state-specific grammar can constrain an action while leaving the implementation to the model.

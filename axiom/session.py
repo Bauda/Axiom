@@ -15,9 +15,11 @@ from .verify import verify
 PROTOCOL = 1
 MAX_LINE = 131072
 MAX_REPLY = 262144
+WRITES = frozenset(("begin", "commit", "patch", "abort", "guide"))
 # Required and optional fields. Shared by validation and documentation.
 OPERATIONS = {
     "hello": ((), ()),
+    "guide": (("ref",), ("text",)),
     "docs": ((), ("action", "query", "since", "type", "offset", "limit", "version")),
     "begin": ((), ("revision",)),
     "abort": ((), ()),
@@ -66,7 +68,7 @@ def protocol():
     alternatives = []
     for op, (required, optional) in OPERATIONS.items():
         fields = (*required, *optional)
-        if op not in ("begin", "commit", "patch", "abort"):
+        if op not in WRITES:
             fields = (*fields, "budget")
         properties = {"op": {"const": op}, **{key: field(key) for key in fields}}
         schema = {
@@ -126,7 +128,7 @@ def validate(req):
             raise Fault("request", k, expected=KINDS.get(k, str).__name__)
     if not 256 <= req.get("budget", 4096) <= MAX_REPLY:
         raise Fault("limit", resource="budget", minimum=256, maximum=MAX_REPLY)
-    if "budget" in req and op in ("begin", "commit", "patch", "abort"):
+    if "budget" in req and op in WRITES:
         raise Fault("request", "budget", reason="read operations only")
     if len(encoded(req)) > MAX_LINE:
         raise Fault("limit", resource="request")
@@ -223,11 +225,13 @@ class Session:
         self.drafts = {}
         self.refs = {}
         self.names = {}
+        self.focus = {}
 
     def fresh(self, name):
         self.serial += 1
         if name in self.refs:
             del self.names[self.refs[name]]
+            self.focus.pop(self.refs[name], None)
         ref = f"@{self.nonce}.{self.serial}"
         self.refs[name] = ref
         self.names[ref] = name
@@ -388,6 +392,10 @@ class Session:
             return self.search(req)
         name = self.resolve(req["ref"])
         d = self.drafts[name]
+        if op == "guide":
+            from .guide import guide
+
+            return guide(self, name, req)
         if op == "context":
             return {
                 **self.header(name),
@@ -425,11 +433,7 @@ class Session:
         try:
             op = validate(req)
             result = self.dispatch(op, req)
-            limit = (
-                MAX_REPLY
-                if op in ("begin", "patch", "abort", "commit")
-                else req.get("budget", 4096)
-            )
+            limit = MAX_REPLY if op in WRITES else req.get("budget", 4096)
             size = len(encoded(result))
             if size > limit:
                 raise Fault(
