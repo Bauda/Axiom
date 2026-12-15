@@ -67,12 +67,26 @@ def dispatch(args):
 
             d = parse(read_source(path))
             return {"format": "gbnf", "base": d.identity, "depth": 5, "grammar": gbnf(d)}
-        case ["put", path, mode, expression] if mode in ("--math", "--infix", "--prefix"):
+        case ["put", path, mode, expression] if mode in (
+            "--math",
+            "--infix",
+            "--prefix",
+            "--function",
+            "--delta",
+        ):
+            from .familiar import revise
             from .projection import exact, infix
 
             base = parse(read_source(path))
-            if mode == "--math":
-                d, evidence = exact(base, expression)
+            if mode in ("--math", "--function", "--delta"):
+                if mode == "--math":
+                    d, evidence = exact(base, expression)
+                else:
+                    if expression == "-":
+                        if path == "-":
+                            raise Fault("usage", hint="stdin can supply only one input")
+                        expression = read_source("-")
+                    d, evidence = revise(base, expression, delta=mode == "--delta")
                 return {
                     "status": "proved",
                     "source": d.source(),

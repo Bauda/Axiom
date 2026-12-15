@@ -10,6 +10,8 @@
 
 [Bounded synthesis](005-synthesis.md) produced verified native programs for 24 of 24 hand-authored development contracts. Direct equation extraction solved 9. Six further controls were correctly refused. Specification work is outside this count.
 
+[Familiar function replay](006-functions.md) isolated three missing language features on the existing Python answers. This diagnostic reuses the 003 generations.
+
 Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 ordered u8 pairs with the lower endpoint first, direct addition overflows on 16,384. Halving first loses a unit on 8,256. Adding half the gap to the lower endpoint has zero failures. This is exhaustive interpreter evidence for one small domain. It says nothing about model quality.
 
 | Target | Current evidence |
