@@ -1,0 +1,11 @@
+flow = 1
+name = "text"
+schema = 1
+effects = ["read.stdin","write.stdout"]
+input = "tag:u32"
+text = 4096
+output = "length:u32 characters:u32 hash:u32 tag:u32"
+[[rule]]
+name = "show"
+when = "True"
+emit = ["nbytes","nchars","hash32","tag"]

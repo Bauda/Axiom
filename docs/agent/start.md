@@ -58,3 +58,9 @@ To change a shared rule with an unchanged signature, use `axc module revise exam
 For an independent check on a small input space run `axc verify FILE --enumerate --json`. Use `axc docs get recipe.enumerate` for the expected counts. An input product above 65,536 returns unsupported. In familiar edits, literal membership accepts tuples, sets and lists. Use `a ^ b` on booleans to require exactly one.
 
 When an existing calculation should see a different input, use a delta such as `if waive: return prior(fee=0)`. Original values fill omitted arguments. See `axc docs get recipe.prior` for the complete example and [the checks](../../spec/edits.md#reusing-an-earlier-calculation).
+
+## Stateful programs
+
+Use `axc docs get language.flow` for a complete TOML program. Follow `language.frames` for inputs, `language.rows` for the evaluation order and `flow.edit` for a scoped change. With the [running totals example](../../examples/flows/totals.axf), run `axc flow check examples/flows/totals.axf`, then `axc flow verify examples/flows/totals.axf`, then `axc flow sample examples/flows/totals.axf`.
+
+Run a verified file with `axc flow run FILE --stdio` or build a native image with `axc flow build FILE -o APP`. Grant only stdin and stdout by launching `APP --stdio`. Frame errors use the [stream protocol](../../spec/flows.md). Never interpret those lines as a successful response.

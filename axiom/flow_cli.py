@@ -1,0 +1,126 @@
+"""Owner commands for closed row machines. Grant stream handles explicitly."""
+
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+from .core import Fault
+from .flow import MAX_SOURCE, STDIO, expression, names, parse_flow
+from .flow_runtime import Machine, sample_frame, serve
+from .flow_verify import verify_flow
+from .revision import write_new
+
+
+def read(path):
+    if path == "-":
+        data = sys.stdin.buffer.read(MAX_SOURCE + 1)
+    else:
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_SOURCE + 1)
+    if len(data) > MAX_SOURCE:
+        raise Fault("limit", "flow", resource="source")
+    return parse_flow(data.decode("utf-8-sig"))
+
+
+def proved(flow):
+    proof = verify_flow(flow)
+    if proof["status"] != "proved":
+        raise Fault("unverified", "flow", detail=proof)
+    return proof["key"]
+
+
+def edit(flow, rule, slot, formula):
+    pos = next((i for i, r in enumerate(flow.rules) if r.name == rule), None)
+    if pos is None:
+        raise Fault("unbound", "rule", name=rule[:64])
+    r = flow.rules[pos]
+    op, _, field = slot.partition(".")
+    if slot == "when" and pos != len(flow.rules) - 1:
+        updated = replace(r, guard=expression(formula, flow.scope, "bool", slot))
+    elif op == "set" and field in names(flow.cells):
+        idx = names(flow.cells).index(field)
+        writes = dict(r.writes)
+        if idx not in writes:
+            raise Fault("permission", "set")
+        writes[idx] = expression(formula, flow.scope, flow.cells[idx][1], slot)
+        updated = replace(r, writes=tuple(sorted(writes.items())))
+    elif op == "emit" and field in names(flow.outputs):
+        idx = names(flow.outputs).index(field)
+        outputs = list(r.emits)
+        outputs[idx] = expression(formula, flow.committed, flow.outputs[idx][1], slot)
+        updated = replace(r, emits=tuple(outputs))
+    else:
+        raise Fault("permission", "flow")
+    candidate = replace(flow, rules=(*flow.rules[:pos], updated, *flow.rules[pos + 1 :]))
+    rebuilt = parse_flow(candidate.source())
+    if rebuilt != candidate or rebuilt.interface != flow.interface:
+        raise Fault("inconsistent", "flow")
+    return rebuilt
+
+
+def change(flow, rule, slot, formula, output=None):
+    before = proved(flow)
+    candidate = edit(flow, rule, slot, formula)
+    after = proved(candidate)
+    receipt = {
+        "status": "proved",
+        "before": flow.identity,
+        "after": candidate.identity,
+        "interface": flow.interface,
+        "before_proof": before,
+        "proof": after,
+        "rule": rule,
+        "slot": slot,
+    }
+    if output is None:
+        return {**receipt, "source": candidate.source()}
+    try:
+        write_new(Path(output), candidate.source().encode())
+    except FileExistsError as e:
+        raise Fault("output_exists") from e
+    return {**receipt, "status": "saved"}
+
+
+def command(args):
+    match args:
+        case ["check", path]:
+            return {"status": "typed", **read(path).summary()}
+        case ["verify", path]:
+            return verify_flow(read(path))
+        case ["fmt", path]:
+            return {"source": read(path).source()}
+        case ["sample", path]:
+            flow = read(path)
+            proof = proved(flow)
+            data = sample_frame(flow)
+            return {
+                "status": "tested",
+                "proof": proof,
+                "input": data.decode() + "\n",
+                "output": Machine(flow).apply(data).decode(),
+            }
+        case ["run", path, "--stdio"] if path != "-":
+            flow = read(path)
+            proved(flow)
+            serve(flow, dict(zip(STDIO, [sys.stdin.buffer, sys.stdout.buffer], strict=True)))
+            return None
+        case ["edit", path, rule, slot, formula] | ["edit", path, rule, slot, formula, "-o", _]:
+            return change(read(path), rule, slot, formula, args[-1] if len(args) == 7 else None)
+        case ["build", path, "-o", out]:
+            from .flow_native import build_flow
+
+            return build_flow(read(path), out)
+        case ["inspect", path, ("ir" | "optimized" | "assembly") as view]:
+            from .flow_native import compile_flow
+
+            obj = compile_flow(read(path))
+            return {
+                "object": obj.metadata,
+                view: {
+                    "ir": obj.source_ir,
+                    "optimized": obj.optimized_ir,
+                    "assembly": obj.assembly,
+                }[view],
+            }
+        case _:
+            raise Fault("usage", expected="axc docs get language.flow")

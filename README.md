@@ -14,6 +14,7 @@ axc check examples/midpoint.ax --json
 axc run examples/midpoint.ax 0 4294967295 --json
 axc verify examples/midpoint.ax --json
 axc module run examples/parcel.axm 255 --json
+axc flow sample examples/flows/totals.axf --json
 axc demo midpoint --json
 axc solve examples/coverage.ax --preserve examples/selection.ax --json
 axc build examples/retry.ax -o retry.exe
@@ -23,7 +24,17 @@ python -m unittest discover -s tests -v
 
 The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md) adds an eligibility rule while keeping every old decision that still satisfies it. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
-[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Modules](spec/modules.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+[Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Modules](spec/modules.md) · [Stateful streams](spec/flows.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+
+## Stateful streams
+
+The [running totals example](examples/flows/totals.axf) decodes UTF-8 records and updates checked per-key state. Run `axc flow build examples/flows/totals.axf -o totals.exe` once. The binary consumes tab-separated records with an LF terminator. This example is portable across PowerShell and a POSIX shell.
+
+```sh
+python -c "import subprocess; print(subprocess.check_output(['./totals.exe','--stdio'],input=b'1\t2\t7\tblue\n1\t2\t5\tgold\n').decode())"
+```
+
+The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. See the [stream format and guarantees](spec/flows.md).
 
 ## Status
 

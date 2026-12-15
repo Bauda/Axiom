@@ -21,5 +21,6 @@
 - Added live, single-body module revisions in 0.1.0.dev5. A save recomputes the module and every proof from source. Audit and revalidate older scalar workspaces.
 - Added exhaustive small-domain verification, width-aware symbolic conversions, boolean XOR and literal set and list membership in 0.1.0.dev6. Audit and revalidate older scalar workspaces.
 - Added checked recalculation of a pinned implementation with keyword argument updates in 0.1.0.dev7. The local name `prior` is reserved in deltas. Audit and revalidate older scalar workspaces.
+- Added bounded row machines, strict UTF-8 and numeric framing, inductive transition verification and an independent native stream backend in 0.1.0.dev8. Audit and revalidate older scalar workspaces.
 
 There is no stable release yet.

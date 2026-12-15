@@ -48,6 +48,10 @@ def dispatch(args):
             from .session import protocol
 
             return protocol()
+        case ["flow", *parts]:
+            from .flow_cli import command
+
+            return command(parts)
         case ["module", *parts]:
             from .module_cli import command
 

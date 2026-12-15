@@ -1,0 +1,175 @@
+"""Checked LLVM implementation of bounded row transitions. No user pointers or dynamic calls."""
+
+from pathlib import Path
+
+from .core import BOUNDS, Fault
+from .flow import MAX_FRAME, parse_flow
+from .flow_verify import verify_flow
+from .module_native import require_call
+from .native import Lower, deliver, emit, integer, ir, link_with, target_machine
+
+DRIVER = Path(__file__).with_name("flow_driver.c")
+
+
+def w(n):
+    return integer(32, n)
+
+
+def ptr(b, base, i):
+    ix = integer(64, i) if isinstance(i, int) else b.zext(i, ir.IntType(64))
+    return b.gep(base, [ix])
+
+
+def pack(b, x):
+    return x if x.type.width == 32 else b.zext(x, ir.IntType(32))
+
+
+def word_function(module, name, params):
+    return ir.Function(module, ir.FunctionType(ir.IntType(32), params), name)
+
+
+class Step(Lower):
+    def __init__(self, module, flow):
+        self.proved = frozenset()
+        word = ir.IntType(32).as_pointer()
+        self.fn = fn = word_function(module, "ax_step", [word, word, word])
+        self.builder = b = ir.IRBuilder(fn.append_basic_block("entry"))
+        state, values, out = fn.args
+        self.env = []
+        for i, (_, t) in enumerate(flow.event):
+            raw = b.load(ptr(b, values, i), align=4)
+            self.env.append(self.narrow(self.extend(raw), t, 12))
+        if flow.text:
+            length, chars, h = self.env[-3:]
+            self.guard(b.icmp_unsigned("<=", length, w(flow.text)), 13)
+            self.guard(b.icmp_unsigned("<=", chars, length), 13)
+            self.guard(b.icmp_unsigned("<=", length, b.mul(chars, w(4))), 13)
+            self.guard(
+                b.or_(b.icmp_unsigned("!=", length, w(0)), b.icmp_unsigned("==", h, w(2166136261))),
+                13,
+            )
+        self.guard(self.expr(flow.requires, "requires"), 14)
+        # One distinct allocation range per table. Indices cannot escape this function.
+        pointers = []
+        base = 0
+        for i, t in enumerate(flow.tables):
+            k = self.expr(t.key, f"table/{i}/key")
+            self.guard(b.icmp_unsigned("<", k, w(t.rows)), 15)
+            offset = b.mul(k, w(len(t.fields)))
+            for j in range(len(t.fields)):
+                pointers.append(ptr(b, state, b.add(offset, w(base + j))))
+            base += t.rows * len(t.fields)
+        old = []
+        for p, (_, t) in zip(pointers, flow.cells, strict=True):
+            raw = b.load(p, align=4)
+            old.append(self.narrow(self.extend(raw), t, 16))
+        self.rows(flow, old, "old")
+        self.env.extend(old)
+        for i, (_, expr) in enumerate(flow.lets):
+            self.env.append(self.expr(expr, f"let/{i}"))
+        inputs = self.env
+        for j, r in enumerate(flow.rules):
+            self.env = inputs
+            path = f"rule/{j}"
+            if j < len(flow.rules) - 1:
+                take = fn.append_basic_block("take")
+                later = fn.append_basic_block("later")
+                b.cbranch(self.expr(r.guard, path + "/when"), take, later)
+                b.position_at_end(take)
+            updated = old.copy()
+            for pos, expr in r.writes:
+                updated[pos] = self.expr(expr, path + "/set/" + flow.cells[pos][0])
+            self.rows(flow, updated, path)
+            self.env = inputs + updated
+            result = [
+                self.expr(expr, path + "/emit/" + name)
+                for expr, (name, _) in zip(r.emits, flow.outputs, strict=True)
+            ]
+            self.env.extend(result)
+            self.guard(self.expr(flow.ensures, path + "/ensures"), 17)
+            # All guards dominate the first commit store. Result and state cannot alias.
+            for pos, _ in r.writes:
+                b.store(pack(b, updated[pos]), pointers[pos], align=4)
+            for i, v in enumerate(result):
+                b.store(pack(b, v), ptr(b, out, i), align=4)
+            b.ret(w(0))
+            if j < len(flow.rules) - 1:
+                b.position_at_end(later)
+
+    def rows(self, flow, cells, prefix):
+        previous = self.env
+        start = 0
+        for i, t in enumerate(flow.tables):
+            self.env = cells[start : start + len(t.fields)]
+            self.guard(self.expr(t.invariant, f"{prefix}/table/{i}/invariant"), 16)
+            start += len(t.fields)
+        self.env = previous
+
+
+class Frame(Lower):
+    def __init__(self, module, flow, step):
+        from .flow_codec import Decimal, Utf8
+
+        word = ir.IntType(32).as_pointer()
+        byte = ir.IntType(8).as_pointer()
+        number = Decimal(module).fn
+        self.fn = fn = word_function(module, "ax_frame", [word, byte, ir.IntType(32), word])
+        self.builder = b = ir.IRBuilder(fn.append_basic_block("entry"))
+        state, data, length, out = fn.args
+        cursor = b.alloca(ir.IntType(32))
+        inputs = b.alloca(ir.IntType(32), size=w(len(flow.event)))
+        cursor.align = inputs.align = 4
+        b.store(w(0), cursor, align=4)
+        self.guard(b.icmp_unsigned("<=", length, w(MAX_FRAME)), 10)
+        for i, (_, ty) in enumerate((("schema", "u32"), *flow.inputs)):
+            last = int(i == len(flow.inputs) and not flow.text)
+            limit = 1 if ty == "bool" else BOUNDS[ty][1]
+            dest = ptr(b, inputs, max(0, i - 1))
+            status = b.call(number, [data, length, cursor, w(last), w(limit), dest])
+            require_call(b, fn, status)
+            if i == 0:
+                self.guard(b.icmp_unsigned("==", b.load(dest, align=4), w(flow.schema)), 11)
+        if flow.text:
+            start = b.load(cursor, align=4)
+            self.guard(b.icmp_unsigned("<=", start, length), 10)
+            count = b.sub(length, start)
+            self.guard(b.icmp_unsigned("<=", count, w(flow.text)), 13)
+            text = Utf8(module).fn
+            rc = b.call(text, [ptr(b, data, start), count, ptr(b, inputs, len(flow.inputs))])
+            require_call(b, fn, rc)
+        b.ret(b.call(step, [state, inputs, out]))
+
+
+def compile_flow(flow, opt=3):
+    if parse_flow(flow.source()) != flow:
+        raise Fault("inconsistent", "flow")
+    proof = verify_flow(flow)
+    if proof["status"] != "proved":
+        raise Fault("unverified", detail=proof)
+    context = target_machine(opt)
+    step = Step(context[0], flow).fn
+    Frame(context[0], flow, step)
+    return emit(
+        context,
+        opt,
+        {
+            "linked": flow.identity,
+            "proof": proof["key"],
+            "policy": "guarded-rows",
+            "state_words": flow.words,
+            "output_words": len(flow.outputs),
+            "max_frame": MAX_FRAME,
+        },
+        runtime=DRIVER,
+        abi="row32-v1",
+    )
+
+
+def build_flow(flow, path, opt=3):
+    obj = compile_flow(flow, opt)
+    flags = [
+        f"AX_STATE={max(1, flow.words)}",
+        f"AX_OUTPUTS={len(flow.outputs)}",
+        f"AX_FRAME={MAX_FRAME}",
+    ]
+    return deliver(obj, path, lambda work: link_with(obj, work, DRIVER, flags))

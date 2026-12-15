@@ -18,7 +18,7 @@ from axiom.reference import PREVIOUS, catalog, lookup
 from axiom.repairs import RECOVERY
 from axiom.session import MODES, OPERATIONS, Session, encoded, validate
 from axiom.store import Store
-from axiom.topics import BEHAVIOR, CLI, EDIT, MODULE, SESSION, STORE
+from axiom.topics import BEHAVIOR, CLI, EDIT, FLOW, MODULE, SESSION, STORE
 from axiom.verify import verify, z
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +75,7 @@ class Reference(unittest.TestCase):
         self.assertEqual(commands("cli.py") | {"session"}, CLI.keys())
         self.assertEqual(commands("workspace.py"), STORE.keys())
         self.assertEqual(commands("module_cli.py"), MODULE.keys())
+        self.assertEqual(commands("flow_cli.py"), FLOW.keys())
         for prefix, inventory in (
             ("edit", MODES),
             ("session", OPERATIONS),
@@ -83,6 +84,7 @@ class Reference(unittest.TestCase):
             ("error", RECOVERY),
             ("store", STORE),
             ("module", MODULE),
+            ("flow", FLOW),
         ):
             self.assertEqual(
                 {prefix + "." + name for name in inventory},
@@ -165,6 +167,19 @@ class Reference(unittest.TestCase):
         self.assertEqual(
             call({"op": "docs", "action": "get", "query": "../internal"})["code"], "topic"
         )
+
+    def test_flow_examples(self):
+        from axiom.flow import parse_flow
+        from axiom.flow_runtime import Machine, sample_frame
+        from axiom.flow_verify import verify_flow
+
+        for topic in catalog()[1].values():
+            if "flow" in topic:
+                flow = parse_flow(topic["flow"])
+                self.assertEqual(Machine(flow).apply(sample_frame(flow)).decode(), topic["result"])
+                self.assertEqual(parse_flow(flow.source()), flow)
+                if z:
+                    self.assertEqual(verify_flow(flow)["status"], "proved")
 
     def test_module_examples(self):
         from axiom.modular import Engine

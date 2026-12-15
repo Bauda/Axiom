@@ -22,3 +22,7 @@ The check interval includes opening the snapshot, loading the authorized definit
 ## Shared dependency
 
 Use `python -m bench.fanout ../fanout --core 4` on an idle host. A change to a common rule in a 10,000-definition module affects every linked identity. The control re-resolves all sources with a warm proof set. Initial verification and a full independent save are measured separately. See the [design](../research/010-fanout-design.md) and [results](../research/010-fanout.md).
+
+## Frame correctness
+
+`python -m bench.utf8` checks the native decoder at both optimization levels against an independent strict decoder on every byte and pair of bytes, malformed fragments and random strings. Add `--full` for every Unicode scalar encoding. On Linux, run `python3 -m bench.flow_sanitize` for GCC address and undefined behavior instrumentation of the frame driver linked to both generated objects. This instruments the C boundary only.

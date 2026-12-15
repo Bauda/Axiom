@@ -31,5 +31,7 @@ jobs:
       - run: axc verify examples/midpoint.ax --json
       - run: axc verify examples/retry.ax --json
       - run: axc demo retry --json
+      - run: axc flow sample examples/flows/totals.axf --json
+      - run: python -m bench.utf8
       - if: runner.os == 'Linux'
         run: python -m bench.differential --programs 12 --inputs 64

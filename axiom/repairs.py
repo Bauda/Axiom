@@ -2,6 +2,21 @@
 
 # A third field names the first useful record to read in full.
 RECOVERY = {
+    "flow_format": (
+        "Malformed bounded flow document",
+        "Use UTF-8 TOML flow = 1. Check exact field names, types, output arity, table sizes and a final True rule.",
+        "language.flow",
+    ),
+    "flow_sample": (
+        "The sample fails to enter the state machine",
+        "Set sample to one concrete list in input order. Include a final string when text is enabled. Check requires and key ranges.",
+        "language.flow",
+    ),
+    "invariant": (
+        "The zero row or a simultaneous update violates a table invariant",
+        "Check the initial row, the old row witness and all writes together. Preserve the existing invariant on every admitted path.",
+        "language.rows",
+    ),
     "guide_action": (
         "Unavailable or malformed guided command",
         "Send one listed action. Write needs a complete function body and docs needs a topic ID. Use the latest ref.",

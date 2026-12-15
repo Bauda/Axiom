@@ -6,6 +6,41 @@ from .parse import MAX_ARGS, MAX_BYTES, MAX_DEPTH, MAX_NODES
 from .repairs import RECOVERY, example
 from .session import MODES, OPERATIONS
 
+FLOW = {
+    "check": (
+        "FILE",
+        "Resolve typed record fields and ordered rule frames. Show effects, state bytes and identities. This does not prove the rules.",
+    ),
+    "verify": (
+        "FILE",
+        "Prove zero initialization, safe arithmetic, row invariants and transition guarantees. Guarded table bounds reject the frame before loading any row.",
+    ),
+    "fmt": (
+        "FILE",
+        "Render canonical TOML. Expression strings starting with @ use checked prefix syntax. Comments and original whitespace are omitted.",
+    ),
+    "sample": (
+        "FILE",
+        "Verify the flow and return its sample input and output as complete records with final line feeds.",
+    ),
+    "run": (
+        "FILE --stdio",
+        "Verify, read LF-terminated tab-separated frames from stdin and write one line per frame. Use a file for the program. No additional JSON envelope.",
+    ),
+    "build": (
+        "FILE -o NEW_PATH",
+        "Verify the flow and link a checked x86-64 native program. Execute it with --stdio. State starts at zero on every start.",
+    ),
+    "inspect": (
+        "FILE ir|optimized|assembly",
+        "Verify and inspect generated LLVM IR, optimized IR or assembly for the decoder and step.",
+    ),
+    "edit": (
+        "FILE RULE SLOT FORMULA [-o NEW_PATH]",
+        "Change a guard except the last, an existing set.FIELD or emit.FIELD. Use when for a guard. Verify before and after. Return source or save a new canonical file, preserving interface, effects and writable fields.",
+    ),
+}
+
 MODULE = {
     "check": (
         "FILE",
@@ -38,6 +73,10 @@ MODULE = {
 }
 
 CLI = {
+    "flow": (
+        "OP FILE [ARGS]",
+        "Verify, edit and build bounded row machines with strict record decoding and an explicit stream grant. Start at language.flow.",
+    ),
     "module": (
         "OP FILE [ARGS]",
         "Check, verify, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
@@ -462,6 +501,50 @@ def records():
             syntax=f"axc {name} {args}".strip(),
             aliases=[name],
             related=["cli.docs"] if name != "docs" else ["language.definition"],
+        )
+    yield dict(
+        id="language.flow",
+        summary="Bounded stateful stream. Save the flow string as UTF-8 TOML in a .axf file. Verify with axc flow verify FILE. Try axc flow sample FILE. Build with axc flow build FILE -o APP and launch APP --stdio.",
+        syntax='Set flow to 1, name, positive schema, effects, input and output. Use ordered [[table]] and [[rule]] arrays. Include at least one rule, ending with when = "True". All formulas are checked infix or @ followed by checked prefix. Types are bool, u8 and u32. Use True or False in infix.',
+        flow=(
+            'flow = 1\nname = "recent"\nschema = 1\neffects = ["read.stdin", "write.stdout"]\n'
+            'input = "key:u32 value:u32"\noutput = "peak:u32"\nsample = [1, 8]\n'
+            'ensures = "new_high >= high and out_peak == new_high"\n'
+            '[[table]]\nname = "history"\nrows = 32\nkey = "key"\nfields = "high:u32"\n'
+            '[[rule]]\nname = "keep"\nwhen = "True"\nset.high = "max(high, value)"\nemit = ["new_high"]\n'
+        ),
+        result="8\n",
+        aliases=["stream", "flows", "table", "stateful"],
+        related=[
+            "language.rows",
+            "language.frames",
+            "flow.edit",
+            "flow.build",
+            "flow.run",
+            "flow.verify",
+        ],
+    )
+    yield dict(
+        id="language.rows",
+        summary="Each table owns zero-initialized fixed rows. Give a name, rows, key expression over inputs, fields and optional invariant over those fields. Require the invariant at zero and after every update. All table fields and input names must be distinct.",
+        syntax='Top-level requires checks event inputs before access. Define ordered locals with let = ["fee:u32 = min(cost, 6)"]. Ordered rule entries contain a name, when guard, optional set.FIELD assignments, and an emit array in output order. First match wins. Guards, locals and assignments read old values. Emissions may read new_FIELD. Top-level ensures may also read out_FIELD.',
+        limits="1..16 inputs, 1..8 outputs. Up to 8 tables, 65536 rows per table, 16 fields per table, 32 fields total, 4 MiB fixed state. Up to 32 locals and 32 rules. One key per table per frame. No escaping references, allocation or foreign calls in a native step. Reads and writes require the driver.",
+        safety="Bounds and contracts are checked before the first store. A refutation on an abstract row need not be reachable from an actual prefix. A proof does not check the business request. A failed output write can occur after state advances.",
+        related=["language.flow", "language.frames", "flow.verify", "error.invariant"],
+    )
+    yield dict(
+        id="language.frames",
+        summary="One UTF-8 record per LF. Use decimal schema, then decimal input fields, all separated by tabs. Encode bool as 0 or 1. No signs, leading zeroes, carriage returns or missing final LF. Optional text is a final tab-separated string. Output fields follow output order with no schema.",
+        syntax="Set text to a byte bound from 1 to 4096 to enable nbytes, nchars (Unicode scalar count) and hash32 (FNV-1a on bytes, not a unique identifier). Text excludes NUL, TAB, CR and LF. A record is at most 4096 bytes without LF. sample is a TOML list of typed inputs plus the optional string, with no schema. Default values are zero, false and empty.",
+        errors="!frame for malformed or truncated input, !schema for a different version, !type for numeric range, !text for invalid text, !requires for a rejected event and !bounds for a key outside its table. Each leaves rows unchanged. Treat !invariant, !ensures and !internal as compiler or runtime failures. Stop using that executable.",
+        related=["language.flow", "flow.run", "flow.sample"],
+    )
+    for name, (args, summary) in FLOW.items():
+        yield dict(
+            id="flow." + name,
+            summary=summary,
+            syntax=f"axc flow {name} {args}",
+            related=["cli.flow", "language.flow", "language.rows", "language.frames"],
         )
     for name, (args, summary) in MODULE.items():
         yield dict(

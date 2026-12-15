@@ -1,0 +1,41 @@
+# Each label is a nonempty UTF-8 field after the amounts.
+flow = 1
+name = "totals"
+schema = 1
+effects = ["read.stdin", "write.stdout"]
+input = "bucket:u32 amount:u32"
+text = 96
+output = "code:u32 sum_value:u32 count:u32 maximum:u32 label_chars:u32"
+sample = [2, 7, "blue"]
+requires = "nchars > 0"
+let = ["fits:bool = amount <= 4294967295 - total and seen < 4294967295"]
+ensures = """
+(out_sum_value == new_total and out_count == new_seen and out_maximum == new_peak and
+ out_label_chars == nchars and
+ ((fits and out_code == 0 and new_seen == seen + 1 and new_total == total + amount and
+   new_peak == max(amount, peak) and new_label == hash32)
+  or
+  (not fits and out_code == 1 and new_seen == seen and new_total == total and
+   new_peak == peak and new_label == label)))
+"""
+
+[[table]]
+name = "buckets"
+rows = 4096
+key = "bucket"
+fields = "total:u32 seen:u32 peak:u32 label:u32"
+invariant = "peak <= total and (seen != 0 or (total == 0 and label == 0))"
+
+[[rule]]
+name = "accumulate"
+when = "fits"
+set.total = "total + amount"
+set.seen = "seen + 1"
+set.peak = "max(peak, amount)"
+set.label = "hash32"
+emit = ["0", "new_total", "new_seen", "new_peak", "nchars"]
+
+[[rule]]
+name = "full"
+when = "True"
+emit = ["1", "total", "seen", "peak", "nchars"]

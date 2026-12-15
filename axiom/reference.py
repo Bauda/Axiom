@@ -7,11 +7,20 @@ from . import VERSION, card
 from .core import ARITY, TYPES, Fault, digest
 from .repairs import RECOVERY
 from .session import MAX_REPLY, MODES, OPERATIONS, encoded
-from .topics import CLI, MODULE, STORE, records
+from .topics import CLI, FLOW, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev6"
-VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", "0.1.0.dev3", "0.1.0.dev4", "0.1.0.dev5", PREVIOUS, VERSION)
+PREVIOUS = "0.1.0.dev7"
+VERSIONS = (
+    "0.1.0.dev1",
+    "0.1.0.dev2",
+    "0.1.0.dev3",
+    "0.1.0.dev4",
+    "0.1.0.dev5",
+    "0.1.0.dev6",
+    PREVIOUS,
+    VERSION,
+)
 ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
 OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
 
@@ -44,6 +53,8 @@ def coverage():
         records=len(index),
         commands=len(CLI),
         module_commands=len(MODULE),
+        flow_commands=len(FLOW),
+        flow_examples=sum("flow" in item for item in _content.values()),
         module_examples=sum("module" in item for item in _content.values()),
         administration=len(STORE),
         operations=len(OPERATIONS),
@@ -96,10 +107,17 @@ def migration(since):
                 [
                     "Use verify FILE --enumerate for an independent finite proof. Familiar edits now accept literal set and list membership and boolean xor."
                 ]
-                if since != "0.1.0.dev6"
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev6")
                 else []
             ),
-            "In a delta, return prior(field=value) to rerun the original with updated inputs. The local name prior is now reserved in delta edits.",
+            *(
+                [
+                    "In a delta, return prior(field=value) to rerun the original with updated inputs. The local name prior is now reserved in delta edits."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev7")
+                else []
+            ),
+            "Use axc docs get language.flow for bounded tables, UTF-8 records and verified simultaneous changes. Native flow programs require explicit --stdio.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

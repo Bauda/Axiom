@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axiom-axc"
-version = "0.1.0.dev7"
+version = "0.1.0.dev8"
 description = "A research compiler for checked, agent-authored software"
 requires-python = ">=3.11"
 dependencies = []
@@ -21,7 +21,7 @@ axc = "axiom.cli:main"
 packages = ["axiom"]
 
 [tool.setuptools.package-data]
-axiom = ["driver.c"]
+axiom = ["driver.c", "flow_driver.c"]
 
 [tool.ruff]
 line-length = 100

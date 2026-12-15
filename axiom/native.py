@@ -225,7 +225,7 @@ def target_machine(opt):
     return module, machine
 
 
-def emit(context, opt, evidence):
+def emit(context, opt, evidence, *, runtime=RUNTIME, abi="array64-v1"):
     module, machine = context
     triple = module.triple
     raw = str(module)
@@ -251,8 +251,8 @@ def emit(context, opt, evidence):
         "codemodel": "small",
         "opt": opt,
         "layout": module.data_layout,
-        "abi": "array64-v1",
-        "runtime": hashlib.sha256(RUNTIME.read_bytes()).hexdigest(),
+        "abi": abi,
+        "runtime": hashlib.sha256(runtime.read_bytes()).hexdigest(),
         "ir": hashlib.sha256(raw.encode()).hexdigest(),
     }
     return Object(
@@ -329,8 +329,12 @@ def link(d: Definition, obj: Object, work: Path):
         f"AX_BOOLS={sum((ty == 'bool') << i for i, ty in enumerate(d.types))}U",
         f"AX_RETBOOL={int(d.ret == 'bool')}",
     ]
+    return link_with(obj, work, RUNTIME, flags)
+
+
+def link_with(obj, work, runtime, flags):
     (work / "unit.obj").write_bytes(obj.code)
-    shutil.copyfile(RUNTIME, work / "driver.c")
+    shutil.copyfile(runtime, work / "driver.c")
     binary = work / ("program.exe" if os.name == "nt" else "program")
     env = None
     if os.name == "nt":
@@ -378,11 +382,15 @@ def build(d: Definition, path, opt=3, *, policy="simplify"):
 
 
 def publish(d, obj, path):
+    return deliver(obj, path, lambda work: link(d, obj, work))
+
+
+def deliver(obj, path, make_binary):
     path = Path(path).absolute()
     if path.exists() or path.is_symlink():
         raise Fault("output_exists")
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        binary = link(d, obj, Path(tmp))
+        binary = make_binary(Path(tmp))
         hashed = hashlib.sha256(binary.read_bytes()).hexdigest()
         # A same-volume hard link publishes a complete file and cannot clobber a concurrent writer.
         os.link(binary, path)
