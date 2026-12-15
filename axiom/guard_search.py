@@ -117,7 +117,17 @@ def ranked(flow, locations, request, counts, *, specialize=False, budget=None):
         yield i, pool[i, expr]
 
 
-def search(flow, examples, request="", *, limit=6, timeout_ms=10000, screen=True, specialize=True):
+def search(
+    flow,
+    examples,
+    request="",
+    *,
+    limit=6,
+    timeout_ms=10000,
+    screen=True,
+    specialize=True,
+    variant="current",
+):
     budget = Budget(timeout_ms)
     counts = Counter()
     choices = []
@@ -130,9 +140,17 @@ def search(flow, examples, request="", *, limit=6, timeout_ms=10000, screen=True
     regions = {}
     stopped = "exhausted"
     try:
-        for i, alt in ranked(
-            flow, locations, request, counts, specialize=specialize, budget=budget
-        ):
+        if variant == "current":
+            choices_by_price = ranked(
+                flow, locations, request, counts, specialize=specialize, budget=budget
+            )
+        else:
+            from .guard_patch import ranked_exceptions
+
+            choices_by_price = ranked_exceptions(
+                flow, locations, request, counts, examples, budget, variant
+            )
+        for i, alt in choices_by_price:
             if budget.elapsed_ms >= timeout_ms:
                 stopped = "timeout"
                 break

@@ -79,7 +79,7 @@ def consistent(flow, examples):
     return True
 
 
-def opportunities(flow, examples):
+def opportunities(flow, examples, *, mismatches=None):
     """Necessary condition for a one-guard edit to explain a failing observation.
 
     Consider the first step where the candidate changes a reply or any row. Until
@@ -90,11 +90,11 @@ def opportunities(flow, examples):
     """
     alternatives = [[] for _ in flow.rules[:-1]]
     failures = 0
-    for history in examples:
+    for h, history in enumerate(examples, 1):
         trace = Trace(flow)
         possibilities = [[] for _ in alternatives]
         failed = False
-        for frame, expected in history:
+        for j, (frame, expected) in enumerate(history, 1):
             step = trace.step(frame)
             if failed:
                 continue
@@ -106,6 +106,15 @@ def opportunities(flow, examples):
                     choices.append((step.context, i != step.winner))
             if encode(step.outputs) != expected:
                 failed = True
+                if mismatches is not None:
+                    mismatches.append(
+                        {
+                            "history": h,
+                            "step": j,
+                            "rule": flow.rules[step.winner].name,
+                            "actual": list(step.outputs),
+                        }
+                    )
         if failed:
             failures += 1
             for targets, choices in zip(alternatives, possibilities, strict=True):

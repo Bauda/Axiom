@@ -103,6 +103,7 @@ The example assumes the stopped journal from the preceding section. In actual us
 Allow a write whose expiration equals the current instant. Keep rejecting earlier nonzero deadlines. Save the menu to a fresh file.
 
 ```sh
+axc flow locate examples/flows/kv.axf examples/flows/expiry.json
 axc flow suggest examples/flows/kv.axf examples/flows/expiry.json -o options.json
 axc flow pick examples/flows/kv.axf examples/flows/expiry.json options.json 1 -o revised.axf
 axc flow compare examples/flows/kv.axf revised.axf --except "now == until and until != 0"

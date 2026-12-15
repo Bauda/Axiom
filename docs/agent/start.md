@@ -77,7 +77,7 @@ Retrieve `axc docs get language.compatibility`. Use `axc flow compare BEFORE AFT
 
 ## Repair one policy decision
 
-Use `axc docs get recipe.policy` for a complete program and expected history. Save the two fields `flow` and `example_data` to separate files as TOML and JSON. Run `axc flow suggest FILE EXAMPLES -o NEW_MENU`. Inspect the numbered conditions and the concrete differences before choosing. Use `axc flow pick FILE EXAMPLES NEW_MENU INDEX -o NEW_FILE` only for an option that matches the requirement. Add tests outside the examples. See [policy search](../../spec/policy.md) and the [map exercise](../../examples/flows/README.md#repair-an-expiry-rule).
+Use `axc docs get recipe.policy` for a complete program and expected history. Save the two fields `flow` and `example_data` to separate files as TOML and JSON. Run `axc flow locate FILE EXAMPLES`. Read the first mismatch per failing history and the possible condition names. An earlier update can cause a later wrong reply. Try an edit using `axc flow edit` or request a list with `axc flow suggest FILE EXAMPLES -o NEW_MENU`. Inspect the numbered conditions and the concrete differences before choosing. Use `axc flow pick FILE EXAMPLES NEW_MENU INDEX -o NEW_FILE` only for an option that matches the requirement. Add tests outside the examples. See [policy search](../../spec/policy.md) and the [map exercise](../../examples/flows/README.md#repair-an-expiry-rule).
 
 ## Audit a compiled stream
 

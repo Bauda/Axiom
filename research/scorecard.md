@@ -63,4 +63,6 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 
 [025 hosted comparison planning](025-planning.md) uses the 014 local pilot as a dispersion proxy. At the observed variance, 80% power to exclude a loss over three percentage points at a true tie would require about 1,540 independent tasks, before additional clustering. The hosted transports have offline tests only. No paid calls.
 
+[026 exception search](026-results.md) improved first-choice accuracy from 5/40 to 18/40 and six-option coverage from 15/40 to 34/40. The size-only ranking placed just one correct answer first. The same 40 development requests were used for design and scoring.
+
 [027 state and text](027-results.md) reduced the previous worst frame ratio of 4.042× to 0.979× against the original Rust loop and 1.008× against a new scalar decoder. The worst latency ratio across 44 workloads and both sessions was 1.175×. Each session retained 5,280 latency samples.

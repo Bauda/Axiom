@@ -30,5 +30,6 @@
 - Discharged specific transition checks at proved paths in 0.1.0.dev14. Use `--guarded` for direct comparison.
 - Added bounded binary pipelines, checked integer codecs, per-element proofs, ordered grouping and native sequence programs in 0.1.0.dev15.
 - Standalone flows own their state in 0.1.0.dev16. Fresh initialization and preservation proofs discharge repeated invariant checks. The external-state ABI keeps those checks. Strict UTF-8 decoding now processes one scalar per iteration.
+- Added `axc flow locate` in 0.1.0.dev17 to report first wrong replies and possible guard locations, including earlier silent state changes.
 
 After an upgrade audit and revalidate older scalar workspaces. There is no stable release yet.

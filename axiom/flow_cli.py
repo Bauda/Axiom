@@ -99,6 +99,11 @@ def command(args):
                 "input": data.decode() + "\n",
                 "output": Machine(flow).apply(data).decode(),
             }
+        case ["locate", path, cases]:
+            from .policy_examples import locate
+            from .policy_menu import MAX_LINE, load
+
+            return locate(read(path), load(cases, MAX_LINE))
         case ["suggest", path, cases] | ["suggest", path, cases, "-o", _]:
             from .policy_menu import offer
 

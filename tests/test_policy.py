@@ -11,7 +11,7 @@ from axiom.flow_runtime import Machine, encode
 from axiom.flow_verify import verify_flow
 from axiom.guard_region import Region
 from axiom.policy import Trace, change_guard, consistent, opportunities, possible
-from axiom.policy_examples import read_examples, suggestions
+from axiom.policy_examples import locate, read_examples, suggestions
 from axiom.policy_menu import stamp
 from axiom.reference import catalog
 from axiom.verify import Budget, z
@@ -256,6 +256,38 @@ class MenuTest(unittest.TestCase):
                 str(self.out),
             ]
         )
+
+    def test_locate_silent_write(self):
+        report = dispatch(["flow", "locate", str(self.old), str(self.data)])
+        self.assertEqual(report["status"], "located")
+        self.assertEqual(report["locations"], ["save"])
+        self.assertEqual(report["source"], self.base.identity)
+        self.assertGreater(report["solver_calls"], 0)
+        self.assertEqual(
+            report["mismatches"],
+            [
+                {"history": 1, "step": 2, "rule": "read", "actual": [1, 0]},
+            ],
+        )
+        self.assertEqual(self.old.read_bytes(), self.before)
+        self.assertFalse(self.out.exists())
+
+    def test_matched_and_unexplained_histories(self):
+        examples = json.loads(cart())
+        examples["histories"][0][1][1] = [1, 0]
+        passing = locate(self.base, json.dumps(examples).encode())
+        self.assertEqual(passing["status"], "matched")
+        self.assertEqual(passing["mismatches"], [])
+        self.assertEqual(passing["locations"], [])
+        examples["histories"].extend([[[[0, 0, 0], [5, 1]]], [[[1, 1, 1], [3, 0]]]])
+        result = locate(self.base, json.dumps(examples).encode())
+        self.assertEqual(result["status"], "unlocated")
+        self.assertEqual(result["locations"], [])
+        self.assertEqual([x["history"] for x in result["mismatches"]], [2, 3])
+        with self.assertRaisesRegex(Fault, "input"):
+            locate(self.base, cart().replace(b"0, 2, 1", b"2, 2, 1"))
+        with self.assertRaisesRegex(Fault, "unverified"):
+            locate(self.base, cart(), timeout_ms=0)
 
     def test_agent_recipe(self):
         receipt = self.pick(3)

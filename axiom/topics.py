@@ -85,6 +85,10 @@ SEQUENCE = {
 }
 
 FLOW = {
+    "locate": (
+        "FILE EXAMPLES",
+        "Find nonfinal conditions that might explain all failing histories. Report the first wrong reply per failure. A rule changing a stored row earlier can be responsible. No search or write. See recipe.policy.",
+    ),
     "suggest": (
         "FILE EXAMPLES [-o NEW_MENU]",
         "Find changes to one existing rule guard. Use request and histories in the examples JSON. The numbered options are advisory. Save the menu to use flow.pick. See recipe.policy.",
@@ -725,6 +729,7 @@ def records():
         id="recipe.policy",
         summary="Use reported traces to change one existing nonfinal condition. Write a UTF-8 JSON object with request and histories. Each history starts at zero and lists pairs of input and expected output arrays. Omit the schema number. Use JSON booleans. Append text after numeric inputs if declared.",
         syntax=[
+            "axc flow locate FILE EXAMPLES",
             "axc flow suggest FILE EXAMPLES -o NEW_MENU",
             "axc flow pick FILE EXAMPLES NEW_MENU 3 -o CHANGED",
             'axc flow compare FILE CHANGED --except "account == 2"',
@@ -739,6 +744,7 @@ def records():
         limits="1 to 16 histories, 64 admitted events total. Search is incomplete. Zero choices may mean the examples already pass or a different kind of change is necessary. A screened option has no publication proof. Use a fresh name and the exact same inputs and compiler to save a choice.",
         aliases=["suggestions", "guard repair", "policy changes"],
         related=[
+            "flow.locate",
             "flow.suggest",
             "flow.pick",
             "flow.edit",
@@ -762,7 +768,7 @@ def records():
             related=["cli.flow", "language.flow", "language.rows", "language.frames"]
             + (["language.journal"] if name in ("journal", "run", "migrate") else [])
             + (["language.compatibility"] if name in ("compare", "migrate") else [])
-            + (["recipe.policy"] if name in ("suggest", "pick") else []),
+            + (["recipe.policy"] if name in ("locate", "suggest", "pick") else []),
         )
     for name, (args, summary) in MODULE.items():
         yield dict(

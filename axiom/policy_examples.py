@@ -7,7 +7,9 @@ from .core import BOUNDS, Fault, digest
 from .distinguish import probes
 from .flow import array, number, obj
 from .flow_runtime import Rejected, decode, encode, indices, sample_frame
+from .flow_verify import verify_flow
 from .guard_search import search
+from .policy import opportunities
 from .session import decode as read_json
 
 
@@ -63,7 +65,28 @@ def admitted(flow, histories):
                 raise Fault("input", f"histories/{i}/{j}", expected="admitted event") from e
 
 
-def suggestions(flow, data, *, limit=6, timeout_ms=10000, screen=True, specialize=True):
+def locate(flow, data, *, timeout_ms=10000):
+    """Report necessary repair locations without enumerating edits."""
+    _, examples = read_examples(flow, data)
+    baseline = verify_flow(flow, timeout_ms)
+    if baseline["status"] != "proved":
+        raise Fault("unverified", "policy", detail=baseline)
+    admitted(flow, examples)
+    mismatches = []
+    sites = opportunities(flow, examples, mismatches=mismatches)
+    return {
+        "status": "located" if sites else "unlocated" if mismatches else "matched",
+        "source": flow.identity,
+        "locations": [flow.rules[i].name for i in sites],
+        "mismatches": mismatches,
+        "solver_calls": baseline["solver_calls"],
+        "scope": "possible locations for one guard, including earlier silent writes",
+    }
+
+
+def suggestions(
+    flow, data, *, limit=6, timeout_ms=10000, screen=True, specialize=True, variant="current"
+):
     start = time.perf_counter()
     request, examples = read_examples(flow, data)
     try:
@@ -75,6 +98,7 @@ def suggestions(flow, data, *, limit=6, timeout_ms=10000, screen=True, specializ
             timeout_ms=timeout_ms,
             screen=screen,
             specialize=specialize,
+            variant=variant,
         )
         contrasts, info = probes(flow, examples, options, request)
     except Rejected as e:
