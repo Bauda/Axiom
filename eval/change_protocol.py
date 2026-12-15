@@ -2,6 +2,7 @@
 
 from .change_judge import declaration
 from .changes import CASES
+from .local import CONFIG as CONFIG
 
 STUDY = "changes-007"
 SEED = 71037
@@ -42,3 +43,22 @@ def request(task, arm):
         {"role": "system", "content": instruction + COMMON},
         {"role": "user", "content": information + "\n" + declaration(task, arm == "rust")},
     ]
+
+
+SETTINGS = {"temperature": 0, "cache_prompt": False, "thinking": False}
+
+
+def grammar(task, arm):
+    return None
+
+
+def limit(arm):
+    return LIMIT
+
+
+def estimate(arm):
+    return 60
+
+
+def generate(client, messages, task, arm):
+    return client.chat(messages, seed=SEED, limit=LIMIT, timeout=TIMEOUT)

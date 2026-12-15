@@ -15,11 +15,11 @@ from pathlib import Path
 from axiom import VERSION
 from axiom.core import digest
 
+from . import change_protocol as changes
 from .change_judge import grade_one
-from .change_protocol import LIMIT, SEED, STUDY, TIMEOUT, VIEWS, request
 from .changes import CASES, prepared
 from .ledger import claim, get, put, writer
-from .local import CONFIG, MODEL_ID, MODEL_SHA, sha, worker
+from .local import MODEL_ID, MODEL_SHA, sha, worker
 from .metrics import board_samples, peak_rss
 from .pilot import timestamp
 
@@ -28,23 +28,26 @@ DEADLINE = 90
 TASKS = {t.name: t for t in CASES}
 
 
-def schedule():
+def schedule(study=changes):
     tasks = list(CASES)
-    random.Random(SEED).shuffle(tasks)
+    random.Random(study.SEED).shuffle(tasks)
     rows = []
     for i, t in enumerate(tasks):
-        arms = list(VIEWS)
+        arms = list(study.VIEWS)
         j = i % len(arms)
         for arm in arms[j:] + arms[:j]:
             row = {
                 "task": t.name,
                 "family": t.family,
                 "arm": arm,
-                "seed": SEED,
+                "seed": study.SEED,
                 "task_id": digest("task", t.public),
-                "prompt_id": digest("messages", request(t, arm)),
+                "prompt_id": digest("messages", study.request(t, arm)),
             }
-            row["id"] = digest("job", [STUDY, row, MODEL_SHA, LIMIT])
+            grammar = study.grammar(t, arm)
+            if grammar is not None:
+                row["grammar_id"] = digest("gbnf", grammar)
+            row["id"] = digest("job", [study.STUDY, row, MODEL_SHA, study.limit(arm)])
             rows.append(row)
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("duplicate change task")
@@ -61,61 +64,59 @@ def sources():
     return {f.as_posix(): sha(f) for f in sorted(files)}
 
 
-def plan():
-    rows = schedule()
+def plan(study=changes):
+    rows = schedule(study)
     return {
-        "study": STUDY,
+        "study": study.STUDY,
         "model": MODEL_ID,
         "tasks": len(TASKS),
-        "views": VIEWS,
+        "views": study.VIEWS,
         "calls": len(rows),
         "repeats": 1,
-        "seed": SEED,
+        "seed": study.SEED,
         "id": digest("order", rows),
-        "max_tokens_each": LIMIT,
-        "max_output_tokens": LIMIT * len(rows),
-        "request_deadline_s": TIMEOUT,
+        "max_tokens_each": {arm: study.limit(arm) for arm in study.VIEWS},
+        "max_output_tokens": sum(study.limit(r["arm"]) for r in rows),
+        "request_deadline_s": study.TIMEOUT,
         "combined_deadline_s": DEADLINE,
         "input_token_estimate": math.ceil(
-            sum(len(json.dumps(request(t, a))) for t in CASES for a in VIEWS) / 3
+            sum(len(json.dumps(study.request(t, a))) for t in CASES for a in study.VIEWS) / 3
         ),
-        "estimated_s": len(rows) * 60 / 50,
+        "estimated_s": sum(study.estimate(r["arm"]) for r in rows) / 50,
         "storage_mib_estimate": 32,
-        "basis": "three input characters per token and 60 generated at 50 tokens/s per request, grading excluded",
+        "basis": "three input characters per token and 60 answer tokens plus any reasoning allowance, at 50 tokens/s, grading excluded",
         "paid_cap": 0,
         "energy_kwh": None,
         "exclusions": ["hosted calls", "locked tasks", "replication"],
     }
 
 
-def configuration(server):
+def configuration(server, study=changes):
     return {
         "kind": "empirical",
-        "study": STUDY,
-        "plan": plan(),
-        "order": schedule(),
+        "study": study.STUDY,
+        "plan": plan(study),
+        "order": schedule(study),
         "sources": sources(),
         "weights": MODEL_SHA,
         "server": sha(server),
         "libraries": {p.name: sha(p) for p in sorted(server.resolve().parent.glob("*.dll"))},
-        "config": CONFIG,
-        "temperature": 0,
-        "cache_prompt": False,
-        "thinking": False,
+        "config": study.CONFIG,
+        "settings": study.SETTINGS,
         "host": platform.platform(),
         "python": platform.python_version(),
         "compiler": VERSION,
     }
 
 
-def manifest(root):
+def manifest(root, study=changes):
     m = get(root / "manifest.json", "manifest")
     if (
         m["kind"] != "empirical"
-        or m["study"] != STUDY
+        or m["study"] != study.STUDY
         or m["sources"] != sources()
-        or m["order"] != schedule()
-        or m["plan"] != plan()
+        or m["order"] != schedule(study)
+        or m["plan"] != plan(study)
         or m["weights"] != MODEL_SHA
     ):
         raise ValueError("ineligible or changed study")
@@ -135,8 +136,8 @@ def attempt(root, row):
     return r
 
 
-def record(client, row, session):
-    messages = request(TASKS[row["task"]], row["arm"])
+def record(client, row, session, study=changes):
+    messages = study.request(TASKS[row["task"]], row["arm"])
     if digest("messages", messages) != row["prompt_id"]:
         raise ValueError("prompt changed")
     start = time.monotonic()
@@ -155,9 +156,9 @@ def record(client, row, session):
         fields.update(stage="interrupted", reason="interrupted")
     else:
         try:
-            reply = client.chat(messages, seed=SEED, limit=LIMIT, timeout=TIMEOUT)
+            reply = study.generate(client, messages, TASKS[row["task"]], row["arm"])
             fields.update(stage="generated", reply=reply)
-            if time.monotonic() - start > TIMEOUT:
+            if time.monotonic() - start > study.TIMEOUT:
                 fields.update(stage="deadline", reason="timeout")
         except TimeoutError:
             fields.update(stage="deadline", reason="timeout")
@@ -171,13 +172,13 @@ def record(client, row, session):
     return fields
 
 
-def capture(args):
+def capture(args, study=changes):
     root = args.trial
-    m = configuration(args.server)
+    m = configuration(args.server, study)
     if args.cmd == "run":
         root.mkdir(parents=True, exist_ok=False)
         put(root / "manifest.json", "manifest", m)
-    elif m != manifest(root):
+    elif m != manifest(root, study):
         raise ValueError("attempt environment changed")
     with writer(root):
         pending = []
@@ -187,7 +188,7 @@ def capture(args):
                 attempt(root, row)
             elif (root / "claims" / row["id"]).exists():
                 # Never reissue a claimed request, including an unacknowledged one.
-                put(path, "attempt", record(None, row, None))
+                put(path, "attempt", record(None, row, None, study))
             else:
                 pending.append((row, path))
         if not pending:
@@ -198,7 +199,7 @@ def capture(args):
         start = time.monotonic()
         with (
             board_samples(session / "board.csv"),
-            worker(args.server, args.model, session / "worker.log") as client,
+            worker(args.server, args.model, session / "worker.log", config=study.CONFIG) as client,
         ):
             warm = client.chat(
                 [{"role": "user", "content": "Reply with the digit 1."}], limit=4, timeout=240
@@ -218,7 +219,7 @@ def capture(args):
             for i, (row, path) in enumerate(pending, 1):
                 if not claim(root / "claims" / row["id"], row):
                     raise ValueError("duplicate claim")
-                answer = record(client, row, session.name)
+                answer = record(client, row, session.name, study)
                 put(path, "attempt", answer)
                 print(i, len(pending), row["task"], row["arm"], answer["stage"], flush=True)
             put(
@@ -268,10 +269,10 @@ def grade_environment():
     }
 
 
-def score(root):
+def score(root, study=changes):
     if sys.platform != "linux":
         raise RuntimeError("run in the Linux judge environment")
-    m = manifest(root)
+    m = manifest(root, study)
     with writer(root):
         env = grade_environment()
         if (root / "judge.json").exists():
@@ -298,7 +299,7 @@ def score(root):
                 ):
                     raise ValueError("reference mismatch")
             a = attempt(root, row)
-            for view in VIEWS[row["arm"]]:
+            for view in study.VIEWS[row["arm"]]:
                 path = root / "grades" / (row["id"] + "-" + view + ".json")
                 if path.exists():
                     verdict(root, row, view, a)
@@ -334,6 +335,7 @@ def score(root):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--study", choices=("changes", "decoding"), default="changes")
     subs = parser.add_subparsers(dest="cmd", required=True)
     subs.add_parser("plan")
     for action in ("run", "resume"):
@@ -347,18 +349,21 @@ def main():
     export.add_argument("csv", type=Path)
     subs.add_parser("compare").add_argument("csv", type=Path)
     args = parser.parse_args()
+    study = changes
+    if args.study == "decoding":
+        from . import decoding as study
     if args.cmd == "plan":
-        print(json.dumps(plan(), indent=2))
+        print(json.dumps(plan(study), indent=2))
     elif args.cmd in ("run", "resume"):
-        capture(args)
+        capture(args, study)
     elif args.cmd == "score":
-        score(args.trial)
+        score(args.trial, study)
     else:
         from .comparison import compare, export_csv
 
         if args.cmd == "report":
-            export_csv(args.trial, args.csv)
-        print(json.dumps(compare(args.csv), indent=2))
+            export_csv(args.trial, args.csv, study)
+        print(json.dumps(compare(args.csv, study), indent=2))
 
 
 if __name__ == "__main__":

@@ -32,3 +32,7 @@ Run `python3 -m eval.contracts run ../contracts.csv` in the same Linux environme
 ## Prospective change comparison
 
 See [007](../research/007-design.md) before generating any answers. `python -m eval.trial plan` shows calls, limits and exclusions. `python -m eval.fixture` checks the offline protocol with a clearly labeled fake output. The tests reject it as experimental evidence. Keep the complete trial, including private logs and request data, outside Git.
+
+## Decoding policies
+
+`python -m eval.trial --study decoding plan` estimates the [008 development ablation](../research/008-design.md). It uses the same admitted change tasks. The frozen revisions in each report identify the exact compiler, prompts and eligibility rules for reproduction.

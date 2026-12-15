@@ -86,7 +86,7 @@ class Local:
 
 
 @contextmanager
-def worker(server, model, log):
+def worker(server, model, log, *, config=None):
     """Use only a trusted local server and the pinned model. Stop even on trial failure."""
     server, model = Path(server).resolve(strict=True), Path(model).resolve(strict=True)
     if sha(model) != MODEL_SHA:
@@ -124,7 +124,7 @@ def worker(server, model, log):
             str(port),
             "--api-key-file",
             str(keyfile),
-            *CONFIG,
+            *(CONFIG if config is None else config),
         ]
         with subprocess.Popen(
             cmd,

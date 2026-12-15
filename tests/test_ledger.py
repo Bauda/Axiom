@@ -81,3 +81,36 @@ class Ledger(unittest.TestCase):
         self.assertEqual(r["seconds_per_pass_ratio"], [0.25] * 3)
         r = paired({"x": [((1, 1, 1), (0, 1, 1))]}, repeats=5)
         self.assertEqual(r["tokens_per_pass_ratio"], [None] * 3)
+
+    def test_decoding_arms(self):
+        from eval import decoding
+        from eval.sampling import complete
+
+        p = plan(decoding)
+        self.assertEqual(p["calls"], 320)
+        self.assertEqual(p["max_output_tokens"], 122880)
+        for t in CASES:
+            for profile in ("greedy", "sample"):
+                edit = profile + "-edit"
+                typed = profile + "-typed"
+                self.assertEqual(decoding.request(t, edit), decoding.request(t, typed))
+                self.assertIsNone(decoding.grammar(t, edit))
+                self.assertIn("root ::=", decoding.grammar(t, typed))
+            self.assertNotIn("reason-typed", decoding.VIEWS)
+
+        class Fake:
+            def request(self, route, payload, timeout):
+                return {
+                    "choices": [
+                        {
+                            "message": {"content": "1", "reasoning_content": "private-test-string"},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 37},
+                }
+
+        r = complete(Fake(), [], "reason")
+        self.assertTrue(r["reasoning_present"])
+        self.assertNotIn("private-test-string", str(r))
+        self.assertEqual(r["usage"]["completion_tokens"], 37)

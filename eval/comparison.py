@@ -8,8 +8,8 @@ from collections import Counter, defaultdict
 
 from axiom.core import digest
 
+from . import change_protocol as changes
 from .analysis import percentile
-from .change_protocol import LIMIT, PAIRS, STUDY, VIEWS
 from .ledger import get
 from .trial import ADMISSION, DEADLINE, attempt, manifest, schedule, verdict
 
@@ -18,15 +18,15 @@ def ms(x):
     return round(x * 1000, 3) if x is not None else ""
 
 
-def export_csv(root, path):
-    m = manifest(root)
+def export_csv(root, path, study=changes):
+    m = manifest(root, study)
     env = get(root / "judge.json", "judge")
     rows = []
     for job in m["order"]:
         a = attempt(root, job)
         reply = a.get("reply", {})
         usage = reply.get("usage", {})
-        for view in VIEWS[job["arm"]]:
+        for view in study.VIEWS[job["arm"]]:
             g = verdict(root, job, view, a)
             if g["judge_id"] != digest("judge", env):
                 raise ValueError("judge mismatch")
@@ -35,7 +35,7 @@ def export_csv(root, path):
             rows.append(
                 dict(
                     kind="empirical",
-                    study=STUDY,
+                    study=study.STUDY,
                     task=job["task"],
                     family=job["family"],
                     generation=job["arm"],
@@ -44,6 +44,9 @@ def export_csv(root, path):
                     outcome=g["outcome"],
                     cause=g.get("detail", {}).get("detail", {}).get("code", ""),
                     stop=reply.get("stop", ""),
+                    reasoning=reply.get("reasoning_present", False),
+                    grammar_bytes=reply.get("grammar_bytes", 0),
+                    grammar_ms=reply.get("grammar_ms", 0),
                     inputs=g.get("cases", ""),
                     input=usage.get("prompt_tokens", ""),
                     output=usage.get("completion_tokens", ""),
@@ -58,20 +61,20 @@ def export_csv(root, path):
                     solver_calls=intent.get("solver_calls", ""),
                 )
             )
-    validate(rows)
+    validate(rows, study)
     with path.open("x", newline="", encoding="ascii") as f:
         out = csv.DictWriter(f, fieldnames=rows[0], lineterminator="\n")
         out.writeheader()
         out.writerows(rows)
 
 
-def validate(rows):
-    jobs = {(j["id"], v): j for j in schedule() for v in VIEWS[j["arm"]]}
+def validate(rows, study=changes):
+    jobs = {(j["id"], v): j for j in schedule(study) for v in study.VIEWS[j["arm"]]}
     with ADMISSION.open() as f:
         counts = {r["task"]: int(r["inputs"]) for r in csv.DictReader(f)}
     seen = {}
     for r in rows:
-        if r.get("kind") != "empirical" or r.get("study") != STUDY:
+        if r.get("kind") != "empirical" or r.get("study") != study.STUDY:
             raise ValueError("ineligible record")
         job = jobs.pop((r["id"], r["view"]), None)
         if (
@@ -94,7 +97,7 @@ def validate(rows):
             raise ValueError("invalid acceptance")
         counts_token = tuple(int(r[k]) for k in ("input", "output", "cached"))
         n, m, c = counts_token
-        if n < 1 or not 0 <= m <= LIMIT or not 0 <= c <= n:
+        if n < 1 or not 0 <= m <= study.limit(job["arm"]) or not 0 <= c <= n:
             raise ValueError("invalid token accounting")
         shared = (timing[0], counts_token, r["stop"])
         if seen.setdefault(job["id"], shared) != shared:
@@ -174,22 +177,24 @@ def summary(rows):
     )
 
 
-def compare(path):
+def compare(path, study=changes):
     with path.open(encoding="ascii") as f:
         rows = list(csv.DictReader(f))
-    validate(rows)
+    validate(rows, study)
     by_task = {(r["task"], r["view"]): r for r in rows}
     by_method = {
-        v: summary([r for r in rows if r["view"] == v]) for arms in VIEWS.values() for v in arms
+        v: summary([r for r in rows if r["view"] == v])
+        for arms in study.VIEWS.values()
+        for v in arms
     }
     results = {}
-    for a, b in PAIRS:
+    for a, b in study.PAIRS:
         groups = defaultdict(list)
         for t in (r for r in rows if r["view"] == a):
             groups[t["family"]].append((observation(t), observation(by_task[t["task"], b])))
         results[a + "/" + b] = paired(groups)
     return {
-        "study": STUDY,
+        "study": study.STUDY,
         "requests": len(set(r["id"] for r in rows)),
         "methods": by_method,
         "paired": results,
