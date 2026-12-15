@@ -1,0 +1,14 @@
+[
+  ["debit", "amount:u32 debit:u32 -> u32", "Subtract debit from amount, flooring at zero."],
+  ["splice", "size:u32 offset:u32 take:u32 -> u32", "Return the count of items that can be taken from offset in a list of size items. Never exceed take. An offset at or beyond size gives zero."],
+  ["enabled", "active:bool muted:bool admin:bool -> bool", "Allow active users who are either administrators or not muted. Inactive users are always denied."],
+  ["quota", "used:u32 limit:u32 requested:u32 -> bool", "Return whether used plus requested is at most limit. Values are mathematical numbers. Already over limit means false even for zero requests."],
+  ["dist", "a:u32 b:u32 -> u32", "Compute the absolute difference of a and b."],
+  ["inclusive", "x:u32 start:u32 end:u32 -> bool", "Check membership in the closed interval from start through end. Reversed ends give false."],
+  ["chunks", "count:u32 -> u32", "Return how many blocks of capacity 8 are needed for count items. Round up partial blocks."],
+  ["discount", "price:u32 member:bool -> u32", "Members pay price minus one tenth of the price rounded down. Everyone else pays the full price."],
+  ["bump", "counter:u32 -> u32", "Increment counter by one, keeping it unchanged at its maximum."],
+  ["remainder", "n:u32 step:u32 -> u32", "If step is zero return n. Otherwise return the remainder when n is divided by step."],
+  ["between", "a:u32 b:u32 c:u32 -> u32", "Return the middle value after sorting a, b and c. Support ties."],
+  ["lease", "expiry:u32 now:u32 grace:u32 -> bool", "Allow if now is at most expiry plus grace. The mathematical sum can exceed the type maximum."]
+]

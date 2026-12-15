@@ -21,6 +21,6 @@ The last input pair gives `2147483647`. After installation these commands work o
 
 ## Status
 
-The development build checks, executes and verifies pure scalar definitions. Both examples pass full-domain verification. A typed body may still fail its contract. Native output and agent trials are in development.
+The development build checks, executes and verifies pure scalar definitions. Both examples pass full-domain verification. A typed body may still fail its contract. [The first local Qwen pilot](research/001-first-contact.md) solved 0/12 public tasks with the original reference card. Native output and interface experiments are in development.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md). No license has been selected. No additional permission to use, modify or redistribute is granted here.

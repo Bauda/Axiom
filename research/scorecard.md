@@ -2,6 +2,8 @@
 
 ## 2026-12-15 · Public development cases
 
+[First contact](001-first-contact.md) found zero accepted answers in either one-shot local arm. This is a failure of the initial interface on 12 development tasks. These results have no frontier control.
+
 Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 ordered u8 pairs with the lower endpoint first, direct addition overflows on 16,384. Halving first loses a unit on 8,256. Adding half the gap to the lower endpoint has zero failures. This is exhaustive interpreter evidence for one small domain. It says nothing about model quality.
 
 | Target | Current evidence |
