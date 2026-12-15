@@ -43,3 +43,7 @@ One generation per task and arm, all 200 sealed before grading, no retries, 30,0
 The table sums measured request and grading times. It excludes shared setup, writing or admitting the reference solutions, precomputing the previous answer for conventional tools, and time between batches. Python has a smaller build cost. Rust includes isolated compilation per candidate. There were no paid calls. Incremental wall energy, monetary cost per success and operator labor are unmeasured.
 
 Recompute with `python -m eval.trial compare research/007-attempts.csv` using this revision or the frozen runner. The [design](007-design.md) gives full replication commands. These are one-shot public scalar tasks with no interactive test feedback, independent holdout or frontier arm. Next test improved requirement elicitation and a stronger local reasoning baseline. Preserve conventional controls with the same tool information.
+
+## Later diagnostic replay
+
+The [mask replay](007-mask-replay.csv) reran all 80 captured Axiom proposals under a newer editor and verifier. We accepted `word & ~mask` for two u32 operands and kept bounded comparisons in bit-vector form through synthesis. The bit-set timeout and bit-clear syntax failure became passes. All 78 other outcomes were unchanged. This yielded 13 compact and 11 full-context passes, equaling the two matched fallbacks. This diagnostic used known failures. It does not replace the results above. Reproduce on a local frozen trial with `python3 -m eval.change_replay TRIAL NEW.csv` using the revision containing the replay script.

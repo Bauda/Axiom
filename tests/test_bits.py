@@ -124,3 +124,38 @@ class Bits(unittest.TestCase):
         # A capped value cannot stand in for the actual product in an integer result.
         with self.assertRaises(Fault):
             revise(word("?", "u32"), "return x*y")
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_mask_repairs(self):
+        base = parse("def f x:u32 change:bool -> u32 effects pure body x")
+        for mask in (1, 31, 2**31):
+            set_bit, _ = revise(
+                base, f"if change and (x & {mask}) == 0: return x | {mask}", delta=True
+            )
+            clear, _ = revise(base, f"if change: return x & ~{mask}", delta=True)
+            for x in (0, 1, 7, 8, 15, 31, 255, 2**31, 2**32 - 1):
+                for flag in (True, False):
+                    self.assertEqual(
+                        run(set_bit, (x, flag)), x | mask if flag and (x & mask) == 0 else x
+                    )
+                    self.assertEqual(run(clear, (x, flag)), x & ~mask if flag else x)
+        with self.assertRaises(Fault):
+            revise(base, "return ~x")
+        with self.assertRaises(Fault):
+            revise(base, "return x & ~4294967296")
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_logical_intermediates_do_not_wrap(self):
+        for term in ("add int x 4294967296", "int 4294967296", "int -1", "sub int x 4294967296"):
+            proof = verify(
+                parse(f"def f x:u32 -> u32 effects pure post eq int result {term} body bor x 0")
+            )
+            self.assertEqual(proof["code"], "postcondition", proof)
+            self.assertTrue(proof["replayed"])
+        from axiom.synthesis import solve
+
+        err = solve(
+            parse("def f x:u32 -> u32 effects pure post eq band result 2147483647 0 body ?")
+        )
+        self.assertEqual(err["code"], "ambiguous", err)
+        self.assertEqual(set(err["alternatives"]), {0, 2**31})

@@ -53,6 +53,11 @@ def project(d, node, mode):
         if remaining < 0:
             raise Fault("limit", resource="bitwise expression")
         if isinstance(n, ast.BinOp) and type(n.op) in BIT:
+            if isinstance(n.op, ast.BitAnd):
+                for mask, word in ((n.left, n.right), (n.right, n.left)):
+                    if isinstance(mask, ast.UnaryOp) and isinstance(mask.op, ast.Invert):
+                        # The uncomplemented u32 operand clears all bits above bit 31.
+                        return f"band {bit_tree(word)} bxor {bit_tree(mask.operand)} 4294967295"
             return f"{BIT[type(n.op)]} {bit_tree(n.left)} {bit_tree(n.right)}"
         if isinstance(n, ast.Name) and n.id in names and names[n.id] != "bool":
             return "to_u32 " + n.id

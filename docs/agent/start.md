@@ -19,3 +19,5 @@ With one body hole run `axc solve examples/coverage.ax --preserve examples/selec
 For a whole function use `axc put examples/midpoint.ax --function "return (lo+hi)//2" --json`. To state only a change use `axc put examples/selection.ax --delta "if all_areas: return paid" --json`. Other inputs retain the old result, available as `previous`. Both commands recheck the original interface. For multiline edits supply `-` instead of the quoted code and send the code on stdin.
 
 Use `bor shl hi 8 lo` on two u32 parameters bounded by 255 to pack two bytes. In `--function` use `return (hi << 8) | lo`. Check the shift count first, then bound the high field to avoid overflow. A local initialized with `n = 0` can later use `n += 1`.
+
+To clear unsigned bits in a mathematical function edit, use `return word & ~mask`. Both operands must fit u32. A standalone mathematical complement is unsupported.

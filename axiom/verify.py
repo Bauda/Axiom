@@ -32,7 +32,21 @@ def from_bits(value):
 def word(value, width):
     if from_bits(value) and value.arg(0).size() == width:
         return value.arg(0)
+    if z.is_app_of(value, z.Z3_OP_ITE):
+        test, yes, no = value.children()
+        return z.If(test, word(yes, width), word(no, width))
     return z.Int2BV(value, width)
+
+
+def unsigned_width(e):
+    """Only direct widenings retain their machine bounds in logical arithmetic."""
+    if e.op == "int":
+        e = e.args[0]
+    if e.ty in ("u8", "u32"):
+        return BOUNDS[e.ty][1].bit_length()
+    if e.op == "lit" and e.ty != "bool" and 0 <= e.value < 2**32:
+        return 32
+    return 0
 
 
 def domain(value, ty):
@@ -102,15 +116,14 @@ class Encoder:
         if op == "or":
             return z.Or(a, self.expr(e.args[1], env, at + "/1", z.And(active, z.Not(a))))
         b = self.expr(e.args[1], env, at + "/1", active)
-        # A checked unsigned comparison sees two values of the same width.
-        # Keep bit-vector expressions intact across these boundaries.
-        arg_type = e.args[0].ty
+        # Never truncate a mathematical intermediate. Both operands must have
+        # a known unsigned range at this exact comparison site.
         if (
             op in ("eq", "ne", "lt", "gt", "le", "ge")
-            and arg_type in ("u8", "u32")
             and (from_bits(a) or from_bits(b))
+            and all(map(unsigned_width, e.args))
         ):
-            width = BOUNDS[arg_type][1].bit_length()
+            width = max(map(unsigned_width, e.args))
             x, y = word(a, width), word(b, width)
             if op == "eq":
                 return x == y
@@ -223,7 +236,7 @@ def verify(d: Definition, timeout_ms=3000):
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v2", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v3", solver, timeout_ms])
 
     def finish(status, **fields):
         return {

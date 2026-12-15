@@ -3,10 +3,10 @@
 from dataclasses import replace
 
 from . import VERSION
-from .core import TRUE, Definition, Expr, Fault, digest
+from .core import BITS, BOUNDS, TRUE, Definition, Expr, Fault, digest
 from .evaluate import evaluate, inputs, run
 from .parse import MAX_BYTES, parse
-from .verify import Budget, Encoder, variable, verify, z
+from .verify import Budget, Encoder, variable, verify, word, z
 
 
 def zero(ty):
@@ -256,7 +256,16 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
             keep = enc.contract(d, prior)
         else:
             keep = z.BoolVal(False)
-        ambiguous = budget.query(given, z.Not(keep), valid, enc.contract(d, b), a != b)
+
+        def distinct(lhs, rhs):
+            # Only called under two checked result domains. At that width
+            # conversion is injective, including the unsigned high bit.
+            if d.ret in ("u8", "u32") and any(n.op in BITS for _, n in d.post.walk()):
+                width = BOUNDS[d.ret][1].bit_length()
+                return word(lhs, width) != word(rhs, width)
+            return lhs != rhs
+
+        ambiguous = budget.query(given, z.Not(keep), valid, enc.contract(d, b), distinct(a, b))
         if ambiguous is not None:
             xs = enc.concrete(ambiguous, enc.x)
             pair = enc.concrete(ambiguous, (a, b))
@@ -298,7 +307,7 @@ def solve(d: Definition, old: Definition | None = None, *, timeout_ms=3000, stra
                 continue
             if old:
                 new = enc.expr(candidate.body, enc.x, "candidate")
-                diff = budget.query(given, keep, new != prior)
+                diff = budget.query(given, keep, distinct(new, prior))
                 if diff is not None:
                     xs = enc.concrete(diff, enc.x)
                     original = run(old, xs)

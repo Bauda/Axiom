@@ -11,5 +11,6 @@
 - Added `solve` with ambiguity witnesses and optional preservation of all legal prior results.
 - Added finite function edits and explicit partial changes with verified fallback.
 - Added checked unsigned bit operations, arithmetic updates to locals and proved alternatives for large product comparisons.
+- Supported masked complement in mathematical edits and reduced bit-vector translation overhead in synthesis.
 
 There is no stable release yet.
