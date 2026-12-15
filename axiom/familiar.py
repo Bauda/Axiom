@@ -119,6 +119,48 @@ def captured(d):
     return anchor(d.body)
 
 
+def prior_call(node):
+    return (
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "prior"
+    )
+
+
+def prior_equation(d, view, call):
+    """Expand simultaneous keyword updates into guarded uses of the pinned function."""
+    if call.args or "prior" in d.names:
+        raise Fault("prior_call", "return", expected="keyword arguments only, no shadowing")
+    if not call.keywords:
+        return "true"
+    actual = list(d.names)
+    guards = []
+    seen = set()
+    for keyword in call.keywords:
+        name = keyword.arg
+        if name not in d.names or name in seen:
+            raise Fault("prior_call", "return", expected=list(d.names), field=name)
+        seen.add(name)
+        i = d.names.index(name)
+        ty = d.types[i]
+        value = project(view, keyword.value, "logic")
+        actual[i] = join("and true" if ty == "bool" else "to_" + ty, value)
+        # Each supplied value must fit, including arguments unused by the callee.
+        guards.append(join("eq", actual[i], actual[i]))
+
+    def expand(node):
+        if node.op == "var":
+            return actual[node.value]
+        if node.op == "lit":
+            return node.text(())
+        return join(node.op, *(expand(child) for child in node.args))
+
+    guards.append(expand(d.pre))
+    value = expand(captured(d))
+    equation = join("eq result" if d.ret == "bool" else "eq int result int", value)
+    for check in reversed(guards):
+        equation = join("and", check, equation)
+    return equation
+
+
 def contract(d, text, *, delta=False):
     """Translate total or fall-through edits to a fixed relational goal over the original inputs."""
     if delta and ("previous" in d.names or d.holes):
@@ -134,6 +176,23 @@ def contract(d, text, *, delta=False):
     budget = 192
     lhs = "result" if d.ret == "bool" else "int result"
 
+    def returns(expr):
+        if delta:
+            if isinstance(expr, ast.Name) and expr.id == "previous":
+                return "true"
+            if prior_call(expr):
+                return prior_equation(d, view, expr)
+            if isinstance(expr, ast.IfExp) and any(prior_call(n) for n in ast.walk(expr)):
+                return join(
+                    "if",
+                    project(view, expr.test, "logic"),
+                    returns(expr.body),
+                    returns(expr.orelse),
+                )
+        if any(prior_call(n) for n in ast.walk(expr)):
+            raise Fault("prior_call", "return")
+        return join("eq", lhs, project(view, expr, "logic"))
+
     def go(todo, env):
         nonlocal budget
         budget -= 1
@@ -144,10 +203,7 @@ def contract(d, text, *, delta=False):
         stmt, *rest = todo
         sub = Substitute(env)
         if isinstance(stmt, ast.Return):
-            expr = sub.apply(stmt.value)
-            if delta and isinstance(expr, ast.Name) and expr.id == "previous":
-                return "true"
-            return join("eq", lhs, project(view, expr, "logic"))
+            return returns(sub.apply(stmt.value))
         if isinstance(stmt, ast.If):
             cond = project(view, sub.apply(stmt.test), "logic")
             yes = go(stmt.body + rest, env)
@@ -161,6 +217,8 @@ def contract(d, text, *, delta=False):
         else:
             name = stmt.targets[0].id
             value = stmt.value
+        if delta and name == "prior":
+            raise Fault("prior_call", "local")
         if name in ("min", "max", "abs", "previous") or len(name) > 63:
             raise Fault("bad_name", "local", name=name[:64])
         expr = sub.apply(value)

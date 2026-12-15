@@ -99,6 +99,11 @@ RECOVERY = {
         "Stop writes, preserve evidence and audit a trusted backup with an external event digest.",
         "store.audit",
     ),
+    "prior_call": (
+        "Invalid call to the original version",
+        "In a delta, return prior() or prior(field=value) with distinct original parameter names. Use a direct return or conditional return. Avoid shadowing prior.",
+        "edit.delta",
+    ),
     "domain_change": (
         "Incompatible preservation domains",
         "Use a verified base with matching parameter types, return type and precondition.",

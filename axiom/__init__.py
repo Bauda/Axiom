@@ -1,3 +1,3 @@
 """Axiom language tools."""
 
-VERSION = "0.1.0.dev6"
+VERSION = "0.1.0.dev7"

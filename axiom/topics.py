@@ -194,7 +194,7 @@ EDIT = {
         {"text": "if x > 9: return 9\nreturn x"},
     ),
     "delta": (
-        "Use a Python-style function body with mathematical expressions. Return a new result on changed paths only. Falling through keeps previous, the verified original result. In a full definition append previous as the last parameter. Both intent and contract must verify.",
+        "Use a Python-style function body with mathematical expressions. Return a new result on changed paths only. Falling through keeps previous, the verified original result. In a full definition append previous as the last parameter. Return prior(field=value) to run the original with updated inputs. Both intent and contract must verify.",
         {"text": "if x > 9: return 9"},
     ),
     "solve": (
@@ -351,6 +351,17 @@ def records():
         related=["contracts.pre", "conversion.int", "cli.verify"],
     )
     yield dict(
+        id="recipe.prior",
+        summary="Save the source as fare.ax. Run axc put fare.ax --delta with the change text. Only a direct return or conditional return may use prior. It calls the verified original with simultaneous keyword updates. Omitted inputs retain their original values even after local rebinding.",
+        source="def fare ride:u8 fee:u8 waive:bool -> u8 effects pure pre le fee 10 body add min ride 240 fee",
+        change="if waive: return prior(fee=0)",
+        args=[60, 6, True],
+        result=66,
+        after=60,
+        limits="Every updated argument must fit its original type. The original precondition must hold at the new arguments. The returned value must meet the existing postcondition at the original call. Expansion counts toward expression limits. No recursion or new effects.",
+        related=["edit.delta", "error.prior_call", "error.intent_unproved"],
+    )
+    yield dict(
         id="recipe.enumerate",
         summary="Save the source as field.ax. Check all 256 inputs with axc verify field.ax --enumerate. Expect proved with pre_checked 256, admitted 128, executed 128. Compare to the separate symbolic verifier without --enumerate.",
         source="def field code:u8 -> u8 effects pure pre lt code 128 post eq band result 15 band code 15 body to_u8 bxor to_u32 code 32",
@@ -481,6 +492,8 @@ def records():
     for mode in MODES:
         summary, fields = EDIT[mode]
         related = ["session.patch"]
+        if mode == "delta":
+            related.append("recipe.prior")
         if mode in ("infix", "math", "function", "delta"):
             related.append("language.familiar")
         yield dict(

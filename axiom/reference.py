@@ -10,8 +10,8 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev5"
-VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", "0.1.0.dev3", "0.1.0.dev4", PREVIOUS, VERSION)
+PREVIOUS = "0.1.0.dev6"
+VERSIONS = ("0.1.0.dev1", "0.1.0.dev2", "0.1.0.dev3", "0.1.0.dev4", "0.1.0.dev5", PREVIOUS, VERSION)
 ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
 OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
 
@@ -89,10 +89,17 @@ def migration(since):
                 [
                     "Use module.revise to verify successive changes to one module body. Saving requires an owner-selected new output path and a full independent rebuild."
                 ]
-                if since != "0.1.0.dev5"
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev5")
                 else []
             ),
-            "Use verify FILE --enumerate for an independent finite proof. Familiar edits now accept literal set and list membership and boolean xor.",
+            *(
+                [
+                    "Use verify FILE --enumerate for an independent finite proof. Familiar edits now accept literal set and list membership and boolean xor."
+                ]
+                if since != "0.1.0.dev6"
+                else []
+            ),
+            "In a delta, return prior(field=value) to rerun the original with updated inputs. The local name prior is now reserved in delta edits.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

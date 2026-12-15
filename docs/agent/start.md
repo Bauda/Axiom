@@ -56,3 +56,5 @@ For a small client repairing one editable binding, start with [guided edits](../
 To change a shared rule with an unchanged signature, use `axc module revise examples/parcel.axm rules.base -o changed.axm`. Send `{"op":"head"}` then `{"op":"edit","base":0,"body":"min units 175"}`. After a proved reply save with `{"op":"save","base":1}`. Persist the replies for review. The previous file is untouched. Get `recipe.revise` for rollback or see [live module revisions](../../spec/modules.md#live-module-revisions).
 
 For an independent check on a small input space run `axc verify FILE --enumerate --json`. Use `axc docs get recipe.enumerate` for the expected counts. An input product above 65,536 returns unsupported. In familiar edits, literal membership accepts tuples, sets and lists. Use `a ^ b` on booleans to require exactly one.
+
+When an existing calculation should see a different input, use a delta such as `if waive: return prior(fee=0)`. Original values fill omitted arguments. See `axc docs get recipe.prior` for the complete example and [the checks](../../spec/edits.md#reusing-an-earlier-calculation).

@@ -25,3 +25,11 @@ Both modes use [bounded synthesis](synthesis.md) on a temporary relation and rec
 Limits are 8,192 ASCII input characters, 512 syntax nodes and 192 visits to statement continuations, followed by core size limits on the expanded relation. Simplify the change if expansion exceeds these limits.
 
 `axc grammar FILE --delta` generates a bounded Python-style subset of partial edits for u32 and boolean definitions with Python-compatible names. Each completion has one to three one-line guarded returns. Conditions and results use in-scope names and type-directed syntax. The vocabulary bounds operator counts and decimal literals. The grammar alone cannot establish definition size limits, bitwise operand restrictions, safety, agreement with requirements or the original contract.
+
+## Reusing an earlier calculation
+
+A `--delta` body may return `prior()` or `prior(field=value, other=expr)`. This refers to the verified original, pinned before this edit. Use it as the whole return value or an arm of a conditional return. No positional arguments, repeated keywords, unpacking, nested calls to prior or calls from other expressions. If the original has a parameter named `prior` the helper is unavailable. Local assignments to `prior` in a delta are reserved.
+
+Keyword values are mathematical expressions evaluated in the calling scope. Each supplied argument must be defined and fit its declared type, even if the original ignores that parameter. All updates are simultaneous. Omitted arguments retain the entry inputs, including after a local variable has been rebound. The original precondition must hold at the substituted arguments. Its body has the original checked machine semantics. The resulting program must still satisfy the original postcondition on the **unmodified** inputs. These obligations apply on the path reaching the call. Failure, ambiguity, timeout and excessive expansion block the edit.
+
+The compiler expands the immutable previous definition in the temporary relation, with explicit argument checks and the substituted precondition. Synthesis proposes a replacement, then checks the relation and the unchanged contract. The resulting executable has no recursive call or dependency on a mutable name. With no arguments `prior()` is equivalent to returning `previous`. Use `axc docs get recipe.prior` for a runnable example.
