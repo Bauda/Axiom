@@ -17,8 +17,8 @@ Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 o
 | Target | Current evidence |
 | --- | --- |
 | Local vs frontier success and cost | Unmeasured |
-| Same model vs conventional tools, ablations | [014](014-results.md) checked edits versus Python functions −17.5 pp [−28.3, −6.7]. Same replies versus Python −10.0 [−16.7, −4.2]. Earlier [007](007-results.md) compact comparison +10 [−7.5, 27.5]. |
-| Time, energy, tokens and labor per change | 014 Axiom helper 2,136.3 tokens and 18.579 stage seconds per pass. Python 1,401.3 and 11.727. 011 guide 7,156 and 4.99 interaction seconds on different tasks. Full-machine energy, money and labor unmeasured. |
+| Same model vs conventional tools, ablations | [020](020-results.md) suggestions versus Python +3.33 pp [−5.00, 11.67]. Same choices in Python tied. [014](014-results.md) checked edits versus Python functions −17.5 pp [−28.3, −6.7]. Same replies versus Python −10.0 [−16.7, −4.2]. Earlier [007](007-results.md) compact comparison +10 [−7.5, 27.5]. |
+| Time, energy, tokens and labor per change | 020 suggestions 9,800 tokens and 56.58 stage seconds per pass. Located Python 6,283 and 35.09. 014 Axiom helper 2,136.3 tokens and 18.579 stage seconds per pass. Python 1,401.3 and 11.727. 011 guide 7,156 and 4.99 interaction seconds on different tasks. Full-machine energy, money and labor unmeasured. |
 | Native runtime and memory vs optimized Rust | [Five scalar kernels](004-scalar.md) took 0.949× [0.946, 0.952] matched Rust kernel time. RSS 1.000× at coarse resolution. Suite-wide parity unmeasured. |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | [011](011-results.md) 4/8 new repairs with a live menu, 5/8 with a repeated request, 3/8 with command grammar, 0/8 with raw JSON packet. [009](009-results.md) 0/8 per arm. |
@@ -50,6 +50,8 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [018 local memory](018-cache.md) cut mean peak server working set by 53.3% in an ABBA test with fixed one-digit replies. The new worker disables host-side prompt storage. Previous trials retain their measured resource costs.
 
 [019 guard search](019-policy.md) increased target coverage from 6/10 to 10/10 and first-choice accuracy from 5/10 to 7/10 on known calibration cases. Screening and full checks gave identical menus. The model's ability to select a correct option on new applications is a separate question.
+
+[020 stateful decisions](020-results.md) measured 16/120 with suggestions and contrasting histories, 12/120 writing a condition in Python and 21/120 with the location hint alone in Python. Checking all 198 offered choices showed only 15 of 40 requests could be solved by selection. An automatic first choice passed five.
 
 [021 compatibility replay](021-replay.md) recovered 23 previously correct Python replies at the checked boundary, from 102/360 to 125/360 with zero losses. The primary replay reached 58/120 versus the separate Python baseline at 67/120. Original trial outcomes remain unchanged.
 
