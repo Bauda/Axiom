@@ -1,0 +1,16 @@
+{
+  "administration": 10,
+  "commands": 16,
+  "diagnostics": 79,
+  "digest": "2af97bd6a1ba741824370451b6a8391e7cbfe63d5f35d7e5ec64ae4e0a18ebe4",
+  "edits": 7,
+  "examples": 29,
+  "operations": 15,
+  "operators": 26,
+  "records": 165,
+  "repairs": 16,
+  "schema": 1,
+  "status": "checked",
+  "types": 4,
+  "version": "0.1.0.dev2"
+}

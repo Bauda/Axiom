@@ -9,6 +9,7 @@ Use CPython 3.13 in a virtual environment on x86-64 Windows or Linux. For native
 ```sh
 python -m pip install ".[dev,verify,native]"
 axc docs start --json
+axc docs search "safe integer arithmetic" --budget 400 --json
 axc check examples/midpoint.ax --json
 axc run examples/midpoint.ax 0 4294967295 --json
 axc verify examples/midpoint.ax --json

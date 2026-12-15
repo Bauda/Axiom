@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import VERSION, card
+from . import VERSION
 from .core import Fault
 from .evaluate import run
 from .parse import MAX_BYTES, parse
@@ -36,8 +36,14 @@ def dispatch(args):
     match args:
         case ["version" | "--version"]:
             return {"version": VERSION}
-        case ["docs", "start"] | [] | ["--help"]:
-            return card.start()
+        case [] | ["--help"]:
+            from .reference import lookup
+
+            return lookup()
+        case ["docs", *parts]:
+            from .reference import command
+
+            return command(parts)
         case ["protocol"]:
             from .session import protocol
 

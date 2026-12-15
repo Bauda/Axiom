@@ -1,0 +1,391 @@
+"""Offline agent records. The CLI, session and index share this inventory."""
+
+from .card import EXAMPLE
+from .core import ARITH, ARITY, BITS, BOUNDS, LOGIC, ORDER, TYPES
+from .parse import MAX_ARGS, MAX_BYTES, MAX_DEPTH, MAX_NODES
+from .repairs import RECOVERY, example
+from .session import MODES, OPERATIONS
+
+CLI = {
+    "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
+    "docs": (
+        "[start | search QUERY | get ID | error CODE | index | changes --since VERSION | check]",
+        "Retrieve offline records. Options --type TYPE, --offset N, --limit N, --budget N and --version VERSION. Use --json last.",
+    ),
+    "protocol": ("", "Read the generated JSON Schema for all session requests."),
+    "session": (
+        "DB [--read NAME | --edit NAME]...",
+        "Owner starts a process with fixed grants. Send one JSON object per line. EOF discards drafts. Begin with hello or docs.",
+    ),
+    "store": (
+        "OP DB [ARGS]",
+        "Owner only. Manage verified snapshots. Save the event digest independently after writes.",
+    ),
+    "check": (
+        "FILE",
+        "Check structure and types. A draft can have holes. Only a separate verify discharges obligations.",
+    ),
+    "verify": (
+        "FILE [--timeout-ms 0..60000]",
+        "Prove safety and the written postcondition over the entire nonempty precondition. Default 3000 ms. Requires verify extra. Treat every status other than proved as unresolved or failed.",
+    ),
+    "fmt": (
+        "FILE",
+        "Get normalized prefix source including both effective contracts. The file stays unchanged.",
+    ),
+    "solve": (
+        "FILE [--preserve OLD]",
+        "Synthesize a unique answer to a contract with body ?. With OLD retain every legal prior output. A witness with two answers means ambiguous. Search is incomplete.",
+    ),
+    "compare": (
+        "BEFORE AFTER [--except GUARD]",
+        "Verify both at the same interface. Prove equal results outside a pure boolean prefix guard over the first definition's parameters. The protected domain must be nonempty.",
+    ),
+    "grammar": (
+        "FILE [--delta]",
+        "Bounded GBNF for prefix bodies at depth 5 with one numeric type plus bool. For u32 and bool use --delta for one to three guarded returns. Regenerate after signature changes. Always verify.",
+    ),
+    "put": (
+        "FILE MODE TEXT",
+        "Replace a body in memory. Get source from the reply. Modes --prefix --infix --math --function --delta. For the last two, TEXT of - reads stdin. Only one input may use stdin.",
+    ),
+    "build": (
+        "FILE -o NEW_PATH [--guarded]",
+        "Verify, emit an LLVM object and link it on x86-64 Linux or Windows. Requires verify and native extras plus cc or MSVC. A logical int in pre has no lowering. Use --guarded to retain arithmetic guards.",
+    ),
+    "demo": (
+        "midpoint | retry",
+        "Exercise refutation, replay and a verified native repair in temporary storage. Requires native build tools.",
+    ),
+    "inspect": (
+        "FILE ir | optimized | assembly",
+        "Verify and inspect generated LLVM IR, optimized IR or machine assembly.",
+    ),
+    "run": (
+        "FILE [ARG ...]",
+        "Interpret one input including pre and post. Use decimal integers or true and false. A tested result covers just the supplied input.",
+    ),
+}
+
+STORE = {
+    "init": ("", "Create a new workspace with revision zero."),
+    "head": ("", "Read the published revision, root, event and verifier policy."),
+    "show": ("NAME [REV]", "Read a binding in the selected or current snapshot."),
+    "history": ("[COUNT]", "Read recent events, default 20."),
+    "audit": (
+        "[EXPECTED_EVENT]",
+        "Check the history, objects and proofs. Supply a trusted tip to detect history replacement.",
+    ),
+    "gc-plan": ("", "Check reachability without deleting data or reproving definitions."),
+    "add": (
+        "REV NAME FILE [NAME FILE]...",
+        "Verify new definitions together against the expected snapshot. Use distinct bindings.",
+    ),
+    "rename": ("REV OLD NEW", "Change a binding while preserving the underlying definition."),
+    "rollback": (
+        "REV TARGET",
+        "Restore a historical root as a new verified revision. History remains available.",
+    ),
+    "revalidate": (
+        "REV",
+        "Reverify the snapshot under the current compiler and proof policy before further edits.",
+    ),
+}
+
+SESSION = {
+    "hello": ("Discover operation names, modes and versions. No active transaction needed.", {}),
+    "docs": (
+        "Retrieve the installed reference. Default action start. Use get, search, index, error, changes or check. No transaction needed.",
+        {"action": "get", "query": "session.patch"},
+    ),
+    "begin": (
+        "Pin the current snapshot and return bindings. Supply revision to reject a different head.",
+        {},
+    ),
+    "commit": (
+        "Reprove and publish all changes atomically. Conflicts invalidate the transaction. Other failures leave drafts open for repair.",
+        {},
+    ),
+    "abort": ("Drop all drafts and expire refs.", {}),
+    "search": (
+        "Find granted definitions by name or parameter substring, result or exact ordered types. Page with limit 1..32 and offset.",
+        {"query": "clamp"},
+    ),
+    "context": (
+        "Read the complete current body, signature, effects, holes and fixed contracts.",
+        {"ref": "REF"},
+    ),
+    "source": ("Get the normalized draft source.", {"ref": "REF"}),
+    "choices": (
+        "Get candidate operators, literals and variables at a typed path. Syntax only. Child positions start at zero.",
+        {"ref": "REF", "path": "body"},
+    ),
+    "holes": ("List unfinished paths and required types.", {"ref": "REF"}),
+    "patch": (
+        "Stage a body change on an editable ref. Replace the ref with the returned one on success. Use prefix, infix, math, function, delta, solve or reuse.",
+        {"ref": "REF", "mode": "prefix", "text": "min x 9"},
+    ),
+    "check": ("Read the draft type status and pending holes.", {"ref": "REF"}),
+    "verify": (
+        "Prove the current draft. Supply full true for details. Commit only after proved.",
+        {"ref": "REF"},
+    ),
+    "run": ("Test positional JSON arguments on the current draft.", {"ref": "REF", "args": [42]}),
+    "compare": (
+        "Check the draft against the pinned base. Optional except is a boolean prefix guard. A comparison is advisory.",
+        {"ref": "REF"},
+    ),
+}
+
+EDIT = {
+    "prefix": (
+        "Use a typed prefix expression in text. Optional session path defaults to body. A ? leaves a hole. Verify after editing.",
+        {"text": "min x 9"},
+    ),
+    "infix": (
+        "Python expression syntax with checked machine arithmetic and division toward zero. Type check only. Verify separately.",
+        {"text": "min(x, 9)"},
+    ),
+    "math": (
+        "Python expression syntax with mathematical integers and floor division. Proves the translation and the original contract. Machine intermediates must remain safe.",
+        {"text": "return min(x, 9)"},
+    ),
+    "function": (
+        "Use a matching definition or body with mathematical expressions. Assign locals, branch and return on every path. Even unused assignments must be safe. Both intent and contract must verify.",
+        {"text": "if x > 9: return 9\nreturn x"},
+    ),
+    "delta": (
+        "Use a Python-style function body with mathematical expressions. Return a new result on changed paths only. Falling through keeps previous, the verified original result. In a full definition append previous as the last parameter. Both intent and contract must verify.",
+        {"text": "if x > 9: return 9"},
+    ),
+    "solve": (
+        "Request a unique body from the written contract. No text. Ambiguous or unresolved results leave the current draft unchanged.",
+        {},
+    ),
+    "reuse": (
+        "Copy from another granted ref with matching ordered parameter and result types. Verify the copied body under the destination contract. No text.",
+        {"from": "OTHER_REF"},
+    ),
+}
+
+BEHAVIOR = {
+    "add": ("Add without wrapping.", "4 2", 6),
+    "sub": ("Subtract without wrapping or underflow.", "4 2", 2),
+    "mul": ("Multiply without wrapping.", "4 2", 8),
+    "div": (
+        "Machine quotient truncates toward zero. Logical int uses floor. Reject zero and machine signed minimum over -1.",
+        "5 2",
+        2,
+    ),
+    "mod": ("Dividend minus quotient times divisor. Same rounding and guards as div.", "5 2", 1),
+    "min": ("Take the smaller value after checking both arguments.", "4 2", 2),
+    "max": ("Take the larger value after checking both arguments.", "4 2", 4),
+    "band": ("Bitwise AND.", "5 3", 1),
+    "bor": ("Bitwise OR.", "5 3", 7),
+    "bxor": ("Bitwise exclusive OR.", "5 3", 6),
+    "shl": ("Shift left. Count below width. No set bit may be lost.", "3 2", 12),
+    "shr": ("Shift right with zero fill. Count below width.", "9 2", 2),
+    "lt": ("Strictly less than.", "4 2", False),
+    "le": ("Less than or equal.", "4 4", True),
+    "gt": ("Strictly greater than.", "4 2", True),
+    "ge": ("Greater than or equal.", "4 4", True),
+    "eq": ("Equal values of the same type.", "4 4", True),
+    "ne": ("Different values of the same type.", "false true", True),
+    "and": ("Skip the second argument if the first is false.", "false true", False),
+    "or": ("Skip the second argument if the first is true.", "false true", True),
+    "not": ("Boolean negation.", "false", True),
+    "if": ("Boolean test then exactly one branch of two equal types.", "false 1 2", 2),
+    "int": ("Widen a machine integer to mathematical int in contracts only.", "result", 1),
+    **{
+        f"to_{t}": (f"Convert a machine integer to {t}. Reject out-of-range values.", "2", 2)
+        for t in BOUNDS
+    },
+}
+
+
+def operator(op):
+    group, signature, types, result = (
+        "conversion",
+        "machine integer -> " + op.removeprefix("to_"),
+        tuple(BOUNDS),
+        op.removeprefix("to_"),
+    )
+    if op in ARITH:
+        group, signature, result = (
+            "arithmetic",
+            "T T -> T, same numeric type, each machine intermediate checked",
+            "u8",
+        )
+    elif op in BITS:
+        group, signature, types, result = (
+            "bits",
+            "T T -> T, same unsigned type",
+            ("u8", "u32"),
+            "u8",
+        )
+    elif op in (*ORDER, "eq", "ne"):
+        group, signature, result = "comparison", "T T -> bool, like numeric types", "bool"
+        if op in ("eq", "ne"):
+            types = TYPES
+            signature += " or two booleans"
+    elif op in (*LOGIC, "not"):
+        group, signature, types, result = (
+            "logic",
+            "bool " * ARITY[op] + "-> bool",
+            ("bool",),
+            "bool",
+        )
+    elif op == "if":
+        group, signature, types, result = "control", "bool T T -> T", TYPES, "u8"
+    summary, operands, value = BEHAVIOR[op]
+    expr = f"{op} {operands}"
+    source = f"def f -> {result} effects pure body {expr}"
+    if op == "int":
+        source = f"def f -> u8 effects pure post eq {expr} 1 body 1"
+    return dict(
+        id=f"{group}.{op}",
+        summary=summary,
+        aliases=[op],
+        types=types,
+        signature=signature,
+        arity=ARITY[op],
+        effects=[],
+        order="left to right, subject to short circuit",
+        source=source,
+        result=value,
+        related=["language.definition"],
+    )
+
+
+def records():
+    yield dict(
+        id="language.definition",
+        summary="Declare one UTF-8 scalar definition. Whitespace separates tokens. Prefix operators have fixed arity. Parameters are immutable.",
+        syntax="def NAME (NAME:TYPE)* -> TYPE effects pure [pre BOOL] [post BOOL] body EXPR",
+        names="[A-Za-z_][A-Za-z_0-9]{0,62} excluding keywords, operators and types",
+        literals="Decimal, no leading zero, plus or negative zero. Boolean true false. Body hole ?.",
+        types=TYPES,
+        source=EXAMPLE,
+        args=[42],
+        result=10,
+        related=["language.limits", "contracts.pre", "contracts.post", "effects.pure"],
+        aliases=["syntax", "def", "body", "hole"],
+    )
+    yield dict(
+        id="language.limits",
+        summary="Finite expression trees. No loops, recursive calls or executable allocation.",
+        bytes=MAX_BYTES,
+        parameters=MAX_ARGS,
+        nodes=MAX_NODES,
+        depth=MAX_DEPTH,
+        related=["language.definition"],
+    )
+    yield dict(
+        id="language.identity",
+        summary="SHA-256 over positional structure. Renaming a binder preserves the semantic hash. The interface covers ordered types, effects and contracts. A body change creates a new definition.",
+        related=["store.history", "store.audit"],
+    )
+    yield dict(
+        id="effects.pure",
+        summary="Scalar expressions have no effects. No I/O, allocation, mutation of external state or imports. The native driver handles input and output.",
+        syntax="effects pure",
+        related=["language.definition"],
+    )
+    yield dict(
+        id="contracts.pre",
+        summary="Boolean entry rule over parameters. Defaults to true. Must be defined for every typed input and admit at least one. Untrusted entry checks it.",
+        source="def f x:u8 -> u8 effects pure pre gt x 0 body sub x 1",
+        args=[2],
+        result=1,
+        related=["contracts.post", "cli.verify"],
+    )
+    yield dict(
+        id="contracts.post",
+        summary="Boolean obligation for every admitted input. Only post can use result. Defaults to true, which leaves only safety. Widen explicitly with int.",
+        source=EXAMPLE,
+        args=[20],
+        result=10,
+        related=["contracts.pre", "conversion.int", "cli.verify"],
+    )
+    yield dict(
+        id="language.familiar",
+        summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only.",
+        bitwise="& | ^ << >> require like unsigned types. In math use u32 words with name or nonnegative literal leaves. A single complemented operand of & is allowed there.",
+        limits="4096 characters and 256 syntax nodes. Function edits allow 8192 characters, 512 syntax nodes and 192 continuation visits. Expanded core limits also apply.",
+        related=["edit.math", "edit.infix", "edit.function", "edit.delta"],
+    )
+    yield dict(
+        id="recipe.change",
+        summary="Use one authorized transaction. Replace REF and NEW below with the latest successful handles. Keep the contract fixed.",
+        base=EXAMPLE,
+        requests=[
+            {"op": "begin"},
+            {"op": "context", "ref": "REF"},
+            {"op": "patch", "ref": "REF", "mode": "delta", "text": "if x > 9: return 9"},
+            {"op": "run", "ref": "NEW", "args": [42]},
+            {"op": "verify", "ref": "NEW"},
+            {"op": "commit"},
+        ],
+        expected=["editing", "context", "proved", 9, "proved", "committed"],
+        related=["session.patch", "session.verify", "session.commit"],
+    )
+    for ty in TYPES:
+        yield dict(
+            id="type." + ty,
+            summary="Boolean" if ty == "bool" else "Checked machine integer",
+            types=[ty],
+            values=["false", "true"] if ty == "bool" else BOUNDS[ty],
+            related=["language.definition"],
+        )
+    for op in ARITY:
+        yield operator(op)
+    for name, (args, summary) in CLI.items():
+        yield dict(
+            id="cli." + name,
+            summary=summary,
+            syntax=f"axc {name} {args}".strip(),
+            aliases=[name],
+            related=["cli.docs"] if name != "docs" else ["language.definition"],
+        )
+    for name, (args, summary) in STORE.items():
+        yield dict(
+            id="store." + name,
+            summary=summary,
+            syntax=f"axc store {name} DB {args}".strip(),
+            authority="owner",
+            related=["cli.store"],
+        )
+    for op, (required, optional) in OPERATIONS.items():
+        summary, args = SESSION[op]
+        yield dict(
+            id="session." + op,
+            summary=summary,
+            required=required,
+            optional=optional,
+            request={"op": op, **args},
+            related=["cli.protocol", "recipe.change"],
+        )
+    for mode in MODES:
+        summary, fields = EDIT[mode]
+        related = ["session.patch"]
+        if mode in ("infix", "math", "function", "delta"):
+            related.append("language.familiar")
+        yield dict(
+            id="edit." + mode,
+            summary=summary,
+            request={"op": "patch", "ref": "REF", "mode": mode, **fields},
+            related=related,
+        )
+    for code, (cause, repair, topic) in RECOVERY.items():
+        pair = example(code)
+        yield dict(
+            id="error." + code,
+            summary=cause,
+            action=repair,
+            related=[topic],
+            **(
+                {"example": pair, "check": "axc run FILE ARG... then axc verify FILE"}
+                if pair
+                else {}
+            ),
+        )

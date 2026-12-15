@@ -2,6 +2,25 @@
 
 Run `axc docs start --json` in the installed environment for the versioned bootstrap, types, exact operator arities, example and checks. The command needs no workspace or network.
 
+## Discover installed features
+
+```sh
+axc docs search "safe integer arithmetic" --type u32 --json
+axc docs get arithmetic.add --budget 400 --json
+axc docs error overflow --json
+axc docs index --limit 4 --offset 0 --json
+axc docs changes --since 0.1.0.dev1 --json
+axc docs check --json
+```
+
+All commands return schema 1 with the exact compiler version. Optional `--version VERSION` rejects a mismatch. Follow `next` with `--offset` until null. The index includes availability, summaries, links and per-record digests. A missing ID returns `topic`. For compact views use search. Request one exact ID with get.
+
+The budget is 256 to 262144 ASCII bytes of compact JSON, default 4096. This conservatively bounds byte-based tokenization of the message content. Account separately for wrappers and conversation history. Lookups that cannot fit even one complete record report `context_overflow` with `required_bytes`. The current [coverage and digest](coverage.json) count records, examples and illustrated repairs. CI checks the inventory and exercises these examples. An inventory check alone cannot establish that an agent learned the language.
+
+In a session, `{"op":"docs","action":"get","query":"recipe.change"}` retrieves a complete edit sequence. Use `{"op":"docs","action":"error","query":"overflow"}` for the same repair as the CLI. Replace `REF` placeholders with current session refs. The compiler version is part of the proof policy. Have the owner audit and revalidate workspaces created by an earlier build.
+
+## Work with a scalar definition
+
 For a new change, save a single UTF-8 definition with a `?` body. Call `axc check FILE --json` to see the required type. Replace the hole with a prefix expression and recheck. Call `axc run FILE ARG... --json` on boundary inputs. Use `axc fmt FILE --json` to retrieve normalized source. A file argument of `-` reads stdin.
 
 For precise evaluation rules see [scalars](../../spec/scalars.md). A successful run establishes behavior for that input only.

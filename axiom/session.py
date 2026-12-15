@@ -18,6 +18,7 @@ MAX_REPLY = 262144
 # Required and optional fields. Shared by validation and documentation.
 OPERATIONS = {
     "hello": ((), ()),
+    "docs": ((), ("action", "query", "since", "type", "offset", "limit", "version")),
     "begin": ((), ("revision",)),
     "abort": ((), ()),
     "commit": ((), ()),
@@ -370,6 +371,10 @@ class Session:
                 "modes": MODES,
                 "hint": "begin, context, patch, verify, commit. Replace ref after patch.",
             }
+        if op == "docs":
+            from .reference import lookup
+
+            return lookup(**{k: v for k, v in req.items() if k != "op"})
         if op == "begin":
             return self.begin(req.get("revision"))
         if self.base is None:

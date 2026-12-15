@@ -32,6 +32,7 @@ The test returns true. The comparison proves unchanged behavior outside nationwi
 
 | Operation | Fields and behavior |
 | --- | --- |
+| `docs` | Read the [offline reference](../docs/agent/start.md). Optional `action` defaults to `start`. The positional lookup argument is `query`. CLI options become plain fields such as `since`. Like `hello`, this operation also works outside a transaction. |
 | `hello` | Protocol and compiler versions, operation names and edit modes. |
 | `begin` | Pin a snapshot and get names, current refs, result types and edit permissions. Optional integer `revision` rejects a different head. |
 | `search` | Filter granted bindings by case-insensitive name or parameter substring `query`, exact result `returns` or parameter `types`. Page with `offset` and `limit` (1–32). |

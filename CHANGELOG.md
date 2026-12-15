@@ -14,5 +14,6 @@
 - Supported masked complement in mathematical edits and reduced bit-vector translation overhead in synthesis.
 - Added verified SQLite workspaces with rollback, audit and body edit conflict checks, plus a bounded grammar for partial changes.
 - Added scoped JSON edit sessions, fresh handles, typed node replacement, verified reuse and a generated request schema.
+- Added versioned offline reference lookup, example and repair coverage and session access in 0.1.0.dev2. Audit and revalidate workspaces after upgrading.
 
 There is no stable release yet.

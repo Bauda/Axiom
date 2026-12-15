@@ -1,0 +1,199 @@
+"""Deterministic, local retrieval shared by the shell and the scoped session."""
+
+import re
+from functools import lru_cache
+
+from . import VERSION, card
+from .core import ARITY, TYPES, Fault, digest
+from .repairs import RECOVERY
+from .session import MAX_REPLY, MODES, OPERATIONS, encoded
+from .topics import CLI, STORE, records
+
+SCHEMA = 1
+PREVIOUS = "0.1.0.dev1"
+ACTIONS = ("start", "get", "search", "error", "index", "changes", "check")
+OPTIONS = ("query", "since", "type", "offset", "limit", "version", "budget")
+
+
+@lru_cache(maxsize=1)
+def catalog():
+    """Only trusted, product-owned static data is indexed."""
+    index, content = {}, {}
+    for record in records():
+        key = record["id"]
+        if key in index or not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_-]+", key):
+            raise Fault("documentation", at=key)
+        content[key] = record
+        index[key] = {
+            k: record[k] for k in ("id", "summary", "types", "aliases", "related") if k in record
+        }
+        index[key].update(availability="available", digest=digest("record", record))
+    for k, item in index.items():
+        if not item["summary"] or set(item.get("related", ())) - index.keys():
+            raise Fault("documentation", at=k)
+    version = digest("reference", [VERSION, SCHEMA, index, card.start()])
+    return index, content, version
+
+
+def coverage():
+    index, _content, identity = catalog()
+    return dict(
+        status="checked",
+        digest=identity,
+        records=len(index),
+        commands=len(CLI),
+        administration=len(STORE),
+        operations=len(OPERATIONS),
+        edits=len(MODES),
+        types=len(TYPES),
+        operators=len(ARITY),
+        diagnostics=len(RECOVERY),
+        examples=sum("source" in item for item in _content.values()),
+        repairs=sum("example" in item for item in _content.values()),
+    )
+
+
+def migration(since):
+    if since not in (PREVIOUS, VERSION):
+        raise Fault("doc_version", available=[PREVIOUS, VERSION])
+    return {
+        "since": since,
+        "changes": []
+        if since == VERSION
+        else [
+            "New offline records. Retrieve them with axc docs search, get or error, or use the session docs operation.",
+            "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
+            "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
+        ],
+    }
+
+
+def weight(item, query):
+    """Exact identifiers and aliases first, then term recall, with stable ties."""
+    if not query:
+        return 1
+    key = item["id"]
+    aliases = set(item.get("aliases", ()))
+    if query in (key, *aliases):
+        return 1000
+    tokens = set(re.findall(r"[a-z0-9_]+", query))
+    title = {*key.split("."), *aliases}
+    words = set(re.findall(r"[a-z0-9_]+", item["summary"].casefold()))
+    if key.startswith("arithmetic."):
+        words |= {"safe", "integer", "numeric"}
+    return 8 * len(title & tokens) + len(words & tokens)
+
+
+def bounded(doc, limit):
+    body = {"version": VERSION, "schema": SCHEMA, **doc}
+    size = len(encoded(body))
+    if size > limit:
+        raise Fault("context_overflow", required_bytes=size, maximum=MAX_REPLY, hint="raise budget")
+    return body
+
+
+def page(action, query, ty, offset, limit, budget):
+    index, _, _ = catalog()
+    scores = []
+    for key, item in index.items():
+        if ty and ty not in item.get("types", ()):
+            continue
+        score = weight(item, query)
+        if score:
+            scores.append((-score, key))
+    scores.sort()
+    items = []
+
+    def result():
+        stop = offset + len(items)
+        return dict(
+            total=len(scores), offset=offset, items=items, next=stop if stop < len(scores) else None
+        )
+
+    for _, key in scores[offset : offset + limit]:
+        entry = index[key]
+        items.append(entry if action == "index" else {"id": key, "summary": entry["summary"]})
+        try:
+            bounded(result(), budget)
+        except Fault:
+            if len(items) == 1:
+                raise
+            items.pop()
+            break
+    return bounded(result(), budget)
+
+
+def lookup(action="start", **opts):
+    if action not in ACTIONS or opts.keys() - set(OPTIONS):
+        raise Fault("usage", expected=ACTIONS)
+    allowed = {"version", "budget"}
+    if action in ("get", "search", "error", "index"):
+        allowed.add("query")
+    if action in ("index", "search"):
+        allowed.update(("type", "offset", "limit"))
+    if action == "changes":
+        allowed.add("since")
+    if opts.keys() - allowed:
+        raise Fault("usage", expected=sorted(allowed))
+    for k, v in opts.items():
+        if type(v) is not (int if k in ("budget", "offset", "limit") else str):
+            raise Fault("usage", k)
+    if opts.get("version", VERSION) != VERSION:
+        raise Fault("doc_version", available=[VERSION])
+    budget = opts.get("budget", 4096)
+    if not 256 <= budget <= MAX_REPLY:
+        raise Fault("limit", resource="budget", minimum=256, maximum=MAX_REPLY)
+    key = opts.get("query", "").strip().casefold()
+    if action in ("search", "error", "get") and not key:
+        raise Fault("usage", expected="query")
+    if len(key) > 128:
+        raise Fault("limit", resource="query")
+    if action == "start":
+        return bounded(card.start(), budget)
+    if action == "changes":
+        return bounded(migration(opts.get("since", "")), budget)
+    if action == "check":
+        return bounded(coverage(), budget)
+    if action in ("search", "index"):
+        ty, offset, limit = opts.get("type"), opts.get("offset", 0), opts.get("limit", 10)
+        if ty is not None and ty not in TYPES:
+            raise Fault("bad_type", expected=TYPES)
+        if not 0 <= offset <= 100000 or not 1 <= limit <= 100:
+            raise Fault("limit", resource="page")
+        return page(action, key, ty, offset, limit, budget)
+    _, content, _ = catalog()
+    if action == "error" and not key.startswith("error."):
+        key = "error." + key
+    if key not in content:
+        raise Fault("topic", hint="search the installed version", id=key)
+    return bounded(content[key], budget)
+
+
+def command(args):
+    action = args[0] if args else "start"
+    args = args[1:]
+    opts = {}
+    if args and not args[0].startswith("--"):
+        opts["query"] = args[0]
+        args = args[1:]
+    if len(args) % 2:
+        raise Fault("usage", expected="--option value")
+    for flag, value in zip(args[::2], args[1::2], strict=True):
+        k = flag.removeprefix("--")
+        if not flag.startswith("--") or k in opts or k not in OPTIONS:
+            raise Fault("usage", expected=OPTIONS)
+        if k in ("budget", "limit", "offset"):
+            if not re.fullmatch("[0-9]{1,6}", value):
+                raise Fault("usage", k)
+            value = int(value)
+        opts[k] = value
+    return lookup(action, **opts)
+
+
+if __name__ == "__main__":
+    import json
+    from pathlib import Path
+
+    Path("docs/agent/coverage.json").write_text(
+        json.dumps(lookup("check"), indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )

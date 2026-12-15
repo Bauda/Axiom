@@ -1,0 +1,209 @@
+"""Check the compiler's live inventory, retrieval, negative fixtures and doc recipes."""
+
+import ast
+import json
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+from axiom import VERSION
+from axiom.cli import dispatch
+from axiom.core import ARITY, TYPES, Fault
+from axiom.evaluate import run
+from axiom.parse import parse
+from axiom.reference import PREVIOUS, catalog, lookup
+from axiom.repairs import RECOVERY
+from axiom.session import MODES, OPERATIONS, Session, encoded, validate
+from axiom.store import Store
+from axiom.topics import BEHAVIOR, CLI, EDIT, SESSION, STORE
+from axiom.verify import verify, z
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "axiom"
+
+
+def diagnostics():
+    result = set()
+
+    def literal(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            result.add(node.value)
+        if isinstance(node, ast.IfExp):
+            literal(node.body)
+            literal(node.orelse)
+
+    for path in PACKAGE.glob("*.py"):
+        tree = ast.parse(path.read_bytes())
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call):
+                if getattr(n.func, "id", None) in ("Fault", "require"):
+                    literal(n.args[0])
+                for kw in n.keywords:
+                    if kw.arg == "code":
+                        literal(kw.value)
+            if isinstance(n, ast.Dict):
+                for k, v in zip(n.keys, n.values, strict=True):
+                    if getattr(k, "value", None) == "code":
+                        literal(v)
+    return result
+
+
+def commands(file):
+    tree = ast.parse((PACKAGE / file).read_bytes())
+    # Extract the first literal from each matched command signature.
+    return {
+        item.value.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.MatchSequence) and node.patterns
+        for item in ast.walk(node.patterns[0])
+        if isinstance(item, ast.MatchValue)
+        and isinstance(item.value, ast.Constant)
+        and not item.value.value.startswith("-")
+    }
+
+
+class Reference(unittest.TestCase):
+    def test_inventory(self):
+        names, records, _ = catalog()
+        self.assertEqual(ARITY.keys(), BEHAVIOR.keys())
+        self.assertEqual(OPERATIONS.keys(), SESSION.keys())
+        self.assertEqual(set(MODES), EDIT.keys())
+        self.assertEqual(diagnostics(), RECOVERY.keys())
+        self.assertEqual(commands("cli.py") | {"session"}, CLI.keys())
+        self.assertEqual(commands("workspace.py"), STORE.keys())
+        for prefix, inventory in (
+            ("edit", MODES),
+            ("session", OPERATIONS),
+            ("cli", CLI),
+            ("type", TYPES),
+            ("error", RECOVERY),
+            ("store", STORE),
+        ):
+            self.assertEqual(
+                {prefix + "." + name for name in inventory},
+                {k for k in names if k.startswith(prefix + ".")},
+            )
+        self.assertTrue(all(set(r.get("related", ())) <= names.keys() for r in records.values()))
+        for r in records.values():
+            if "request" in r:
+                validate(r["request"])
+        self.assertEqual(
+            tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"], VERSION
+        )
+
+    def test_digest_and_offline_versions(self):
+        info = lookup("check")
+        self.assertEqual(json.loads((ROOT / "docs/agent/coverage.json").read_bytes()), info)
+        saved = catalog()[2]
+        catalog.cache_clear()
+        self.assertEqual(saved, catalog()[2])
+        cli = subprocess.check_output(
+            [sys.executable, "-m", "axiom", "docs", "check", "--json"], timeout=20
+        )
+        self.assertEqual(json.loads(cli), info)
+        self.assertTrue(lookup("changes", since=PREVIOUS)["changes"])
+        self.assertEqual(lookup("changes", since=VERSION)["changes"], [])
+        with self.assertRaisesRegex(Fault, "doc_version"):
+            lookup("get", query="session.begin", version="unknown")
+        with self.assertRaisesRegex(Fault, "topic"):
+            lookup("get", query="effects.ambient_network")
+        for args in [
+            ["get"],
+            ["start", "--offset", "1"],
+            ["index", "--type", "string"],
+            ["changes", "--since", "0.0"],
+            ["get", "x", "--budget", "-1"],
+            ["index", "--limit", "1", "--limit", "1"],
+        ]:
+            with self.assertRaises(Fault):
+                dispatch(["docs", *args])
+
+    def test_discovery_and_budget(self):
+        result = dispatch(
+            ["docs", "search", "safe integer arithmetic", "--type", "u32", "--budget", "400"]
+        )
+        self.assertEqual(result["items"][0]["id"], "arithmetic.add")
+        self.assertLessEqual(len(encoded(result)), 400)
+        single = dispatch(["docs", "get", "arithmetic.add", "--budget", "400"])
+        self.assertEqual(single["arity"], 2)
+        with self.assertRaisesRegex(Fault, "context_overflow") as err:
+            lookup("get", query="arithmetic.add", budget=256)
+        self.assertEqual(err.exception.info["required_bytes"], len(encoded(single)))
+        start = 0
+        ids = []
+        while start is not None:
+            result = lookup("index", offset=start, budget=1024)
+            self.assertLessEqual(len(encoded(result)), 1024)
+            self.assertTrue(result["items"])
+            for hit in result["items"]:
+                doc = lookup("get", query=hit["id"])
+                self.assertEqual(doc["summary"], hit["summary"])
+                ids.append(doc["id"])
+            start = result["next"]
+        self.assertEqual(ids, sorted(catalog()[0]))
+
+    def test_cli_and_session_identity(self):
+        call = Session(None).request
+        for cmd, args in [
+            ("start", {}),
+            ("check", {}),
+            ("get", {"query": "session.patch"}),
+            ("error", {"query": "overflow"}),
+            ("index", {"type": "bool", "offset": 1}),
+            ("changes", {"since": PREVIOUS}),
+        ]:
+            self.assertEqual(call({"op": "docs", "action": cmd, **args}), lookup(cmd, **args))
+        self.assertEqual(
+            call({"op": "docs", "action": "error", "query": "overflow", "budget": 256})["code"],
+            "context_overflow",
+        )
+        self.assertEqual(
+            call({"op": "docs", "action": "get", "query": "../internal"})["code"], "topic"
+        )
+
+    def test_examples(self):
+        for topic in catalog()[1].values():
+            if "source" in topic:
+                with self.subTest(topic=topic["id"]):
+                    d = parse(topic["source"])
+                    self.assertEqual(run(d, tuple(topic.get("args", ()))), topic["result"])
+                    if z:
+                        self.assertEqual(verify(d)["status"], "proved")
+
+    def test_repairs(self):
+        for code in RECOVERY:
+            doc = lookup("error", query=code)
+            if "example" not in doc:
+                continue
+            with self.subTest(code=code):
+                ex = doc["example"]
+                with self.assertRaises(Fault) as cm:
+                    run(parse(ex["invalid"]), tuple(ex["args"]))
+                self.assertEqual(cm.exception.code, code)
+                d = parse(ex["repair"])
+                self.assertEqual(run(d, tuple(ex["retry"])), ex["result"])
+                if z:
+                    self.assertEqual(verify(d)["status"], "proved")
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_recipe(self):
+        doc = lookup("get", query="recipe.change")
+        with tempfile.TemporaryDirectory() as temp, Store(Path(temp) / "t.db", create=True) as db:
+            db.publish(db.head(), {"clamp": parse(doc["base"])}, create=True)
+            do = Session(db, edit=["clamp"]).request
+            refs = {}
+            results = []
+            for req in doc["requests"]:
+                response = do(
+                    {key: refs.get(val, val) if key == "ref" else val for key, val in req.items()}
+                )
+                if req["op"] == "begin":
+                    refs["REF"] = response["bindings"][0]["ref"]
+                if req["op"] == "patch":
+                    refs["NEW"] = response["ref"]
+                results.append(response.get("result", response.get("status", req["op"])))
+            self.assertEqual(results, doc["expected"])
+            self.assertEqual(run(db.read(db.head(), "clamp"), (42,)), 9)
