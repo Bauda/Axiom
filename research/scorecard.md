@@ -6,13 +6,15 @@
 
 [Projection study](002-projections.md) measured 0/12 constrained prefix passes and 4/12 mathematical passes. A subsequent syntax fix raised the retrospective replay to 10/12. The two familiar arithmetic modes were compared on the same generations.
 
+[Prospective pilot](003-results.md) found an improvement over machine-width arithmetic on 40 fresh scalar development tasks. The same answers in Python tied. A conventional wrapper issue invalidated the original cross-language comparison. The diagnostic replay favored Python.
+
 Run `python -m unittest discover -s tests -p test_exhaustive.py -v`. Of 32,896 ordered u8 pairs with the lower endpoint first, direct addition overflows on 16,384. Halving first loses a unit on 8,256. Adding half the gap to the lower endpoint has zero failures. This is exhaustive interpreter evidence for one small domain. It says nothing about model quality.
 
 | Target | Current evidence |
 | --- | --- |
 | Local vs frontier success and cost | Unmeasured |
-| Same model vs conventional tools, ablations | Unmeasured |
-| Time, energy, tokens and labor per change | Unmeasured |
+| Same model vs conventional tools, ablations | Full comparison unmeasured. Math minus machine arithmetic +17.5 pp [7.5, 30] in a one-shot development pilot. |
+| Time, energy, tokens and labor per change | Pilot math 660.2 tokens and 4.00 measured stage seconds per pass. Energy, money and labor unmeasured. |
 | Native runtime and memory vs optimized Rust | Unmeasured |
 | Safety | Both examples proved over their full domains, with witness replay on bad edits. Run `axc verify examples/midpoint.ax` and `axc verify examples/retry.ax`. |
 | Cold agent discovery, repair and commit | Unmeasured |

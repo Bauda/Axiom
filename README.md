@@ -26,6 +26,6 @@ The midpoint is `2147483647`. The standalone retry program prints `20`. Use a fr
 
 The development build checks pure scalar definitions, proves contracts with Z3 and emits x86-64 executables through LLVM. Both examples pass full-domain verification. A typed body may still fail its contract.
 
-On 12 public development tasks the [original Qwen interface](research/001-first-contact.md) solved none. [Typed decoding and mathematical edits](research/002-projections.md) separated parse failures from arithmetic errors. The follow-up includes a retrospective replay, with no claim about unseen tasks.
+On [40 new public scalar tasks](research/003-results.md), local Qwen3 4B passed 11 using Axiom's mathematical translation and 4 using ordinary checked arithmetic on the same answers. A Python replay passed the same 11. A separate conventional control recovered 17 after a wrapper fix. These are development results. No frontier comparison has run.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md). No license has been selected. No additional permission to use, modify or redistribute is granted here.
