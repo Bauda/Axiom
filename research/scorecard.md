@@ -42,3 +42,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [013 replay](013-replay.md) verified 54 of 108 recorded guided writes, up from 38. All 16 newly accepted writes passed exhaustive behavior checks, with three distinct first attempts. No new model results.
 
 [015 stream boundary](015-frames.md) checked 4,799,492 native decoder results across Windows and Linux with zero differences. The GCC-instrumented C drivers matched 300,636 replies. The generated object code was tested separately from C instrumentation.
+
+[016 stateful histories](016-histories.md) compared 60,076 application records per execution on Windows and Linux. Both native optimization levels and the independent machine matched application-specific oracles. All three deliberately wrong variants passed their partial contracts and failed external behavior checks.
