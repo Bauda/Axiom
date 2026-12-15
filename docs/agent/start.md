@@ -64,3 +64,5 @@ When an existing calculation should see a different input, use a delta such as `
 Use `axc docs get language.flow` for a complete TOML program. Follow `language.frames` for inputs, `language.rows` for the evaluation order and `flow.edit` for a scoped change. With the [running totals example](../../examples/flows/totals.axf), run `axc flow check examples/flows/totals.axf`, then `axc flow verify examples/flows/totals.axf`, then `axc flow sample examples/flows/totals.axf`.
 
 Run a verified file with `axc flow run FILE --stdio` or build a native image with `axc flow build FILE -o APP`. Grant only stdin and stdout by launching `APP --stdio`. Frame errors use the [stream protocol](../../spec/flows.md). Never interpret those lines as a successful response.
+
+See the [application wire formats](../../examples/flows/README.md) for a map, running totals and a deduplicated outbox. The outbox includes a verified retry-policy change. With a masked variable shift, preserve the declared count bounds. A faster proof encoding does not alter the valid input range.

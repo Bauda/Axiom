@@ -1,0 +1,95 @@
+# Bounded per-key revisions. Commands are get, put, delete and compare-and-swap.
+flow = 1
+name = "kv"
+schema = 1
+effects = ["read.stdin", "write.stdout", "read.journal", "append.journal"]
+input = "op:u32 key:u32 seq:u32 value:u32 expect:u32 now:u32 until:u32"
+output = "code:u32 revision:u32 value:u32"
+sample = [1, 15, 1, 73, 0, 40, 100]
+requires = """
+((op == 0 and seq == 0 and value == 0 and expect == 0 and until == 0) or
+ (op == 1 and seq > 0 and expect == 0) or
+ (op == 2 and seq > 0 and value == 0 and expect == 0 and until == 0) or
+ (op == 3 and seq > 0))
+"""
+let = [
+    "present:bool = live and (deadline == 0 or now < deadline)",
+    "repeated:bool = seq == last_seq and op == last_op and value == data and until == deadline and expect == checked_rev",
+]
+ensures = """
+(new_clock == max(clock, now) and out_revision == new_rev and
+ new_last_seq >= last_seq and out_code <= 6 and
+ (out_value == (data if op == 0 and out_code == 0 else 0)) and
+ ((new_rev == rev and new_last_seq == last_seq and new_live == live and
+   new_data == data and new_deadline == deadline and new_checked_rev == checked_rev and new_last_op == last_op)
+  or
+  (op != 0 and out_code == 0 and rev < 4294967295 and new_rev == rev + 1 and
+   new_last_seq == seq and seq > last_seq and new_data == value and
+   new_deadline == until and new_checked_rev == expect and new_last_op == op and new_live == (op != 2))))
+"""
+
+[[table]]
+name = "entries"
+rows = 4096
+key = "key"
+fields = "rev:u32 live:bool data:u32 deadline:u32 clock:u32 last_seq:u32 last_op:u32 checked_rev:u32"
+invariant = """
+(rev <= last_seq and (rev == 0) == (last_seq == 0) and
+ (rev == 0) == (last_op == 0) and last_op <= 3 and
+ live == (last_op == 1 or last_op == 3) and
+ (live or (data == 0 and deadline == 0)))
+"""
+
+[[rule]]
+name = "time_reversed"
+when = "now < clock"
+emit = ["6", "rev", "0"]
+
+[[rule]]
+name = "get"
+when = "op == 0"
+set.clock = "now"
+emit = ["0 if present else 1", "rev", "data if present else 0"]
+
+[[rule]]
+name = "retry"
+when = "repeated"
+set.clock = "now"
+emit = ["0", "rev", "0"]
+
+[[rule]]
+name = "stale"
+when = "seq <= last_seq"
+set.clock = "now"
+emit = ["3", "rev", "0"]
+
+[[rule]]
+name = "bad_expiry"
+when = "until != 0 and until <= now"
+set.clock = "now"
+emit = ["5", "rev", "0"]
+
+[[rule]]
+name = "missing"
+when = "op != 1 and not present"
+set.clock = "now"
+emit = ["1", "rev", "0"]
+
+[[rule]]
+name = "conflict"
+when = "op == 3 and expect != rev"
+set.clock = "now"
+emit = ["2", "rev", "0"]
+
+[[rule]]
+name = "write"
+when = "True"
+set.clock = "now"
+set.rev = "rev + 1"
+set.live = "op != 2"
+set.data = "value"
+set.deadline = "until"
+set.last_seq = "seq"
+set.last_op = "op"
+set.checked_rev = "expect"
+emit = ["0", "new_rev", "0"]

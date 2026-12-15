@@ -26,3 +26,7 @@ Use `python -m bench.fanout ../fanout --core 4` on an idle host. A change to a c
 ## Frame correctness
 
 `python -m bench.utf8` checks the native decoder at both optimization levels against an independent strict decoder on every byte and pair of bytes, malformed fragments and random strings. Add `--full` for every Unicode scalar encoding. On Linux, run `python3 -m bench.flow_sanitize` for GCC address and undefined behavior instrumentation of the frame driver linked to both generated objects. This instruments the C boundary only.
+
+## Stateful histories
+
+`python -m bench.verify_apps` sends the same history to the independent Python application model, Axiom's reference machine and both native optimization levels. The default adds 20,000 random records per application to a fixed boundary history. Check all outputs, then prove and reject each deliberate modification using external behavior. Use `--random 100` for the short gate.

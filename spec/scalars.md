@@ -35,3 +35,7 @@ The default time allowance is 3,000 ms per definition. Zero requests an immediat
 This method checks the specified interpreter semantics and depends on correct enumeration. It cannot certify native lowering. It has a separate evidence key and does not replace the ordinary symbolic proof required for verified publication or native optimization.
 
 For symbolic checks the unsigned integer view of a bit vector converts back to a narrower vector by selecting low bits or to a wider vector by zero extension. The conversion computes the exact residue. A narrowing cast has its own guard that compares the entire original unsigned word to the new maximum. No overflow obligation is discharged by truncation.
+
+### Masked shift evidence
+
+When a logical right shift is an argument to unsigned bitwise AND, OR or XOR, the verifier uses a width-preserving logical bit-vector shift. It generates the same count guard. For a legal count and unsigned operand this is division by the corresponding power of two rounded down. Integer arithmetic retains the finite count dispatch. The [regression](../tests/test_bits.py) compares both interpretations at every legal count for u8 and u32 and checks rejection beyond the range.

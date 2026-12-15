@@ -97,7 +97,7 @@ class Encoder:
         self.domain = z.And(*[domain(x, t) for x, t in zip(self.x, d.types, strict=True)])
         self.goals: list[Obligation] = []
 
-    def expr(self, e: Expr, env, at, active=True):
+    def expr(self, e: Expr, env, at, active=True, bit_consumer=False):
         op, ty = e.op, e.ty
 
         def require(code, fact):
@@ -109,7 +109,8 @@ class Encoder:
             return z.BoolVal(e.value) if ty == "bool" else z.IntVal(e.value)
         if op == "?":
             raise Fault("hole", at)
-        a = self.expr(e.args[0], env, at + "/0", active)
+        bitwise = op in ("band", "bor", "bxor")
+        a = self.expr(e.args[0], env, at + "/0", active, bitwise)
         if op == "int":
             return a
         if op == "not":
@@ -125,7 +126,7 @@ class Encoder:
             return z.And(a, self.expr(e.args[1], env, at + "/1", z.And(active, a)))
         if op == "or":
             return z.Or(a, self.expr(e.args[1], env, at + "/1", z.And(active, z.Not(a))))
-        b = self.expr(e.args[1], env, at + "/1", active)
+        b = self.expr(e.args[1], env, at + "/1", active, bitwise)
         # Never truncate a mathematical intermediate. Both operands must have
         # a known unsigned range at this exact comparison site.
         if (
@@ -167,6 +168,11 @@ class Encoder:
                 width = BOUNDS[ty][1].bit_length()
                 if op in ("shl", "shr"):
                     require("shift_range", b < width)
+                    if op == "shr" and bit_consumer:
+                        # Both arguments have this unsigned width. Under the checked
+                        # count, logical shift is floor division by the same power of two.
+                        # Keep its bits for the mask, avoiding a tree of Int2BV(div(...)).
+                        return z.BV2Int(z.LShR(word(a, width), word(b, width)))
                     value = shift_expression(a, b, width, op == "shl")
                     if op == "shl":
                         require("overflow", domain(value, ty))
@@ -246,7 +252,7 @@ def verify(d: Definition, timeout_ms=3000):
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v4", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v5", solver, timeout_ms])
 
     def finish(status, **fields):
         return {

@@ -34,7 +34,7 @@ The [running totals example](examples/flows/totals.axf) decodes UTF-8 records an
 python -c "import subprocess; print(subprocess.check_output(['./totals.exe','--stdio'],input=b'1\t2\t7\tblue\n1\t2\t5\tgold\n').decode())"
 ```
 
-The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. See the [stream format and guarantees](spec/flows.md).
+The second line reports success, a sum of 12, two observations, a maximum of 7 and four Unicode scalar values. State lives in that process. The [application guide](examples/flows/README.md) also covers a versioned key-value map and a synthetic alert outbox with leases and cancellation. See the [stream format and guarantees](spec/flows.md).
 
 ## Status
 

@@ -82,6 +82,30 @@ class Bits(unittest.TestCase):
                 self.assertEqual(list(map(int, p.stdout.splitlines())), expected)
 
     @unittest.skipIf(z is None, "solver optional")
+    def test_checked_shift_under_mask(self):
+        for ty, width in (("u8", 8), ("u32", 32)):
+            x = z.BitVec("x", width)
+            for n in range(width):
+                check = z.Solver()
+                check.add(z.LShR(x, n) != z.UDiv(x, 1 << n))
+                self.assertEqual(check.check(), z.unsat)
+            for op in ("band", "bor", "bxor"):
+                for body in (f"{op} shr x y 1", f"{op} 1 shr x y"):
+                    p = verify(word(body, ty))
+                    self.assertEqual(p["code"], "shift_range")
+                    self.assertTrue(p["replayed"])
+                    safe = verify(word(f"if lt y {width} {body} 0", ty))
+                    self.assertEqual(safe["status"], "proved", safe)
+        p = verify(
+            parse(
+                "def f x:u32 y:u32 -> u32 effects pure pre lt y 32 post eq result 0 body band shr x y 1"
+            )
+        )
+        self.assertEqual(p["code"], "postcondition")
+        self.assertTrue(p["replayed"])
+        self.assertEqual((p["witness"]["x"] >> p["witness"]["y"]) & 1, 1)
+
+    @unittest.skipIf(z is None, "solver optional")
     def test_width_boundaries(self):
         prefix = "def f x:u32 -> u8 effects pure "
         for suffix, expected in [

@@ -1,0 +1,145 @@
+# Synthetic subscriptions and a transactional outbox.
+# Commands are subscribe, cancel, queue, claim, acknowledge, retry and inspect.
+flow = 1
+name = "alerts"
+schema = 1
+effects = ["read.stdin", "write.stdout", "read.journal", "append.journal"]
+input = "op:u32 account:u32 topic:u32 province:u32 selection:u32 generation:u32 attempt:u32 now:u32 until:u32"
+output = "code:u32 generation:u32 stage:u32 attempts:u32"
+sample = [0, 7, 0, 0, 5, 1, 0, 10, 0]
+requires = """
+(op <= 6 and account < 256 and topic < 128 and province < 32 and generation > 0 and
+ (op != 0 or selection > 0) and (op != 1 or selection == 0))
+"""
+let = [
+    "current:bool = generation == epoch and mask != 0",
+    "queued:bool = current and ticket == epoch",
+    "stage:u32 = 0 if not queued else (4 if phase != 3 and now >= expiry else phase)",
+    "count:u32 = tries if queued else 0",
+    "selected:bool = ((mask >> province) & 1) == 1",
+    "held:bool = stage == 2 and now < ready and attempt == tries",
+]
+ensures = """
+(out_generation == new_epoch and new_clock == max(clock, now) and new_epoch >= epoch and
+ out_code <= 7 and out_stage <= 4 and out_attempts <= 6 and
+ ((op <= 1 and out_code == 0) or (new_epoch == epoch and new_mask == mask)) and
+ ((new_ticket == ticket and new_phase == phase and new_expiry == expiry and new_tries == tries and new_ready == ready) or
+  (out_code == 0 and current and new_ticket == epoch and
+   ((op == 2 and selected and not queued and new_phase == 1 and new_tries == 0 and new_expiry == until and until > now) or
+    (op == 3 and queued and new_phase == 2 and tries < 6 and new_tries == tries + 1 and new_expiry == expiry) or
+    (op == 4 and held and new_phase == 3 and new_tries == tries and new_expiry == expiry) or
+    (op == 5 and held and new_phase == 1 and new_tries == tries and new_expiry == expiry)))))
+"""
+
+[[table]]
+name = "subscriptions"
+rows = 256
+key = "account"
+fields = "epoch:u32 mask:u32 clock:u32"
+invariant = "epoch != 0 or mask == 0"
+
+[[table]]
+name = "outbox"
+rows = 32768
+key = "account * 128 + topic"
+fields = "ticket:u32 phase:u32 expiry:u32 tries:u32 ready:u32"
+invariant = """
+(phase <= 3 and tries <= 6 and ((phase == 0) == (ticket == 0)) and
+ (phase < 2 or tries > 0) and (phase == 0 or ready < expiry))
+"""
+
+[[rule]]
+name = "rewind"
+when = "now < clock"
+emit = ["7", "epoch", "0", "0"]
+
+[[rule]]
+name = "replace"
+when = "op <= 1 and generation > epoch"
+set.epoch = "generation"
+set.mask = "selection"
+set.clock = "now"
+emit = ["0", "new_epoch", "0", "0"]
+
+[[rule]]
+name = "repeated_subscription"
+when = "op <= 1 and generation == epoch and selection == mask"
+set.clock = "now"
+emit = ["0", "epoch", "0", "0"]
+
+[[rule]]
+name = "inactive"
+when = "op <= 1 or not current"
+set.clock = "now"
+emit = ["1", "epoch", "0", "0"]
+
+[[rule]]
+name = "inspect"
+when = "op == 6"
+set.clock = "now"
+emit = ["0", "epoch", "stage", "count"]
+
+[[rule]]
+name = "duplicate"
+when = "op == 2 and queued"
+set.clock = "now"
+emit = ["2", "epoch", "stage", "count"]
+
+[[rule]]
+name = "enqueue"
+when = "op == 2 and selected and until > now"
+set.clock = "now"
+set.ticket = "epoch"
+set.phase = "1"
+set.expiry = "until"
+set.tries = "0"
+set.ready = "now"
+emit = ["0", "epoch", "new_phase", "new_tries"]
+
+[[rule]]
+name = "unavailable"
+when = "op == 2 or stage == 0 or stage >= 3"
+set.clock = "now"
+emit = ["3", "epoch", "stage", "count"]
+
+[[rule]]
+name = "exhausted"
+when = "op != 4 and tries >= 6"
+set.clock = "now"
+emit = ["6", "epoch", "stage", "count"]
+
+[[rule]]
+name = "invalid_time"
+when = "op != 4 and (until <= now or until >= expiry)"
+set.clock = "now"
+emit = ["4", "epoch", "stage", "count"]
+
+[[rule]]
+name = "claim"
+when = "op == 3 and ready <= now"
+set.clock = "now"
+set.tries = "tries + 1"
+set.phase = "2"
+set.ready = "until"
+emit = ["0", "epoch", "new_phase", "new_tries"]
+
+[[rule]]
+name = "ack"
+when = "op == 4 and held"
+set.clock = "now"
+set.phase = "3"
+emit = ["0", "epoch", "new_phase", "tries"]
+
+[[rule]]
+name = "retry"
+when = "op == 5 and held"
+set.clock = "now"
+set.phase = "1"
+set.ready = "until"
+emit = ["0", "epoch", "new_phase", "tries"]
+
+[[rule]]
+name = "not_held"
+when = "True"
+set.clock = "now"
+emit = ["5", "epoch", "stage", "count"]

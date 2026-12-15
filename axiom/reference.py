@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import CLI, FLOW, MODULE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev7"
+PREVIOUS = "0.1.0.dev8"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -18,6 +18,7 @@ VERSIONS = (
     "0.1.0.dev4",
     "0.1.0.dev5",
     "0.1.0.dev6",
+    "0.1.0.dev7",
     PREVIOUS,
     VERSION,
 )
@@ -117,7 +118,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev7")
                 else []
             ),
-            "Use axc docs get language.flow for bounded tables, UTF-8 records and verified simultaneous changes. Native flow programs require explicit --stdio.",
+            *(
+                [
+                    "Use axc docs get language.flow for bounded tables, UTF-8 records and verified simultaneous changes. Native flow programs require explicit --stdio."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev8")
+                else []
+            ),
+            "Right shifts consumed by a bit operation use bit-vector logic with checked counts. Existing syntax and runtime behavior are unchanged.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],
