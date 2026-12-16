@@ -41,3 +41,23 @@ Use local Qwen3 4B Q4_K_M under the pinned b13335 Vulkan worker, 8,192 context, 
 Seal all 720 attempts before computing feature grades. Require exact typed outputs from isolated candidate processes, including freshly compiled native Axiom. Treat failures on unexposed legal inputs as failures even if the public run succeeded. Disallow edits outside the slots or use of the grader. Report public passes, first and final accepted attempts, missed changes, regressions, failure classes, solver and tool work, model calls, all processed tokens, generated and visible tokens, latency, success versus budget and gross GPU-board energy where available. Hardware time, electricity and operator labor require explicit evidence for monetary claims. Do not equate GPU energy with system energy.
 
 Weight projects equally, averaging the two tasks and all three seeds within each. Compute 10,000 paired resamples of the 20 projects with seed 440543, keeping all arms, tasks and repeats together. Report a stratified sensitivity check resampling four projects per family. Show per-family and per-seed totals. Cost per accepted task charges all failures. No hosted comparison, independent holdout or proof of general economic parity in this experiment.
+
+## Eligible projects
+
+[Requests and libraries](044-public.json) · [Verification table](044-admission.csv) · [Admission checker](../eval/upgrade/admission.py) · [Authoring helpers](../eval/upgrade/corpus.py)
+
+We verified all 20 original programs and both revisions of each. The 60 programs agreed with separate formulas on 30,720 client outputs and 15,360 archived pairs per execution path in Python, Rust, the Axiom interpreter and standalone native Axiom. Of 20,480 revised outputs, 6,929 change and 13,551 remain the same. The smallest revision changes just one output. The original decision fails at least one of the two published examples on every task.
+
+The archive exposes two compatibility results in a single integer, 256 times the first plus the second. In every project, substituting a similar but wrong wrapper changes old results while leaving the decision intact on the untouched branch. All 20 of these substitutions were caught in Python and interpreted Axiom even with both feature examples on that branch. In total 4,688 archived pairs changed under these mutations, with zero changes to the 5,120 selected client outputs on either path. This tests that a feature example cannot certify a compatible migration.
+
+The user-visible manifest contains the old code, complete old compatibility observations, the two revised examples and written request. New feature formulas and remaining expected outputs are not supplied to the editor. Reference implementations here are public development fixtures. The isolation boundary protects the evaluated model from unintended hints. These tasks are unsuitable as a secret holdout.
+
+Run on Linux with [the isolated judge](../eval/README.md) using the exact frozen revision.
+
+```sh
+python3 -m eval.upgrade.admission ../requests.json ../admit.csv
+cmp ../requests.json research/044-public.json
+cmp ../admit.csv research/044-admission.csv
+```
+
+The public task file SHA-256 is `1090521af70c59729259e9e0fd1ddc7e5ab1c4fa91d355e2adb070364ecb59be`. The admission file SHA-256 is `c680d5894ceea366646d2cc1700120cc4510f7e8b741cbb18dc069ebe81f340a`.
