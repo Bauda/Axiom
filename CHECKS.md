@@ -7,7 +7,7 @@ python -m pip install ".[dev,verify,native]"
 python -m tools.package
 ```
 
-This runs the installed CLI in an empty temporary directory. It compares package metadata, runtime and command versions with the committed project, checks the bootstrap, full migration history and exact reference coverage, runs scalar demos and a module, performs a dependency migration from the installed recipe, verifies entry equivalence, builds both streaming and batch examples, checks their actual output bytes and tests denial without the required grant. Reinstall after an editable version change. A missing backend fails the check.
+This runs the installed CLI in an empty temporary directory. It compares package metadata, runtime and command versions with the committed project, checks the bootstrap, full migration history and exact reference coverage, runs scalar demos and a module, performs dependency and signature migrations from the installed recipes, verifies entry equivalence, builds both streaming and batch examples, checks their actual output bytes and tests denial without the required grant. Reinstall after an editable version change. A missing backend fails the check.
 
 ## Candidate wheel
 

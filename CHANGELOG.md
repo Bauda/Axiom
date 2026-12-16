@@ -1,6 +1,18 @@
 # History
 
-## Unreleased
+## 0.1.0.dev31 · Development candidate · 16 December 2026
+
+This candidate targets x86-64 Windows and Linux with CPython 3.13. It has no production stability guarantee. Back up workspaces before upgrading. Compare installed changes with `axc docs changes --since YOUR_VERSION --budget 16384`. Audit the current head and revalidate it before further writes. Discard old session handles, regenerate menus and rebuild native objects.
+
+- Added `axc module retire ... --defaults` in 0.1.0.dev31 to [infer new literal arguments](spec/modules.md#infer-new-settings) for a single verified library call. Try `axc docs get recipe.defaults`. Ordinary retirement keeps the original grants.
+
+- Extended [native mathematical preconditions](spec/native.md#mathematical-checks) through 256 signed bits under conservative bounds in 0.1.0.dev30. Wider estimates give an explicit unsupported result.
+
+- Added [independent quotient and remainder checks](spec/scalars.md#pairs-of-divisions) in 0.1.0.dev29. Arithmetic terms and postconditions retain exact semantics.
+
+- Added [product range checks](spec/scalars.md#products) with actual endpoint reachability and overflow replay in 0.1.0.dev28.
+
+### Earlier development versions
 
 - Added `axc module edit` and the `formula` revision operation in 0.1.0.dev27. [Checked infix](spec/modules.md#edit-a-return-expression) can use parameters and earlier call results while keeping the original calls and contracts.
 

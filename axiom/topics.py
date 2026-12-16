@@ -149,8 +149,8 @@ MODULE = {
         "Replace the final expression with checked infix using parameters and earlier call results only. Keep the calls, types and contracts. Read the proof and before and snapshot IDs. Add -o for a new file. See recipe.formula.",
     ),
     "retire": (
-        "FILE OLD --using LIB --as DEST [-o NEW]",
-        "Remove OLD. Adapt incoming calls to the approved, closed LIB using a fresh DEST. Recheck every preserved routine against its previous behavior. Save a complete new module only if proved. See recipe.retire.",
+        "FILE OLD --using LIB --as DEST [--defaults] [-o NEW]",
+        "Remove OLD. Adapt incoming calls to the approved, closed LIB using a fresh DEST. Recheck every preserved routine against its previous behavior. Save a complete new module only if proved. Read recipe.retire. For a single call with extra literal settings per adapter, opt in with --defaults. See recipe.defaults.",
     ),
     "compare": (
         "BEFORE AFTER",
@@ -672,8 +672,38 @@ def records():
             "module.retire",
             "module.compare",
             "recipe.equivalence",
+            "recipe.defaults",
             "error.search_exhausted",
         ],
+    )
+    yield dict(
+        id="recipe.defaults",
+        summary="Save module as timer.axm. A library now needs a cutoff in milliseconds. Use --defaults to infer literal settings while preserving the previous timer on every legal input.",
+        syntax=[
+            "axc module retire timer.axm old --using new --as bridge --defaults",
+            "axc module retire timer.axm old --using new --as bridge --defaults -o upgraded.axm",
+            "axc module compare timer.axm upgraded.axm",
+            "axc module run upgraded.axm 900000",
+        ],
+        module={
+            "format": 1,
+            "entry": "client.due",
+            "bindings": {
+                "old.overdue": "def overdue n:u32 -> bool effects pure body ge div n 60000 15",
+                "new.due": "def due threshold:u32 n:u32 -> bool effects pure body ge n threshold",
+                "client.due": {
+                    "signature": "def due n:u32 -> bool effects pure",
+                    "let": [["due", "old.overdue", "n"]],
+                    "body": "due",
+                },
+            },
+        },
+        args=[900000],
+        result=True,
+        interpretation="Expect one call to new.due with 900000 and n. Check both snapshots. The upgraded program returns false at 899999 and true at 900000. Without this option the ordinary adapter search fails here.",
+        limits="Keep all retirement grants. Use one direct call per adapter. Pass each original argument exactly once, in any matching position. Supply one or two typed literal settings. One or two old parameters only. A 12-second cooperative search may report unknown. Only a complete rechecked proof permits a fresh output.",
+        aliases=["infer", "threshold", "constant", "new argument", "signature change"],
+        related=["recipe.retire", "module.retire", "module.compare", "error.search_exhausted"],
     )
     yield dict(
         id="recipe.compose",

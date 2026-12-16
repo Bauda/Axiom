@@ -99,22 +99,21 @@ def command(args, argument):
                 sys.stdin.buffer,
                 sys.stdout,
             )
-        case ["retire", path, old, "--using", library, "--as", destination] | [
-            "retire",
-            path,
-            old,
-            "--using",
-            library,
-            "--as",
-            destination,
-            "-o",
-            _,
-        ]:
+        case ["retire", path, old, "--using", library, "--as", destination, *rest]:
             from .retire import retire
 
-            return retire(
-                document(path), old, library, destination, args[-1] if len(args) == 9 else None
-            )
+            defaults = rest[:1] == ["--defaults"]
+            if defaults:
+                rest = rest[1:]
+            output = None
+            if len(rest) == 2 and rest[0] == "-o":
+                output = rest[1]
+            elif rest:
+                raise Fault(
+                    "usage",
+                    expected="module retire FILE OLD --using LIB --as DEST [--defaults] [-o NEW]",
+                )
+            return retire(document(path), old, library, destination, output, defaults=defaults)
         case ["compose", path, name] | ["compose", path, name, "-o", _]:
             from .compose import compose
 

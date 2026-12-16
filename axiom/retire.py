@@ -139,7 +139,7 @@ def validate_adapter(value, goal, library):
         raise Fault("roundtrip", "adapter root")
 
 
-def audit_projection(before, after, scope, original):
+def audit_projection(before, after, scope, original, validator=validate_adapter):
     """Independently check the grant on the actual serialized document."""
     units = after["bindings"]
     keep = before["bindings"].keys() - scope.retired
@@ -158,10 +158,12 @@ def audit_projection(before, after, scope, original):
         if observed != prior:
             raise Fault("roundtrip", "migration client")
     for old, new in scope.moves.items():
-        validate_adapter(units[new], original.units[old].signature, scope.library)
+        validator(units[new], original.units[old].signature, scope.library)
 
 
 class Migration:
+    validator = staticmethod(validate_adapter)
+
     def __init__(self, doc, old, library, destination, method, timeout_ms):
         self.budget = Budget(timeout_ms)
         self.deadline = self.budget.start + timeout_ms / 1000
@@ -299,7 +301,7 @@ class Migration:
         after = resolve(emitted)
         if after.snapshot != resolve(patched).snapshot:
             raise Fault("roundtrip", "migration snapshot")
-        audit_projection(self.doc, emitted, self.scope, self.before)
+        audit_projection(self.doc, emitted, self.scope, self.before, self.validator)
         final = self.verify(after)
         if final["status"] != "proved":
             return {**final, "phase": "final"}
@@ -364,10 +366,31 @@ class Migration:
         }
 
 
-def retire(doc, old, library, destination, output=None, *, method="adaptive", timeout_ms=TIMEOUT):
+def retire(
+    doc,
+    old,
+    library,
+    destination,
+    output=None,
+    *,
+    method="adaptive",
+    timeout_ms=TIMEOUT,
+    defaults=False,
+):
+    if type(defaults) is not bool or (defaults and method != "adaptive"):
+        raise Fault("usage", expected="one migration strategy")
+    if defaults:
+        from .defaults import Configured
+
+        return publish(
+            Configured(doc, old, library, destination, "defaults/boundary", timeout_ms), output
+        )
     if method not in METHODS:
         raise Fault("usage", expected="migration strategy")
-    job = Migration(doc, old, library, destination, method, timeout_ms)
+    return publish(Migration(doc, old, library, destination, method, timeout_ms), output)
+
+
+def publish(job, output):
     result = job.run()
     if output is not None and result["status"] == "proved":
         try:

@@ -22,7 +22,7 @@ For every generated definition the expected result may itself be too large for a
 
 ## Migration regression
 
-The first 046 validation stopped after 111 entries at the unsupported `epoch` adapter. We kept both original search captures and restarted external validation from the first graph. The revised backend passed all 294 entry programs from 98 snapshots. All 1,939,164 input tuples across these entries matched the separate expected functions in the interpreter and the isolated Linux executables. The results include the old library behavior, all distinct proposed replacements from both hosts and both clients. No example was modified to eliminate a guard. See the [migration protocol](046-design.md).
+The first 046 validation stopped after 111 entries at the unsupported `epoch` adapter. We kept both original search captures and restarted external validation from the first graph. The revised backend passed all 294 entry programs from 98 snapshots. All 1,939,164 input tuples across these entries matched the separate expected functions in the interpreter and the isolated Linux executables. The results include the old library behavior, all distinct proposed replacements from both hosts and both clients. No example was modified to eliminate a guard. See the [migration outcomes](046-results.md) and [entry records](046-recheck.csv).
 
 ## Reproduce
 

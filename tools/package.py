@@ -152,6 +152,31 @@ def smoke(source, cwd, python, axc, *, minimal=False):
         "migration relation",
     )
     require(cli("module", "run", "new.axm", "40")["result"] == 100, "migrated output")
+    timer = source["examples/timer.axm"]
+    require(cli("docs", "get", "recipe.defaults")["module"] == json.loads(timer), "settings recipe")
+    (cwd / "timer.axm").write_bytes(timer)
+    saved = cli(
+        "module",
+        "retire",
+        "timer.axm",
+        "old",
+        "--using",
+        "new",
+        "--as",
+        "bridge",
+        "--defaults",
+        "-o",
+        "new-timer.axm",
+    )
+    require(saved.get("saved") and saved["verified"] == 3, "settings migration")
+    require(
+        cli("module", "compare", "timer.axm", "new-timer.axm")["status"] == "proved",
+        "timer comparison",
+    )
+    for n, expected in [(899999, False), (900000, True)]:
+        require(
+            cli("module", "run", "new-timer.axm", str(n))["result"] is expected, "timer boundary"
+        )
     for case in ("midpoint", "retry"):
         require(cli("demo", case)["status"] == "passed", "native scalar")
     for group, example, data, expected in (

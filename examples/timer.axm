@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "entry": "client.due",
+  "bindings": {
+    "old.overdue": "def overdue n:u32 -> bool effects pure body ge div n 60000 15",
+    "new.due": "def due threshold:u32 n:u32 -> bool effects pure body ge n threshold",
+    "client.due": {
+      "signature": "def due n:u32 -> bool effects pure",
+      "let": [["due", "old.overdue", "n"]],
+      "body": "due"
+    }
+  }
+}

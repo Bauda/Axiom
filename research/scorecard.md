@@ -104,3 +104,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [049](049-results.md) proved or replayed 48/48 nested arithmetic cases on both hosts. Ratios of verifier time to the previous policy were 0.103 [0.084, 0.143] on Windows and 0.094 [0.077, 0.133] on Linux. Both earlier unknowns cleared. All 768 generated definitions passed with zero mismatches across 1,333,608 native comparisons.
 
 [050](050-results.md) restored native checks for mathematical preconditions within conservative 256-bit bounds. Zero differences in 500,940 native comparisons per host on 65 entry checks. The original migration build failed after 111 entries. All 294 passed in the full rerun.
+
+[046](046-results.md) inferred extra API arguments on 46/48 projects and layouts on each system. Full proposals fell from 226 / 221 to 97 / 97 compared with plain fitting. Quality difference +8.33 points [0, 20.83]. The quantified control handled 46 on Windows and all 48 on Linux. All 294 native programs passed after [050](050-results.md).

@@ -63,7 +63,7 @@ Both operands must pass ordinary modular verification first. The additional rela
 
 ## Retire a dependency
 
-Use `axc module retire FILE OLD --using LIB --as DEST [-o NEW]` to replace the entire package under `OLD.` with adapters that use the approved package under `LIB.`. The owner chooses all three namespaces. Check the preview and retain the original. With `-o` the command repeats the work on the input it reads and creates a new file only on success. Compare `before` and `snapshot` with the preview if the files might have changed. The command never updates an existing output.
+Use `axc module retire FILE OLD --using LIB --as DEST [--defaults] [-o NEW]` to replace the entire package under `OLD.` with adapters that use the approved package under `LIB.`. The owner chooses all three namespaces. Check the preview and retain the original. With `-o` the command repeats the work on the input it reads and creates a new file only on success. Compare `before` and `snapshot` with the preview if the files might have changed. The command never updates an existing output.
 
 ```sh
 axc module retire examples/points.axm loyalty --using points --as bridge --json
@@ -78,7 +78,7 @@ The example keeps the maximum of 30 counted visits. The new library can triple a
 ### Scope
 
 - Use an acyclic, verified module of at most 256 bindings. Each prefix follows the binding syntax. They must be disjoint, with no bare binding at a selected prefix, no existing descendant of the destination and no deletion of the entry point. Match complete path components. `old` never selects `older.rate`.
-- All replacement-library dependencies must be inside that library. There must be at least one incoming call to the old namespace. For each old target reached directly from outside it, generate one new routine under the destination with the same suffix, formal names, types and contracts. Its implementation can only pass input parameters and earlier call results to the replacement library and return a call result.
+- All replacement-library dependencies must be inside that library. There must be at least one incoming call to the old namespace. For each old target reached directly from outside it, generate one new routine under the destination with the same suffix, formal names, types and contracts. By default its implementation can only pass input parameters and earlier call results to the replacement library and return a call result. An explicit [settings grant](#infer-new-settings) selects a different call language.
 - Delete the old namespace including private helpers. Retarget all matching calls throughout the document and preserve everything else in the surviving definitions. The grant does not authorize different calculations in clients, additional permissions or a change to the entry point.
 
 ### Search and acceptance
@@ -88,6 +88,24 @@ Treat the previous implementation as the functional specification even if the co
 Check the complete input, individual proposals and the rebuilt document. Re-read the emitted representation and independently check the edit scope. Apply [entry equivalence](#entry-equivalence) to every moved routine and every remaining routine, including unreachable clients, with one relation context for that final pair. Only a complete set of proofs earns `proved`. A failure in a proposed adapter can be diagnostic evidence about that adapter alone. No failed attempt creates a partial file. An unknown result is inconclusive.
 
 Use up to five call occurrences in a tree, at most three parameters and 2,048 worst-case visits for library components, 24,576 examined trees, 65,536 distinct component evaluations, 24 input examples and 48 proposals per adapter. The cooperative twelve-second budget covers the migration including checks. Parsing the input file and installing the output file are separate. A single solver call or evaluation can overrun before a timeout is reported. The result includes snapshot IDs, moved names, adapters, redirected call count, proof keys and work counters. The scope covers the closed module only. A separately deployed caller of a removed name needs an explicit migration. See [measurements and failure cases](../research/043-results.md).
+
+### Infer new settings
+
+If a library now needs extra arguments, the owner can explicitly permit one direct call with new literal settings. This uses a separate search. Without `--defaults` the original search and grants above remain unchanged.
+
+```sh
+axc module retire examples/timer.axm old --using new --as bridge --defaults
+axc module retire examples/timer.axm old --using new --as bridge --defaults -o timer2.axm
+axc module compare examples/timer.axm timer2.axm
+axc module run timer2.axm 900000
+```
+
+The previous function returned true after 15 complete minutes. The library takes a cutoff and a duration, both in milliseconds. The adapter supplies the constant 900000 and the previous input. The changed program must still return false at 899999 and true at 900000.
+
+* Replace each directly used old endpoint with a single call to an approved library binding of the same return type. Pass every original argument exactly once in any type-matching position. Require one or two original parameters and one or two extra canonical Boolean or machine integer literals. Thus the callee has at most four parameters. Reject computed arguments, additional calls and changes to the old interface. Check this form again on the reloaded document.
+* Begin with legal example inputs and the previous results. If two rows differ along one numeric axis and have distinct results, try to narrow them to neighbors with unequal outputs. Stop at an illegal midpoint. No monotonicity assumption is needed. Fit constants for a candidate argument placement using the observed behavior and the new precondition. A solver witness of different behavior or a failed new precondition must reproduce on the original input. Add that example and retry. A weak modular contract can also block a candidate without supplying a real witness.
+* Allow up to 24 stored examples, 48 proposals, 32 steps per bisection and 256 extra probes per endpoint. Each fit query can use up to 750 ms within the same 12-second overall cooperative budget. An inconclusive fit can be skipped. `search_exhausted` does not exclude other solutions. Inspect the returned adapters and counters. No claim of unique settings is made.
+* Require the actual new precondition and exactly equal results across the original domain. As in ordinary retirement, only fresh full verification and comparison of **every** survivor authorize a complete file. See [measurements and limitations](../research/046-results.md).
 
 ## Edit a return expression
 

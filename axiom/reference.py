@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev29"
+PREVIOUS = "0.1.0.dev30"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -40,6 +40,7 @@ VERSIONS = (
     "0.1.0.dev26",
     "0.1.0.dev27",
     "0.1.0.dev28",
+    "0.1.0.dev29",
     PREVIOUS,
     VERSION,
 )
@@ -298,7 +299,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev29")
                 else []
             ),
-            "Native scalar and module entry checks now support mathematical int when conservative intermediate bounds fit 256 signed bits. Logical ints remain exclusive to contracts. Rebuild old artifacts.",
+            *(
+                [
+                    "Native scalar and module entry checks now support mathematical int when conservative intermediate bounds fit 256 signed bits. Logical ints remain exclusive to contracts. Rebuild old artifacts."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev30")
+                else []
+            ),
+            "Use axc module retire FILE OLD --using LIB --as DEST --defaults for one verified call with one or two new literal settings per adapter. The ordinary search stays unchanged. See recipe.defaults.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

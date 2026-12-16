@@ -59,6 +59,8 @@ To use existing local results in a change, get `recipe.formula`. Try `axc module
 
 For a whole-library migration try `axc docs get recipe.retire`. The owner must designate a retired package, a closed replacement package and an empty destination. Preview `axc module retire examples/points.axm loyalty --using points --as bridge`. Inspect the two adapters and three redirected calls. Repeat with `-o NEW_PATH` for a fresh file. Verify the input and result snapshots and compare the modules. A failed migration produces no partial file. [Scope and limits](../../spec/modules.md#retire-a-dependency) include clients outside the entry path.
 
+If the approved library needs new arguments, see `axc docs get recipe.defaults`. Preview `axc module retire examples/timer.axm old --using new --as bridge --defaults`. This permits one direct call per adapter with one or two inferred literals. [Inspect the new settings](../../spec/modules.md#infer-new-settings) before saving.
+
 For a refactor, get `recipe.equivalence` and use `axc module compare BEFORE AFTER`. Keep types and contracts unchanged. Only `proved` establishes equal entry results. Use the earlier input names when replaying a behavior change. To see which bindings changed, use `axc module impact BEFORE AFTER`. Try [two shipping calculations](../../spec/modules.md#entry-equivalence).
 
 To fill one missing function with existing calls, get `recipe.compose`. Save its `draft_module` as JSON or use [the layout draft](../../examples/layout-gap.axm). Run `axc module compose examples/layout-gap.axm layout.border -o layout.axm`. Inspect the replacement, verify the whole file and run `axc module run layout.axm 4`. Expect 40. See [component search](../../spec/modules.md#component-search).

@@ -113,3 +113,7 @@ Adopt [049](research/049-results.md) when both operands are quotients or remaind
 ## 2026-12-16 · Mathematical entry checks
 
 Preserve [logical arithmetic in entry checks](research/050-results.md) by sizing every intermediate over the full typed domain. Retain the checked machine operations, cast guards and division semantics. Use a bounded wide division loop without an additional runtime. Report a conservative native width ceiling explicitly.
+
+## 2026-12-16 · Inferring literal settings
+
+Keep the existing call language by default. Allow an owner to explicitly request a single approved API call with one or two extra typed literals. [Fitting with boundary probes](research/046-results.md) met the acceptance and work requirements on both systems. Preserve every caller and recheck all surviving behavior. A search failure cannot justify a partial file. Investigate sparse predicates that provide no initial positive example.
