@@ -28,7 +28,11 @@ int main(int argc, char **argv) {
     pid_t pid = fork();
     if (pid < 0) return 3;
     if (pid == 0) {
+#ifdef AX_SCALAR
+        execl(argv[1], argv[1], "--batch", (char *)NULL);
+#else
         execl(argv[1], argv[1], "--stdio", (char *)NULL);
+#endif
         _exit(127);
     }
     if (wait4(pid, &status, 0, &usage) != pid) return 4;

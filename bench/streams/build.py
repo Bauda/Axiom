@@ -64,9 +64,10 @@ def compile_c(source, output, flags):
     run(["cc", *CFLAGS, *flags, "-c", str(source), "-o", str(output)])
 
 
-def tools(work):
+def tools(work, *, scalar=False):
     env = environment()
-    run(["cc", *CFLAGS, str(HERE / "process.c"), "-o", str(work / "process")])
+    flags = ["-DAX_SCALAR"] if scalar else []
+    run(["cc", *CFLAGS, *flags, str(HERE / "process.c"), "-o", str(work / "process")])
     return env
 
 

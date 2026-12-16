@@ -25,6 +25,7 @@ def inspect(work, app, arm):
     for line in run(["nm", "-S", "--defined-only", str(binary)]).splitlines():
         fields = line.split()
         if len(fields) == 4 and fields[-1] in (
+            "ax_eval",
             "ax_step",
             "ax_owned_step",
             "ax_owned_frame",

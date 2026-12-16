@@ -9,12 +9,14 @@ from pathlib import Path
 
 from .batches.run import LAYOUT as BATCH
 from .batches.run import profile_cases
+from .scalars.run import LAYOUT as SCALAR
+from .scalars.run import profile_cases as scalar_cases
 from .streams import profile
 from .streams.report import STREAM, report
 
 
 def select(info):
-    layouts = {layout.study: layout for layout in (STREAM, BATCH)}
+    layouts = {layout.study: layout for layout in (STREAM, BATCH, SCALAR)}
     if info.get("study") not in layouts:
         raise ValueError("unknown study")
     return layouts[info["study"]]
@@ -108,6 +110,8 @@ def programs(info):
 def counters(root, info, layout):
     raw = root / "counters.csv"
     cases = profile_cases() if layout == BATCH else None
+    if layout == SCALAR:
+        cases = scalar_cases()
     data = profile.report(raw, cases=cases)
     calls = allocations(raw, info)
     for case, arms in data.items():
@@ -193,10 +197,11 @@ def lines(root, info, layout, summary):
         )
 
 
-def render(root):
+def render(root, *, summary=None):
     info = json.loads((root / "builds.json").read_bytes())
     layout = select(info)
-    summary = report(root, layout=layout)
+    if summary is None:
+        summary = report(root, layout=layout)
     if not summary["eligible_round_count"]:
         raise ValueError("insufficient paired rounds")
     return "\n".join(lines(root, info, layout, summary)).rstrip() + "\n"
