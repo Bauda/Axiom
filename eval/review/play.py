@@ -1,0 +1,116 @@
+"""Changes to rally scoring and a trail puzzle."""
+
+from .fixtures import App, change, rule
+
+rally = App(
+    "play",
+    "rally",
+    "A rally game scores one point per round for either home or away. At four points play stops. Replay means no score. A restart clears scores. Codes 0 point, 1 finished, 2 replay, 3 restart.",
+    "home_won:bool replay:bool restart:bool",
+    "home:4 away:4",
+    (
+        rule("restart_game", "restart", 3, home="0", away="0"),
+        rule("finished", "home == 4 or away == 4", 1),
+        rule("repeat", "replay", 2),
+        rule("score_home", "home_won", 0, home="home + 1"),
+        rule("score_away", "True", 0, away="away + 1"),
+    ),
+    (
+        change(
+            "End early whenever one side leads by at least three. Keep the four-point limit and restart priority.",
+            "finished",
+            "home == 4 or away == 4 or home >= away + 3 or away >= home + 3",
+            (True, False, False),
+            (True, False, False),
+            (True, False, False),
+            (False, False, False),
+            keep=((True, False, False), (True, False, False), (False, False, False)),
+        ),
+        change(
+            "If a restart is requested during a tie, ignore the restart flag and process the round as usual. This includes the initial tie.",
+            "restart_game",
+            "restart and home != away",
+            (False, False, True),
+            keep=((False, False, False), (True, False, True)),
+        ),
+        change(
+            "An explicit replay should get code 2 even after the finish, unless restarting.",
+            "finished",
+            "(home == 4 or away == 4) and not replay",
+            (True, False, False),
+            (True, False, False),
+            (True, False, False),
+            (True, False, False),
+            (False, True, False),
+            keep=(
+                (True, False, False),
+                (True, False, False),
+                (True, False, False),
+                (True, False, False),
+                (False, False, False),
+            ),
+        ),
+        change(
+            "At three points each, settle the game by awarding the round even when replay is flagged. Keep replay behavior at earlier ties.",
+            "repeat",
+            "replay and (home != 3 or away != 3)",
+            (True, False, False),
+            (False, False, False),
+            (True, False, False),
+            (False, False, False),
+            (True, False, False),
+            (False, False, False),
+            (False, True, False),
+            keep=((False, True, False),),
+        ),
+    ),
+)
+
+trail = App(
+    "play",
+    "trail",
+    "A puzzle follows spaces 0 through 7. A stamp action records the current space as a checkpoint and ignores the stride. A return action jumps back. Otherwise a move advances by stride and cannot overshoot. Codes 0 moved, 1 stamped, 2 returned, 3 overshoot, 4 still. Stamp has priority.",
+    "stride:4 stamp:bool back:bool",
+    "space:7 checkpoint:7",
+    (
+        rule("stamp_here", "stamp", 1, checkpoint="space"),
+        rule("go_back", "back", 2, space="checkpoint"),
+        rule("still", "stride == 0", 4),
+        rule("overshoot", "stride + space > 7", 3),
+        rule("walk", "True", 0, space="space + stride"),
+    ),
+    (
+        change(
+            "Give a return priority over a simultaneous stamp when the saved checkpoint is strictly behind. Otherwise keep stamp priority.",
+            "stamp_here",
+            "stamp and (not back or space == checkpoint)",
+            (3, False, False),
+            (1, True, True),
+            keep=((1, True, True),),
+        ),
+        change(
+            "A return to the current space should ignore the return flag and process the stride normally. Stamps still take priority.",
+            "go_back",
+            "back and checkpoint != space",
+            (3, False, True),
+            keep=((2, False, False), (2, False, True)),
+        ),
+        change(
+            "Make a zero-stride move return to the checkpoint when it is behind. If already there, keep code 4. Explicit returns are unchanged.",
+            "go_back",
+            "back or (stride == 0 and checkpoint < space)",
+            (2, False, False),
+            (0, False, False),
+            keep=((0, False, False),),
+        ),
+        change(
+            "Reject an ordinary move as overshoot if it would end more than four spaces past the checkpoint, even within the board.",
+            "overshoot",
+            "stride + space > 7 or stride + space > checkpoint + 4",
+            (2, False, False),
+            (3, False, False),
+            keep=((4, False, False), (0, True, False), (2, False, False)),
+        ),
+    ),
+    (("checkpoint", "space"),),
+)

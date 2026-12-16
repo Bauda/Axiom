@@ -99,7 +99,10 @@ def telemetry(answer, g):
 
 
 def validate_row(r, job):
-    info = assistance(LOOKUP[job["task"]], job["arm"])
+    validate_metrics(r, assistance(LOOKUP[job["task"]], job["arm"]))
+
+
+def validate_metrics(r, info):
     for k, value in info.items():
         if float(r[k]) != value:
             raise ValueError("assistance charge")
@@ -133,11 +136,11 @@ def grade_one(task, view, answer, data):
     return grade(task, view, answer, data)
 
 
-def by_application(means, a, b):
+def by_application(means, a, b, cases=CASES):
     from ..comparison import paired
 
     apps = defaultdict(list)
-    for t in CASES:
+    for t in cases:
         apps[t.family, t.public["app"]].append(t.name)
     pools = defaultdict(list)
     for (family, _), tasks in apps.items():
@@ -154,14 +157,14 @@ def by_application(means, a, b):
     }
 
 
-def breakdown(rows, means):
-    effects = {a + "/" + b: by_application(means, a, b) for a, b in PAIRS}
+def breakdown(rows, means, *, cases=CASES, pairs=PAIRS, views=VIEWS, repeats=SEEDS):
+    effects = {a + "/" + b: by_application(means, a, b, cases) for a, b in pairs}
     seeds = {
         s: dict(Counter(r["view"] for r in rows if r["outcome"] == "pass" and int(r["seed"]) == s))
-        for s in SEEDS
+        for s in repeats
     }
     damage = {}
-    for view in (v for group in VIEWS.values() for v in group):
+    for view in (v for group in views.values() for v in group):
         part = [r for r in rows if r["view"] == view and r["regressions"] != ""]
         damage[view] = {
             "complete_tables": len(part),

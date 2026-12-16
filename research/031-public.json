@@ -1,0 +1,2654 @@
+[
+  {
+    "name": "clip_1",
+    "app": "clip",
+    "family": "editing",
+    "description": "A video cursor ranges from 0 to the length, inclusive. Commands 0 seek, 1 load a new length, 2 trim at the cursor, 3 advance one tick. Codes 0 done, 1 outside, 2 refused trim, 3 stopped, 4 wrapped. The flag is loop mode.",
+    "inputs": "op:3 point:7 looped:bool",
+    "state": "cursor:7 length:7",
+    "invariant": "cursor <= 7 and length <= 7 and cursor <= length",
+    "program": "flow = 1\nname = \"clip\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 point:u32 looped:bool\"\ntext = 0\noutput = \"code:u32 cursor:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le point 7\"\nlet = []\nensures = \"@eq out_cursor new_cursor\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"cursor:u32 length:u32\"\ninvariant = \"@and le cursor 7 and le length 7 le cursor length\"\n\n[[rule]]\nname = \"load_clip\"\nwhen = \"@eq op 1\"\nset.cursor = \"@0\"\nset.length = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"outside\"\nwhen = \"@and eq op 0 gt point length\"\nemit = [\"@1\", \"@new_cursor\"]\n\n[[rule]]\nname = \"seek\"\nwhen = \"@eq op 0\"\nset.cursor = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"refuse\"\nwhen = \"@and eq op 2 eq cursor 0\"\nemit = [\"@2\", \"@new_cursor\"]\n\n[[rule]]\nname = \"cut\"\nwhen = \"@eq op 2\"\nset.length = \"@cursor\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"stop\"\nwhen = \"@and eq cursor length not looped\"\nemit = [\"@3\", \"@new_cursor\"]\n\n[[rule]]\nname = \"wrap\"\nwhen = \"@eq cursor length\"\nset.cursor = \"@0\"\nemit = [\"@4\", \"@new_cursor\"]\n\n[[rule]]\nname = \"advance\"\nwhen = \"@true\"\nset.cursor = \"@add cursor 1\"\nemit = [\"@0\", \"@new_cursor\"]\n",
+    "examples": {
+      "request": "In loop mode, treat a seek to the exact end of a nonempty clip as outside, just like a seek past the end. Preserve seek to zero on empty clips.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              5,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              5,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "clip_2",
+    "app": "clip",
+    "family": "editing",
+    "description": "A video cursor ranges from 0 to the length, inclusive. Commands 0 seek, 1 load a new length, 2 trim at the cursor, 3 advance one tick. Codes 0 done, 1 outside, 2 refused trim, 3 stopped, 4 wrapped. The flag is loop mode.",
+    "inputs": "op:3 point:7 looped:bool",
+    "state": "cursor:7 length:7",
+    "invariant": "cursor <= 7 and length <= 7 and cursor <= length",
+    "program": "flow = 1\nname = \"clip\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 point:u32 looped:bool\"\ntext = 0\noutput = \"code:u32 cursor:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le point 7\"\nlet = []\nensures = \"@eq out_cursor new_cursor\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"cursor:u32 length:u32\"\ninvariant = \"@and le cursor 7 and le length 7 le cursor length\"\n\n[[rule]]\nname = \"load_clip\"\nwhen = \"@eq op 1\"\nset.cursor = \"@0\"\nset.length = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"outside\"\nwhen = \"@and eq op 0 gt point length\"\nemit = [\"@1\", \"@new_cursor\"]\n\n[[rule]]\nname = \"seek\"\nwhen = \"@eq op 0\"\nset.cursor = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"refuse\"\nwhen = \"@and eq op 2 eq cursor 0\"\nemit = [\"@2\", \"@new_cursor\"]\n\n[[rule]]\nname = \"cut\"\nwhen = \"@eq op 2\"\nset.length = \"@cursor\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"stop\"\nwhen = \"@and eq cursor length not looped\"\nemit = [\"@3\", \"@new_cursor\"]\n\n[[rule]]\nname = \"wrap\"\nwhen = \"@eq cursor length\"\nset.cursor = \"@0\"\nemit = [\"@4\", \"@new_cursor\"]\n\n[[rule]]\nname = \"advance\"\nwhen = \"@true\"\nset.cursor = \"@add cursor 1\"\nemit = [\"@0\", \"@new_cursor\"]\n",
+    "examples": {
+      "request": "Allow a trim at the start if loop mode is active. The resulting clip should have zero length.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              6,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "clip_3",
+    "app": "clip",
+    "family": "editing",
+    "description": "A video cursor ranges from 0 to the length, inclusive. Commands 0 seek, 1 load a new length, 2 trim at the cursor, 3 advance one tick. Codes 0 done, 1 outside, 2 refused trim, 3 stopped, 4 wrapped. The flag is loop mode.",
+    "inputs": "op:3 point:7 looped:bool",
+    "state": "cursor:7 length:7",
+    "invariant": "cursor <= 7 and length <= 7 and cursor <= length",
+    "program": "flow = 1\nname = \"clip\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 point:u32 looped:bool\"\ntext = 0\noutput = \"code:u32 cursor:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le point 7\"\nlet = []\nensures = \"@eq out_cursor new_cursor\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"cursor:u32 length:u32\"\ninvariant = \"@and le cursor 7 and le length 7 le cursor length\"\n\n[[rule]]\nname = \"load_clip\"\nwhen = \"@eq op 1\"\nset.cursor = \"@0\"\nset.length = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"outside\"\nwhen = \"@and eq op 0 gt point length\"\nemit = [\"@1\", \"@new_cursor\"]\n\n[[rule]]\nname = \"seek\"\nwhen = \"@eq op 0\"\nset.cursor = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"refuse\"\nwhen = \"@and eq op 2 eq cursor 0\"\nemit = [\"@2\", \"@new_cursor\"]\n\n[[rule]]\nname = \"cut\"\nwhen = \"@eq op 2\"\nset.length = \"@cursor\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"stop\"\nwhen = \"@and eq cursor length not looped\"\nemit = [\"@3\", \"@new_cursor\"]\n\n[[rule]]\nname = \"wrap\"\nwhen = \"@eq cursor length\"\nset.cursor = \"@0\"\nemit = [\"@4\", \"@new_cursor\"]\n\n[[rule]]\nname = \"advance\"\nwhen = \"@true\"\nset.cursor = \"@add cursor 1\"\nemit = [\"@0\", \"@new_cursor\"]\n",
+    "examples": {
+      "request": "Also refuse trims that would leave the length unchanged. This applies in either mode.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              3,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              3,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              3,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              true
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "clip_4",
+    "app": "clip",
+    "family": "editing",
+    "description": "A video cursor ranges from 0 to the length, inclusive. Commands 0 seek, 1 load a new length, 2 trim at the cursor, 3 advance one tick. Codes 0 done, 1 outside, 2 refused trim, 3 stopped, 4 wrapped. The flag is loop mode.",
+    "inputs": "op:3 point:7 looped:bool",
+    "state": "cursor:7 length:7",
+    "invariant": "cursor <= 7 and length <= 7 and cursor <= length",
+    "program": "flow = 1\nname = \"clip\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 point:u32 looped:bool\"\ntext = 0\noutput = \"code:u32 cursor:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le point 7\"\nlet = []\nensures = \"@eq out_cursor new_cursor\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"cursor:u32 length:u32\"\ninvariant = \"@and le cursor 7 and le length 7 le cursor length\"\n\n[[rule]]\nname = \"load_clip\"\nwhen = \"@eq op 1\"\nset.cursor = \"@0\"\nset.length = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"outside\"\nwhen = \"@and eq op 0 gt point length\"\nemit = [\"@1\", \"@new_cursor\"]\n\n[[rule]]\nname = \"seek\"\nwhen = \"@eq op 0\"\nset.cursor = \"@point\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"refuse\"\nwhen = \"@and eq op 2 eq cursor 0\"\nemit = [\"@2\", \"@new_cursor\"]\n\n[[rule]]\nname = \"cut\"\nwhen = \"@eq op 2\"\nset.length = \"@cursor\"\nemit = [\"@0\", \"@new_cursor\"]\n\n[[rule]]\nname = \"stop\"\nwhen = \"@and eq cursor length not looped\"\nemit = [\"@3\", \"@new_cursor\"]\n\n[[rule]]\nname = \"wrap\"\nwhen = \"@eq cursor length\"\nset.cursor = \"@0\"\nemit = [\"@4\", \"@new_cursor\"]\n\n[[rule]]\nname = \"advance\"\nwhen = \"@true\"\nset.cursor = \"@add cursor 1\"\nemit = [\"@0\", \"@new_cursor\"]\n",
+    "examples": {
+      "request": "While looping, wrap on the advance that would reach the end. Keep the existing behavior for an advance at the end and for ordinary playback.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              2,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              true
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              true
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              1,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "palette_1",
+    "app": "palette",
+    "family": "editing",
+    "description": "A swatch editor keeps the active color, a saved color and a pending flag. Commands 0 paint, 1 save, 2 restore, 3 exchange colors. Paint's override flag permits replacing unsaved paint. Codes 0 done, 1 clean, 2 duplicate, 3 pending.",
+    "inputs": "op:3 color:5 force:bool",
+    "state": "active:5 saved:5 pending:bool",
+    "invariant": "active <= 5 and saved <= 5",
+    "program": "flow = 1\nname = \"palette\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 color:u32 force:bool\"\ntext = 0\noutput = \"code:u32 active:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le color 5\"\nlet = []\nensures = \"@eq out_active new_active\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"active:u32 saved:u32 pending:bool\"\ninvariant = \"@and le active 5 le saved 5\"\n\n[[rule]]\nname = \"clean\"\nwhen = \"@and or eq op 1 eq op 2 not pending\"\nemit = [\"@1\", \"@new_active\"]\n\n[[rule]]\nname = \"save\"\nwhen = \"@eq op 1\"\nset.saved = \"@active\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 2\"\nset.active = \"@saved\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"exchange\"\nwhen = \"@eq op 3\"\nset.active = \"@saved\"\nset.saved = \"@active\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq color active\"\nemit = [\"@2\", \"@new_active\"]\n\n[[rule]]\nname = \"busy\"\nwhen = \"@and pending not force\"\nemit = [\"@3\", \"@new_active\"]\n\n[[rule]]\nname = \"paint\"\nwhen = \"@true\"\nset.active = \"@color\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n",
+    "examples": {
+      "request": "Let a forced restore copy the saved color even when clean. Do not change clean saves.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              1,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              1,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "palette_2",
+    "app": "palette",
+    "family": "editing",
+    "description": "A swatch editor keeps the active color, a saved color and a pending flag. Commands 0 paint, 1 save, 2 restore, 3 exchange colors. Paint's override flag permits replacing unsaved paint. Codes 0 done, 1 clean, 2 duplicate, 3 pending.",
+    "inputs": "op:3 color:5 force:bool",
+    "state": "active:5 saved:5 pending:bool",
+    "invariant": "active <= 5 and saved <= 5",
+    "program": "flow = 1\nname = \"palette\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 color:u32 force:bool\"\ntext = 0\noutput = \"code:u32 active:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le color 5\"\nlet = []\nensures = \"@eq out_active new_active\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"active:u32 saved:u32 pending:bool\"\ninvariant = \"@and le active 5 le saved 5\"\n\n[[rule]]\nname = \"clean\"\nwhen = \"@and or eq op 1 eq op 2 not pending\"\nemit = [\"@1\", \"@new_active\"]\n\n[[rule]]\nname = \"save\"\nwhen = \"@eq op 1\"\nset.saved = \"@active\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 2\"\nset.active = \"@saved\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"exchange\"\nwhen = \"@eq op 3\"\nset.active = \"@saved\"\nset.saved = \"@active\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq color active\"\nemit = [\"@2\", \"@new_active\"]\n\n[[rule]]\nname = \"busy\"\nwhen = \"@and pending not force\"\nemit = [\"@3\", \"@new_active\"]\n\n[[rule]]\nname = \"paint\"\nwhen = \"@true\"\nset.active = \"@color\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n",
+    "examples": {
+      "request": "Treat an exchange of equal colors as a clean no-op (code 1), even when pending. Keep the current flag in that case.",
+      "histories": [
+        [
+          [
+            [
+              3,
+              1,
+              false
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              2,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "palette_3",
+    "app": "palette",
+    "family": "editing",
+    "description": "A swatch editor keeps the active color, a saved color and a pending flag. Commands 0 paint, 1 save, 2 restore, 3 exchange colors. Paint's override flag permits replacing unsaved paint. Codes 0 done, 1 clean, 2 duplicate, 3 pending.",
+    "inputs": "op:3 color:5 force:bool",
+    "state": "active:5 saved:5 pending:bool",
+    "invariant": "active <= 5 and saved <= 5",
+    "program": "flow = 1\nname = \"palette\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 color:u32 force:bool\"\ntext = 0\noutput = \"code:u32 active:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le color 5\"\nlet = []\nensures = \"@eq out_active new_active\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"active:u32 saved:u32 pending:bool\"\ninvariant = \"@and le active 5 le saved 5\"\n\n[[rule]]\nname = \"clean\"\nwhen = \"@and or eq op 1 eq op 2 not pending\"\nemit = [\"@1\", \"@new_active\"]\n\n[[rule]]\nname = \"save\"\nwhen = \"@eq op 1\"\nset.saved = \"@active\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 2\"\nset.active = \"@saved\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"exchange\"\nwhen = \"@eq op 3\"\nset.active = \"@saved\"\nset.saved = \"@active\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq color active\"\nemit = [\"@2\", \"@new_active\"]\n\n[[rule]]\nname = \"busy\"\nwhen = \"@and pending not force\"\nemit = [\"@3\", \"@new_active\"]\n\n[[rule]]\nname = \"paint\"\nwhen = \"@true\"\nset.active = \"@color\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n",
+    "examples": {
+      "request": "If the paint color matches the saved one, let it replace pending paint without force. Exact duplicates of the active color still have priority.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              4,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              4,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              0,
+              1,
+              false
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "palette_4",
+    "app": "palette",
+    "family": "editing",
+    "description": "A swatch editor keeps the active color, a saved color and a pending flag. Commands 0 paint, 1 save, 2 restore, 3 exchange colors. Paint's override flag permits replacing unsaved paint. Codes 0 done, 1 clean, 2 duplicate, 3 pending.",
+    "inputs": "op:3 color:5 force:bool",
+    "state": "active:5 saved:5 pending:bool",
+    "invariant": "active <= 5 and saved <= 5",
+    "program": "flow = 1\nname = \"palette\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 color:u32 force:bool\"\ntext = 0\noutput = \"code:u32 active:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le color 5\"\nlet = []\nensures = \"@eq out_active new_active\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"active:u32 saved:u32 pending:bool\"\ninvariant = \"@and le active 5 le saved 5\"\n\n[[rule]]\nname = \"clean\"\nwhen = \"@and or eq op 1 eq op 2 not pending\"\nemit = [\"@1\", \"@new_active\"]\n\n[[rule]]\nname = \"save\"\nwhen = \"@eq op 1\"\nset.saved = \"@active\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 2\"\nset.active = \"@saved\"\nset.pending = \"@false\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"exchange\"\nwhen = \"@eq op 3\"\nset.active = \"@saved\"\nset.saved = \"@active\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq color active\"\nemit = [\"@2\", \"@new_active\"]\n\n[[rule]]\nname = \"busy\"\nwhen = \"@and pending not force\"\nemit = [\"@3\", \"@new_active\"]\n\n[[rule]]\nname = \"paint\"\nwhen = \"@true\"\nset.active = \"@color\"\nset.pending = \"@true\"\nemit = [\"@0\", \"@new_active\"]\n",
+    "examples": {
+      "request": "A forced repaint of the active color should take the ordinary successful paint path so it becomes pending. Other duplicates are unchanged.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "studio_1",
+    "app": "studio",
+    "family": "scheduling",
+    "description": "A rehearsal room is booked through a numbered slot. A zero deadline means empty. Commands 0 reserve through slot, 1 check in at slot, 2 cancel, 3 inspect at slot. Codes 0 done, 1 busy, 2 invalid slot, 3 missing or expired, 4 present, 5 available booking. A lead can cancel after arrival.",
+    "inputs": "op:3 slot:6 lead:bool",
+    "state": "deadline:6 arrived:bool",
+    "invariant": "deadline <= 6",
+    "program": "flow = 1\nname = \"studio\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 slot:u32 lead:bool\"\ntext = 0\noutput = \"code:u32 deadline:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le slot 6\"\nlet = []\nensures = \"@eq out_deadline new_deadline\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"deadline:u32 arrived:bool\"\ninvariant = \"@le deadline 6\"\n\n[[rule]]\nname = \"busy\"\nwhen = \"@or and eq op 0 gt deadline 0 and eq op 2 and arrived not lead\"\nemit = [\"@1\", \"@new_deadline\"]\n\n[[rule]]\nname = \"invalid\"\nwhen = \"@and eq op 0 eq slot 0\"\nemit = [\"@2\", \"@new_deadline\"]\n\n[[rule]]\nname = \"book\"\nwhen = \"@eq op 0\"\nset.deadline = \"@slot\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"cancel\"\nwhen = \"@eq op 2\"\nset.deadline = \"@0\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"absent\"\nwhen = \"@or eq deadline 0 gt slot deadline\"\nemit = [\"@3\", \"@new_deadline\"]\n\n[[rule]]\nname = \"checked\"\nwhen = \"@arrived\"\nemit = [\"@4\", \"@new_deadline\"]\n\n[[rule]]\nname = \"inspect\"\nwhen = \"@eq op 3\"\nemit = [\"@5\", \"@new_deadline\"]\n\n[[rule]]\nname = \"enter\"\nwhen = \"@true\"\nset.arrived = \"@true\"\nemit = [\"@0\", \"@new_deadline\"]\n",
+    "examples": {
+      "request": "A lead may extend an unoccupied booking by reserving a strictly later slot. Keep all other busy refusals.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              2,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              5,
+              true
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              3,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              1,
+              1,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              0,
+              4,
+              true
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "studio_2",
+    "app": "studio",
+    "family": "scheduling",
+    "description": "A rehearsal room is booked through a numbered slot. A zero deadline means empty. Commands 0 reserve through slot, 1 check in at slot, 2 cancel, 3 inspect at slot. Codes 0 done, 1 busy, 2 invalid slot, 3 missing or expired, 4 present, 5 available booking. A lead can cancel after arrival.",
+    "inputs": "op:3 slot:6 lead:bool",
+    "state": "deadline:6 arrived:bool",
+    "invariant": "deadline <= 6",
+    "program": "flow = 1\nname = \"studio\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 slot:u32 lead:bool\"\ntext = 0\noutput = \"code:u32 deadline:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le slot 6\"\nlet = []\nensures = \"@eq out_deadline new_deadline\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"deadline:u32 arrived:bool\"\ninvariant = \"@le deadline 6\"\n\n[[rule]]\nname = \"busy\"\nwhen = \"@or and eq op 0 gt deadline 0 and eq op 2 and arrived not lead\"\nemit = [\"@1\", \"@new_deadline\"]\n\n[[rule]]\nname = \"invalid\"\nwhen = \"@and eq op 0 eq slot 0\"\nemit = [\"@2\", \"@new_deadline\"]\n\n[[rule]]\nname = \"book\"\nwhen = \"@eq op 0\"\nset.deadline = \"@slot\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"cancel\"\nwhen = \"@eq op 2\"\nset.deadline = \"@0\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"absent\"\nwhen = \"@or eq deadline 0 gt slot deadline\"\nemit = [\"@3\", \"@new_deadline\"]\n\n[[rule]]\nname = \"checked\"\nwhen = \"@arrived\"\nemit = [\"@4\", \"@new_deadline\"]\n\n[[rule]]\nname = \"inspect\"\nwhen = \"@eq op 3\"\nemit = [\"@5\", \"@new_deadline\"]\n\n[[rule]]\nname = \"enter\"\nwhen = \"@true\"\nset.arrived = \"@true\"\nemit = [\"@0\", \"@new_deadline\"]\n",
+    "examples": {
+      "request": "Refuse to cancel a missing booking with the invalid slot code 2. Preserve the priority of a busy refusal.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              1,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              1,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "studio_3",
+    "app": "studio",
+    "family": "scheduling",
+    "description": "A rehearsal room is booked through a numbered slot. A zero deadline means empty. Commands 0 reserve through slot, 1 check in at slot, 2 cancel, 3 inspect at slot. Codes 0 done, 1 busy, 2 invalid slot, 3 missing or expired, 4 present, 5 available booking. A lead can cancel after arrival.",
+    "inputs": "op:3 slot:6 lead:bool",
+    "state": "deadline:6 arrived:bool",
+    "invariant": "deadline <= 6",
+    "program": "flow = 1\nname = \"studio\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 slot:u32 lead:bool\"\ntext = 0\noutput = \"code:u32 deadline:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le slot 6\"\nlet = []\nensures = \"@eq out_deadline new_deadline\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"deadline:u32 arrived:bool\"\ninvariant = \"@le deadline 6\"\n\n[[rule]]\nname = \"busy\"\nwhen = \"@or and eq op 0 gt deadline 0 and eq op 2 and arrived not lead\"\nemit = [\"@1\", \"@new_deadline\"]\n\n[[rule]]\nname = \"invalid\"\nwhen = \"@and eq op 0 eq slot 0\"\nemit = [\"@2\", \"@new_deadline\"]\n\n[[rule]]\nname = \"book\"\nwhen = \"@eq op 0\"\nset.deadline = \"@slot\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"cancel\"\nwhen = \"@eq op 2\"\nset.deadline = \"@0\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"absent\"\nwhen = \"@or eq deadline 0 gt slot deadline\"\nemit = [\"@3\", \"@new_deadline\"]\n\n[[rule]]\nname = \"checked\"\nwhen = \"@arrived\"\nemit = [\"@4\", \"@new_deadline\"]\n\n[[rule]]\nname = \"inspect\"\nwhen = \"@eq op 3\"\nemit = [\"@5\", \"@new_deadline\"]\n\n[[rule]]\nname = \"enter\"\nwhen = \"@true\"\nset.arrived = \"@true\"\nemit = [\"@0\", \"@new_deadline\"]\n",
+    "examples": {
+      "request": "A guest check-in needs to be strictly before the deadline. Keep check-in at the deadline valid for the lead. Inspection is unchanged.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              4,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              1,
+              4,
+              false
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              4,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              3,
+              4,
+              false
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "studio_4",
+    "app": "studio",
+    "family": "scheduling",
+    "description": "A rehearsal room is booked through a numbered slot. A zero deadline means empty. Commands 0 reserve through slot, 1 check in at slot, 2 cancel, 3 inspect at slot. Codes 0 done, 1 busy, 2 invalid slot, 3 missing or expired, 4 present, 5 available booking. A lead can cancel after arrival.",
+    "inputs": "op:3 slot:6 lead:bool",
+    "state": "deadline:6 arrived:bool",
+    "invariant": "deadline <= 6",
+    "program": "flow = 1\nname = \"studio\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 slot:u32 lead:bool\"\ntext = 0\noutput = \"code:u32 deadline:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le slot 6\"\nlet = []\nensures = \"@eq out_deadline new_deadline\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"deadline:u32 arrived:bool\"\ninvariant = \"@le deadline 6\"\n\n[[rule]]\nname = \"busy\"\nwhen = \"@or and eq op 0 gt deadline 0 and eq op 2 and arrived not lead\"\nemit = [\"@1\", \"@new_deadline\"]\n\n[[rule]]\nname = \"invalid\"\nwhen = \"@and eq op 0 eq slot 0\"\nemit = [\"@2\", \"@new_deadline\"]\n\n[[rule]]\nname = \"book\"\nwhen = \"@eq op 0\"\nset.deadline = \"@slot\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"cancel\"\nwhen = \"@eq op 2\"\nset.deadline = \"@0\"\nset.arrived = \"@false\"\nemit = [\"@0\", \"@new_deadline\"]\n\n[[rule]]\nname = \"absent\"\nwhen = \"@or eq deadline 0 gt slot deadline\"\nemit = [\"@3\", \"@new_deadline\"]\n\n[[rule]]\nname = \"checked\"\nwhen = \"@arrived\"\nemit = [\"@4\", \"@new_deadline\"]\n\n[[rule]]\nname = \"inspect\"\nwhen = \"@eq op 3\"\nemit = [\"@5\", \"@new_deadline\"]\n\n[[rule]]\nname = \"enter\"\nwhen = \"@true\"\nset.arrived = \"@true\"\nemit = [\"@0\", \"@new_deadline\"]\n",
+    "examples": {
+      "request": "A lead repeating a valid check-in should get ordinary success even when already present. Keep the presence response on inspection.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              5,
+              true
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          [
+            [
+              1,
+              1,
+              true
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              true
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              4,
+              true
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              1,
+              1,
+              true
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              3,
+              2,
+              true
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "roster_1",
+    "app": "roster",
+    "family": "scheduling",
+    "description": "A roster records consecutive shifts and whether the last shift was late. Commands 0 request day, 1 request late shift, 2 take a break, 3 clear the week. Points measure break duration. A cover flag waives the day-after-late restriction. Codes 0 scheduled or cleared, 1 break too short, 2 mandatory rest, 3 weekly limit.",
+    "inputs": "op:3 points:4 cover:bool",
+    "state": "streak:5 late:bool",
+    "invariant": "streak <= 5",
+    "program": "flow = 1\nname = \"roster\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 points:u32 cover:bool\"\ntext = 0\noutput = \"code:u32 streak:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le points 4\"\nlet = []\nensures = \"@eq out_streak new_streak\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"streak:u32 late:bool\"\ninvariant = \"@le streak 5\"\n\n[[rule]]\nname = \"clear\"\nwhen = \"@eq op 3\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"brief\"\nwhen = \"@and eq op 2 lt points 2\"\nemit = [\"@1\", \"@new_streak\"]\n\n[[rule]]\nname = \"rest\"\nwhen = \"@eq op 2\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"mandatory\"\nwhen = \"@and eq op 0 and late not cover\"\nemit = [\"@2\", \"@new_streak\"]\n\n[[rule]]\nname = \"limit\"\nwhen = \"@ge streak 5\"\nemit = [\"@3\", \"@new_streak\"]\n\n[[rule]]\nname = \"assign\"\nwhen = \"@true\"\nset.streak = \"@add streak 1\"\nset.late = \"@eq op 1\"\nemit = [\"@0\", \"@new_streak\"]\n",
+    "examples": {
+      "request": "A break after a late shift needs at least three points. A shorter one must be refused without resetting the roster.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              2,
+              true
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              2,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "roster_2",
+    "app": "roster",
+    "family": "scheduling",
+    "description": "A roster records consecutive shifts and whether the last shift was late. Commands 0 request day, 1 request late shift, 2 take a break, 3 clear the week. Points measure break duration. A cover flag waives the day-after-late restriction. Codes 0 scheduled or cleared, 1 break too short, 2 mandatory rest, 3 weekly limit.",
+    "inputs": "op:3 points:4 cover:bool",
+    "state": "streak:5 late:bool",
+    "invariant": "streak <= 5",
+    "program": "flow = 1\nname = \"roster\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 points:u32 cover:bool\"\ntext = 0\noutput = \"code:u32 streak:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le points 4\"\nlet = []\nensures = \"@eq out_streak new_streak\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"streak:u32 late:bool\"\ninvariant = \"@le streak 5\"\n\n[[rule]]\nname = \"clear\"\nwhen = \"@eq op 3\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"brief\"\nwhen = \"@and eq op 2 lt points 2\"\nemit = [\"@1\", \"@new_streak\"]\n\n[[rule]]\nname = \"rest\"\nwhen = \"@eq op 2\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"mandatory\"\nwhen = \"@and eq op 0 and late not cover\"\nemit = [\"@2\", \"@new_streak\"]\n\n[[rule]]\nname = \"limit\"\nwhen = \"@ge streak 5\"\nemit = [\"@3\", \"@new_streak\"]\n\n[[rule]]\nname = \"assign\"\nwhen = \"@true\"\nset.streak = \"@add streak 1\"\nset.late = \"@eq op 1\"\nemit = [\"@0\", \"@new_streak\"]\n",
+    "examples": {
+      "request": "A one-point break now counts when cover is available. Continue rejecting zero-point breaks.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              1,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "roster_3",
+    "app": "roster",
+    "family": "scheduling",
+    "description": "A roster records consecutive shifts and whether the last shift was late. Commands 0 request day, 1 request late shift, 2 take a break, 3 clear the week. Points measure break duration. A cover flag waives the day-after-late restriction. Codes 0 scheduled or cleared, 1 break too short, 2 mandatory rest, 3 weekly limit.",
+    "inputs": "op:3 points:4 cover:bool",
+    "state": "streak:5 late:bool",
+    "invariant": "streak <= 5",
+    "program": "flow = 1\nname = \"roster\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 points:u32 cover:bool\"\ntext = 0\noutput = \"code:u32 streak:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le points 4\"\nlet = []\nensures = \"@eq out_streak new_streak\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"streak:u32 late:bool\"\ninvariant = \"@le streak 5\"\n\n[[rule]]\nname = \"clear\"\nwhen = \"@eq op 3\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"brief\"\nwhen = \"@and eq op 2 lt points 2\"\nemit = [\"@1\", \"@new_streak\"]\n\n[[rule]]\nname = \"rest\"\nwhen = \"@eq op 2\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"mandatory\"\nwhen = \"@and eq op 0 and late not cover\"\nemit = [\"@2\", \"@new_streak\"]\n\n[[rule]]\nname = \"limit\"\nwhen = \"@ge streak 5\"\nemit = [\"@3\", \"@new_streak\"]\n\n[[rule]]\nname = \"assign\"\nwhen = \"@true\"\nset.streak = \"@add streak 1\"\nset.late = \"@eq op 1\"\nemit = [\"@0\", \"@new_streak\"]\n",
+    "examples": {
+      "request": "Require rest before any consecutive late shift, even with cover. Keep existing day-shift exceptions.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              1,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              1,
+              1,
+              true
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              0,
+              true
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              true
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "roster_4",
+    "app": "roster",
+    "family": "scheduling",
+    "description": "A roster records consecutive shifts and whether the last shift was late. Commands 0 request day, 1 request late shift, 2 take a break, 3 clear the week. Points measure break duration. A cover flag waives the day-after-late restriction. Codes 0 scheduled or cleared, 1 break too short, 2 mandatory rest, 3 weekly limit.",
+    "inputs": "op:3 points:4 cover:bool",
+    "state": "streak:5 late:bool",
+    "invariant": "streak <= 5",
+    "program": "flow = 1\nname = \"roster\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 points:u32 cover:bool\"\ntext = 0\noutput = \"code:u32 streak:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le points 4\"\nlet = []\nensures = \"@eq out_streak new_streak\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"streak:u32 late:bool\"\ninvariant = \"@le streak 5\"\n\n[[rule]]\nname = \"clear\"\nwhen = \"@eq op 3\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"brief\"\nwhen = \"@and eq op 2 lt points 2\"\nemit = [\"@1\", \"@new_streak\"]\n\n[[rule]]\nname = \"rest\"\nwhen = \"@eq op 2\"\nset.streak = \"@0\"\nset.late = \"@false\"\nemit = [\"@0\", \"@new_streak\"]\n\n[[rule]]\nname = \"mandatory\"\nwhen = \"@and eq op 0 and late not cover\"\nemit = [\"@2\", \"@new_streak\"]\n\n[[rule]]\nname = \"limit\"\nwhen = \"@ge streak 5\"\nemit = [\"@3\", \"@new_streak\"]\n\n[[rule]]\nname = \"assign\"\nwhen = \"@true\"\nset.streak = \"@add streak 1\"\nset.late = \"@eq op 1\"\nemit = [\"@0\", \"@new_streak\"]\n",
+    "examples": {
+      "request": "Cap uncovered late shifts at four consecutive shifts in total. Day shifts and covered late shifts still use the five-shift limit.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              1,
+              0,
+              false
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              1,
+              0,
+              true
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "shelf_1",
+    "app": "shelf",
+    "family": "catalog",
+    "description": "A lending shelf has at most six total copies, some on loan. Commands 0 recount total copies, 1 borrow, 2 return, 3 retire title. Count is the quantity. Codes 0 done, 1 impossible stock, 2 no quantity, 3 not enough available, 4 too many returned. The staff flag identifies a librarian.",
+    "inputs": "op:3 count:6 staff:bool",
+    "state": "loans:6 copies:6",
+    "invariant": "loans <= 6 and copies <= 6 and loans <= copies",
+    "program": "flow = 1\nname = \"shelf\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 count:u32 staff:bool\"\ntext = 0\noutput = \"code:u32 loans:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le count 6\"\nlet = []\nensures = \"@eq out_loans new_loans\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"loans:u32 copies:u32\"\ninvariant = \"@and le loans 6 and le copies 6 le loans copies\"\n\n[[rule]]\nname = \"stock\"\nwhen = \"@or and eq op 0 lt count loans and eq op 3 gt loans 0\"\nemit = [\"@1\", \"@new_loans\"]\n\n[[rule]]\nname = \"recount\"\nwhen = \"@eq op 0\"\nset.copies = \"@count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"retire\"\nwhen = \"@eq op 3\"\nset.copies = \"@0\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"zero\"\nwhen = \"@eq count 0\"\nemit = [\"@2\", \"@new_loans\"]\n\n[[rule]]\nname = \"shortage\"\nwhen = \"@and eq op 1 gt count sub copies loans\"\nemit = [\"@3\", \"@new_loans\"]\n\n[[rule]]\nname = \"borrow\"\nwhen = \"@eq op 1\"\nset.loans = \"@add loans count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"excess\"\nwhen = \"@gt count loans\"\nemit = [\"@4\", \"@new_loans\"]\n\n[[rule]]\nname = \"give_back\"\nwhen = \"@true\"\nset.loans = \"@sub loans count\"\nemit = [\"@0\", \"@new_loans\"]\n",
+    "examples": {
+      "request": "Keep one reference copy on the shelf during nonstaff borrowing. Staff may still borrow the last available copy.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              5,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              1,
+              2,
+              false
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              3,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              true
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "shelf_2",
+    "app": "shelf",
+    "family": "catalog",
+    "description": "A lending shelf has at most six total copies, some on loan. Commands 0 recount total copies, 1 borrow, 2 return, 3 retire title. Count is the quantity. Codes 0 done, 1 impossible stock, 2 no quantity, 3 not enough available, 4 too many returned. The staff flag identifies a librarian.",
+    "inputs": "op:3 count:6 staff:bool",
+    "state": "loans:6 copies:6",
+    "invariant": "loans <= 6 and copies <= 6 and loans <= copies",
+    "program": "flow = 1\nname = \"shelf\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 count:u32 staff:bool\"\ntext = 0\noutput = \"code:u32 loans:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le count 6\"\nlet = []\nensures = \"@eq out_loans new_loans\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"loans:u32 copies:u32\"\ninvariant = \"@and le loans 6 and le copies 6 le loans copies\"\n\n[[rule]]\nname = \"stock\"\nwhen = \"@or and eq op 0 lt count loans and eq op 3 gt loans 0\"\nemit = [\"@1\", \"@new_loans\"]\n\n[[rule]]\nname = \"recount\"\nwhen = \"@eq op 0\"\nset.copies = \"@count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"retire\"\nwhen = \"@eq op 3\"\nset.copies = \"@0\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"zero\"\nwhen = \"@eq count 0\"\nemit = [\"@2\", \"@new_loans\"]\n\n[[rule]]\nname = \"shortage\"\nwhen = \"@and eq op 1 gt count sub copies loans\"\nemit = [\"@3\", \"@new_loans\"]\n\n[[rule]]\nname = \"borrow\"\nwhen = \"@eq op 1\"\nset.loans = \"@add loans count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"excess\"\nwhen = \"@gt count loans\"\nemit = [\"@4\", \"@new_loans\"]\n\n[[rule]]\nname = \"give_back\"\nwhen = \"@true\"\nset.loans = \"@sub loans count\"\nemit = [\"@0\", \"@new_loans\"]\n",
+    "examples": {
+      "request": "Allow a staff return of zero books as an ordinary success. Zero borrows remain invalid.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              0,
+              true
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "shelf_3",
+    "app": "shelf",
+    "family": "catalog",
+    "description": "A lending shelf has at most six total copies, some on loan. Commands 0 recount total copies, 1 borrow, 2 return, 3 retire title. Count is the quantity. Codes 0 done, 1 impossible stock, 2 no quantity, 3 not enough available, 4 too many returned. The staff flag identifies a librarian.",
+    "inputs": "op:3 count:6 staff:bool",
+    "state": "loans:6 copies:6",
+    "invariant": "loans <= 6 and copies <= 6 and loans <= copies",
+    "program": "flow = 1\nname = \"shelf\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 count:u32 staff:bool\"\ntext = 0\noutput = \"code:u32 loans:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le count 6\"\nlet = []\nensures = \"@eq out_loans new_loans\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"loans:u32 copies:u32\"\ninvariant = \"@and le loans 6 and le copies 6 le loans copies\"\n\n[[rule]]\nname = \"stock\"\nwhen = \"@or and eq op 0 lt count loans and eq op 3 gt loans 0\"\nemit = [\"@1\", \"@new_loans\"]\n\n[[rule]]\nname = \"recount\"\nwhen = \"@eq op 0\"\nset.copies = \"@count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"retire\"\nwhen = \"@eq op 3\"\nset.copies = \"@0\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"zero\"\nwhen = \"@eq count 0\"\nemit = [\"@2\", \"@new_loans\"]\n\n[[rule]]\nname = \"shortage\"\nwhen = \"@and eq op 1 gt count sub copies loans\"\nemit = [\"@3\", \"@new_loans\"]\n\n[[rule]]\nname = \"borrow\"\nwhen = \"@eq op 1\"\nset.loans = \"@add loans count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"excess\"\nwhen = \"@gt count loans\"\nemit = [\"@4\", \"@new_loans\"]\n\n[[rule]]\nname = \"give_back\"\nwhen = \"@true\"\nset.loans = \"@sub loans count\"\nemit = [\"@0\", \"@new_loans\"]\n",
+    "examples": {
+      "request": "A nonstaff recount may increase the total but must get code 1 for any decrease, even if all loans fit. Unchanged totals are allowed.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              6,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              4,
+              false
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              4,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              3,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "shelf_4",
+    "app": "shelf",
+    "family": "catalog",
+    "description": "A lending shelf has at most six total copies, some on loan. Commands 0 recount total copies, 1 borrow, 2 return, 3 retire title. Count is the quantity. Codes 0 done, 1 impossible stock, 2 no quantity, 3 not enough available, 4 too many returned. The staff flag identifies a librarian.",
+    "inputs": "op:3 count:6 staff:bool",
+    "state": "loans:6 copies:6",
+    "invariant": "loans <= 6 and copies <= 6 and loans <= copies",
+    "program": "flow = 1\nname = \"shelf\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 count:u32 staff:bool\"\ntext = 0\noutput = \"code:u32 loans:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le count 6\"\nlet = []\nensures = \"@eq out_loans new_loans\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"loans:u32 copies:u32\"\ninvariant = \"@and le loans 6 and le copies 6 le loans copies\"\n\n[[rule]]\nname = \"stock\"\nwhen = \"@or and eq op 0 lt count loans and eq op 3 gt loans 0\"\nemit = [\"@1\", \"@new_loans\"]\n\n[[rule]]\nname = \"recount\"\nwhen = \"@eq op 0\"\nset.copies = \"@count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"retire\"\nwhen = \"@eq op 3\"\nset.copies = \"@0\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"zero\"\nwhen = \"@eq count 0\"\nemit = [\"@2\", \"@new_loans\"]\n\n[[rule]]\nname = \"shortage\"\nwhen = \"@and eq op 1 gt count sub copies loans\"\nemit = [\"@3\", \"@new_loans\"]\n\n[[rule]]\nname = \"borrow\"\nwhen = \"@eq op 1\"\nset.loans = \"@add loans count\"\nemit = [\"@0\", \"@new_loans\"]\n\n[[rule]]\nname = \"excess\"\nwhen = \"@gt count loans\"\nemit = [\"@4\", \"@new_loans\"]\n\n[[rule]]\nname = \"give_back\"\nwhen = \"@true\"\nset.loans = \"@sub loans count\"\nemit = [\"@0\", \"@new_loans\"]\n",
+    "examples": {
+      "request": "Reject an attempt to retire an already empty title with stock code 1. Retiring a stocked title without loans still works.",
+      "histories": [
+        [
+          [
+            [
+              3,
+              1,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              3,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "recording_1",
+    "app": "recording",
+    "family": "catalog",
+    "description": "A recording has a numeric tag and two flags, archived and featured. Commands 0 tag, 1 feature, 2 archive, 3 restore. Tag zero is unclassified. Codes 0 done, 1 archived, 2 missing tag, 3 already featured, 4 requires approval. Approval allows removing the tag from a featured recording.",
+    "inputs": "op:3 tag:5 approved:bool",
+    "state": "label:5 archived:bool featured:bool",
+    "invariant": "label <= 5",
+    "program": "flow = 1\nname = \"recording\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 tag:u32 approved:bool\"\ntext = 0\noutput = \"code:u32 label:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le tag 5\"\nlet = []\nensures = \"@eq out_label new_label\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"label:u32 archived:bool featured:bool\"\ninvariant = \"@le label 5\"\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 3\"\nset.archived = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"frozen\"\nwhen = \"@archived\"\nemit = [\"@1\", \"@new_label\"]\n\n[[rule]]\nname = \"archive\"\nwhen = \"@eq op 2\"\nset.archived = \"@true\"\nset.featured = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"unclassified\"\nwhen = \"@and eq op 1 eq label 0\"\nemit = [\"@2\", \"@new_label\"]\n\n[[rule]]\nname = \"already\"\nwhen = \"@and eq op 1 featured\"\nemit = [\"@3\", \"@new_label\"]\n\n[[rule]]\nname = \"feature\"\nwhen = \"@eq op 1\"\nset.featured = \"@true\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"permission\"\nwhen = \"@and featured and eq tag 0 not approved\"\nemit = [\"@4\", \"@new_label\"]\n\n[[rule]]\nname = \"tagging\"\nwhen = \"@true\"\nset.label = \"@tag\"\nemit = [\"@0\", \"@new_label\"]\n",
+    "examples": {
+      "request": "Approved retagging should work in the archive and leave the recording archived. Keep other archived actions unchanged.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              0,
+              4,
+              true
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              3,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "recording_2",
+    "app": "recording",
+    "family": "catalog",
+    "description": "A recording has a numeric tag and two flags, archived and featured. Commands 0 tag, 1 feature, 2 archive, 3 restore. Tag zero is unclassified. Codes 0 done, 1 archived, 2 missing tag, 3 already featured, 4 requires approval. Approval allows removing the tag from a featured recording.",
+    "inputs": "op:3 tag:5 approved:bool",
+    "state": "label:5 archived:bool featured:bool",
+    "invariant": "label <= 5",
+    "program": "flow = 1\nname = \"recording\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 tag:u32 approved:bool\"\ntext = 0\noutput = \"code:u32 label:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le tag 5\"\nlet = []\nensures = \"@eq out_label new_label\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"label:u32 archived:bool featured:bool\"\ninvariant = \"@le label 5\"\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 3\"\nset.archived = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"frozen\"\nwhen = \"@archived\"\nemit = [\"@1\", \"@new_label\"]\n\n[[rule]]\nname = \"archive\"\nwhen = \"@eq op 2\"\nset.archived = \"@true\"\nset.featured = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"unclassified\"\nwhen = \"@and eq op 1 eq label 0\"\nemit = [\"@2\", \"@new_label\"]\n\n[[rule]]\nname = \"already\"\nwhen = \"@and eq op 1 featured\"\nemit = [\"@3\", \"@new_label\"]\n\n[[rule]]\nname = \"feature\"\nwhen = \"@eq op 1\"\nset.featured = \"@true\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"permission\"\nwhen = \"@and featured and eq tag 0 not approved\"\nemit = [\"@4\", \"@new_label\"]\n\n[[rule]]\nname = \"tagging\"\nwhen = \"@true\"\nset.label = \"@tag\"\nemit = [\"@0\", \"@new_label\"]\n",
+    "examples": {
+      "request": "Require approval for any different tag on a featured recording. Keep the existing special check for tag zero, even if already zero.",
+      "histories": [
+        [
+          [
+            [
+              0,
+              1,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              1,
+              0,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              3,
+              false
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              2,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              1,
+              0,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              2,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "recording_3",
+    "app": "recording",
+    "family": "catalog",
+    "description": "A recording has a numeric tag and two flags, archived and featured. Commands 0 tag, 1 feature, 2 archive, 3 restore. Tag zero is unclassified. Codes 0 done, 1 archived, 2 missing tag, 3 already featured, 4 requires approval. Approval allows removing the tag from a featured recording.",
+    "inputs": "op:3 tag:5 approved:bool",
+    "state": "label:5 archived:bool featured:bool",
+    "invariant": "label <= 5",
+    "program": "flow = 1\nname = \"recording\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 tag:u32 approved:bool\"\ntext = 0\noutput = \"code:u32 label:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le tag 5\"\nlet = []\nensures = \"@eq out_label new_label\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"label:u32 archived:bool featured:bool\"\ninvariant = \"@le label 5\"\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 3\"\nset.archived = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"frozen\"\nwhen = \"@archived\"\nemit = [\"@1\", \"@new_label\"]\n\n[[rule]]\nname = \"archive\"\nwhen = \"@eq op 2\"\nset.archived = \"@true\"\nset.featured = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"unclassified\"\nwhen = \"@and eq op 1 eq label 0\"\nemit = [\"@2\", \"@new_label\"]\n\n[[rule]]\nname = \"already\"\nwhen = \"@and eq op 1 featured\"\nemit = [\"@3\", \"@new_label\"]\n\n[[rule]]\nname = \"feature\"\nwhen = \"@eq op 1\"\nset.featured = \"@true\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"permission\"\nwhen = \"@and featured and eq tag 0 not approved\"\nemit = [\"@4\", \"@new_label\"]\n\n[[rule]]\nname = \"tagging\"\nwhen = \"@true\"\nset.label = \"@tag\"\nemit = [\"@0\", \"@new_label\"]\n",
+    "examples": {
+      "request": "An approved request may feature an unclassified recording. Still check for an existing feature.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              3,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "recording_4",
+    "app": "recording",
+    "family": "catalog",
+    "description": "A recording has a numeric tag and two flags, archived and featured. Commands 0 tag, 1 feature, 2 archive, 3 restore. Tag zero is unclassified. Codes 0 done, 1 archived, 2 missing tag, 3 already featured, 4 requires approval. Approval allows removing the tag from a featured recording.",
+    "inputs": "op:3 tag:5 approved:bool",
+    "state": "label:5 archived:bool featured:bool",
+    "invariant": "label <= 5",
+    "program": "flow = 1\nname = \"recording\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"op:u32 tag:u32 approved:bool\"\ntext = 0\noutput = \"code:u32 label:u32\"\nsample = [0, 0, false]\nrequires = \"@and le op 3 le tag 5\"\nlet = []\nensures = \"@eq out_label new_label\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"label:u32 archived:bool featured:bool\"\ninvariant = \"@le label 5\"\n\n[[rule]]\nname = \"restore\"\nwhen = \"@eq op 3\"\nset.archived = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"frozen\"\nwhen = \"@archived\"\nemit = [\"@1\", \"@new_label\"]\n\n[[rule]]\nname = \"archive\"\nwhen = \"@eq op 2\"\nset.archived = \"@true\"\nset.featured = \"@false\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"unclassified\"\nwhen = \"@and eq op 1 eq label 0\"\nemit = [\"@2\", \"@new_label\"]\n\n[[rule]]\nname = \"already\"\nwhen = \"@and eq op 1 featured\"\nemit = [\"@3\", \"@new_label\"]\n\n[[rule]]\nname = \"feature\"\nwhen = \"@eq op 1\"\nset.featured = \"@true\"\nemit = [\"@0\", \"@new_label\"]\n\n[[rule]]\nname = \"permission\"\nwhen = \"@and featured and eq tag 0 not approved\"\nemit = [\"@4\", \"@new_label\"]\n\n[[rule]]\nname = \"tagging\"\nwhen = \"@true\"\nset.label = \"@tag\"\nemit = [\"@0\", \"@new_label\"]\n",
+    "examples": {
+      "request": "Handle an approved repeat archive by running the normal archive action again. Repeat archives without approval remain frozen.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              0,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              2,
+              0,
+              false
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pages_1",
+    "app": "pages",
+    "family": "data",
+    "description": "Lay out paragraphs in pages of six lines. Input gives line count, heading flag and a requested page break. Filled counts lines in the current page. Pending means that page ends with a heading. Codes 0 appended, 1 new page, 2 empty paragraph, 3 heading would be stranded.",
+    "inputs": "lines:6 heading:bool forced:bool",
+    "state": "filled:6 pending:bool",
+    "invariant": "filled <= 6",
+    "program": "flow = 1\nname = \"pages\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"lines:u32 heading:bool forced:bool\"\ntext = 0\noutput = \"code:u32 filled:u32\"\nsample = [0, false, false]\nrequires = \"@le lines 6\"\nlet = []\nensures = \"@eq out_filled new_filled\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"filled:u32 pending:bool\"\ninvariant = \"@le filled 6\"\n\n[[rule]]\nname = \"empty\"\nwhen = \"@eq lines 0\"\nemit = [\"@2\", \"@new_filled\"]\n\n[[rule]]\nname = \"orphan\"\nwhen = \"@and pending gt add filled lines 6\"\nemit = [\"@3\", \"@new_filled\"]\n\n[[rule]]\nname = \"start\"\nwhen = \"@or forced gt add filled lines 6\"\nset.filled = \"@lines\"\nset.pending = \"@heading\"\nemit = [\"@1\", \"@new_filled\"]\n\n[[rule]]\nname = \"append\"\nwhen = \"@true\"\nset.filled = \"@add filled lines\"\nset.pending = \"@heading\"\nemit = [\"@0\", \"@new_filled\"]\n",
+    "examples": {
+      "request": "While a heading is waiting for its body, refuse a forced break as a stranded heading even when the new paragraph would fit.",
+      "histories": [
+        [
+          [
+            [
+              1,
+              true,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              false,
+              true
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              false,
+              true
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pages_2",
+    "app": "pages",
+    "family": "data",
+    "description": "Lay out paragraphs in pages of six lines. Input gives line count, heading flag and a requested page break. Filled counts lines in the current page. Pending means that page ends with a heading. Codes 0 appended, 1 new page, 2 empty paragraph, 3 heading would be stranded.",
+    "inputs": "lines:6 heading:bool forced:bool",
+    "state": "filled:6 pending:bool",
+    "invariant": "filled <= 6",
+    "program": "flow = 1\nname = \"pages\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"lines:u32 heading:bool forced:bool\"\ntext = 0\noutput = \"code:u32 filled:u32\"\nsample = [0, false, false]\nrequires = \"@le lines 6\"\nlet = []\nensures = \"@eq out_filled new_filled\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"filled:u32 pending:bool\"\ninvariant = \"@le filled 6\"\n\n[[rule]]\nname = \"empty\"\nwhen = \"@eq lines 0\"\nemit = [\"@2\", \"@new_filled\"]\n\n[[rule]]\nname = \"orphan\"\nwhen = \"@and pending gt add filled lines 6\"\nemit = [\"@3\", \"@new_filled\"]\n\n[[rule]]\nname = \"start\"\nwhen = \"@or forced gt add filled lines 6\"\nset.filled = \"@lines\"\nset.pending = \"@heading\"\nemit = [\"@1\", \"@new_filled\"]\n\n[[rule]]\nname = \"append\"\nwhen = \"@true\"\nset.filled = \"@add filled lines\"\nset.pending = \"@heading\"\nemit = [\"@0\", \"@new_filled\"]\n",
+    "examples": {
+      "request": "Honor a forced break despite an overflowing pending heading. Without an explicit break, keep the orphan check.",
+      "histories": [
+        [
+          [
+            [
+              4,
+              true,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              3,
+              false,
+              true
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              true,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              3,
+              false,
+              false
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pages_3",
+    "app": "pages",
+    "family": "data",
+    "description": "Lay out paragraphs in pages of six lines. Input gives line count, heading flag and a requested page break. Filled counts lines in the current page. Pending means that page ends with a heading. Codes 0 appended, 1 new page, 2 empty paragraph, 3 heading would be stranded.",
+    "inputs": "lines:6 heading:bool forced:bool",
+    "state": "filled:6 pending:bool",
+    "invariant": "filled <= 6",
+    "program": "flow = 1\nname = \"pages\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"lines:u32 heading:bool forced:bool\"\ntext = 0\noutput = \"code:u32 filled:u32\"\nsample = [0, false, false]\nrequires = \"@le lines 6\"\nlet = []\nensures = \"@eq out_filled new_filled\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"filled:u32 pending:bool\"\ninvariant = \"@le filled 6\"\n\n[[rule]]\nname = \"empty\"\nwhen = \"@eq lines 0\"\nemit = [\"@2\", \"@new_filled\"]\n\n[[rule]]\nname = \"orphan\"\nwhen = \"@and pending gt add filled lines 6\"\nemit = [\"@3\", \"@new_filled\"]\n\n[[rule]]\nname = \"start\"\nwhen = \"@or forced gt add filled lines 6\"\nset.filled = \"@lines\"\nset.pending = \"@heading\"\nemit = [\"@1\", \"@new_filled\"]\n\n[[rule]]\nname = \"append\"\nwhen = \"@true\"\nset.filled = \"@add filled lines\"\nset.pending = \"@heading\"\nemit = [\"@0\", \"@new_filled\"]\n",
+    "examples": {
+      "request": "Start a fresh page for a heading that would exactly fill a nonempty page, even without an explicit break. Ordinary paragraphs still fit exactly.",
+      "histories": [
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              2,
+              true,
+              false
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pages_4",
+    "app": "pages",
+    "family": "data",
+    "description": "Lay out paragraphs in pages of six lines. Input gives line count, heading flag and a requested page break. Filled counts lines in the current page. Pending means that page ends with a heading. Codes 0 appended, 1 new page, 2 empty paragraph, 3 heading would be stranded.",
+    "inputs": "lines:6 heading:bool forced:bool",
+    "state": "filled:6 pending:bool",
+    "invariant": "filled <= 6",
+    "program": "flow = 1\nname = \"pages\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"lines:u32 heading:bool forced:bool\"\ntext = 0\noutput = \"code:u32 filled:u32\"\nsample = [0, false, false]\nrequires = \"@le lines 6\"\nlet = []\nensures = \"@eq out_filled new_filled\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"filled:u32 pending:bool\"\ninvariant = \"@le filled 6\"\n\n[[rule]]\nname = \"empty\"\nwhen = \"@eq lines 0\"\nemit = [\"@2\", \"@new_filled\"]\n\n[[rule]]\nname = \"orphan\"\nwhen = \"@and pending gt add filled lines 6\"\nemit = [\"@3\", \"@new_filled\"]\n\n[[rule]]\nname = \"start\"\nwhen = \"@or forced gt add filled lines 6\"\nset.filled = \"@lines\"\nset.pending = \"@heading\"\nemit = [\"@1\", \"@new_filled\"]\n\n[[rule]]\nname = \"append\"\nwhen = \"@true\"\nset.filled = \"@add filled lines\"\nset.pending = \"@heading\"\nemit = [\"@0\", \"@new_filled\"]\n",
+    "examples": {
+      "request": "An empty paragraph with an explicit break is a real layout event. Run the normal page logic using the given heading flag.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              false,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              true,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              false,
+              false
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "samples_1",
+    "app": "samples",
+    "family": "data",
+    "description": "A filter accepts numeric samples. It stores the most recent accepted value and whether any sample exists. A reset begins a new series. Smooth mode limits upward jumps to two. Codes 0 accepted, 1 duplicate, 2 jump, 3 downwards. Non-smooth mode still refuses decreases.",
+    "inputs": "value:8 smooth:bool reset:bool",
+    "state": "latest:8 ready:bool",
+    "invariant": "latest <= 8",
+    "program": "flow = 1\nname = \"samples\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"value:u32 smooth:bool reset:bool\"\ntext = 0\noutput = \"code:u32 latest:u32\"\nsample = [0, false, false]\nrequires = \"@le value 8\"\nlet = []\nensures = \"@eq out_latest new_latest\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"latest:u32 ready:bool\"\ninvariant = \"@le latest 8\"\n\n[[rule]]\nname = \"baseline\"\nwhen = \"@or reset not ready\"\nset.latest = \"@value\"\nset.ready = \"@true\"\nemit = [\"@0\", \"@new_latest\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq value latest\"\nemit = [\"@1\", \"@new_latest\"]\n\n[[rule]]\nname = \"fall\"\nwhen = \"@lt value latest\"\nemit = [\"@3\", \"@new_latest\"]\n\n[[rule]]\nname = \"jump\"\nwhen = \"@and smooth gt value add latest 2\"\nemit = [\"@2\", \"@new_latest\"]\n\n[[rule]]\nname = \"accept\"\nwhen = \"@true\"\nset.latest = \"@value\"\nemit = [\"@0\", \"@new_latest\"]\n",
+    "examples": {
+      "request": "In smooth mode allow a one-unit fall, but keep rejecting larger falls and all ordinary decreases.",
+      "histories": [
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              3,
+              true,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              2,
+              true,
+              false
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "samples_2",
+    "app": "samples",
+    "family": "data",
+    "description": "A filter accepts numeric samples. It stores the most recent accepted value and whether any sample exists. A reset begins a new series. Smooth mode limits upward jumps to two. Codes 0 accepted, 1 duplicate, 2 jump, 3 downwards. Non-smooth mode still refuses decreases.",
+    "inputs": "value:8 smooth:bool reset:bool",
+    "state": "latest:8 ready:bool",
+    "invariant": "latest <= 8",
+    "program": "flow = 1\nname = \"samples\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"value:u32 smooth:bool reset:bool\"\ntext = 0\noutput = \"code:u32 latest:u32\"\nsample = [0, false, false]\nrequires = \"@le value 8\"\nlet = []\nensures = \"@eq out_latest new_latest\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"latest:u32 ready:bool\"\ninvariant = \"@le latest 8\"\n\n[[rule]]\nname = \"baseline\"\nwhen = \"@or reset not ready\"\nset.latest = \"@value\"\nset.ready = \"@true\"\nemit = [\"@0\", \"@new_latest\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq value latest\"\nemit = [\"@1\", \"@new_latest\"]\n\n[[rule]]\nname = \"fall\"\nwhen = \"@lt value latest\"\nemit = [\"@3\", \"@new_latest\"]\n\n[[rule]]\nname = \"jump\"\nwhen = \"@and smooth gt value add latest 2\"\nemit = [\"@2\", \"@new_latest\"]\n\n[[rule]]\nname = \"accept\"\nwhen = \"@true\"\nset.latest = \"@value\"\nemit = [\"@0\", \"@new_latest\"]\n",
+    "examples": {
+      "request": "Treat an incoming zero as an automatic reset, even when it duplicates the latest sample.",
+      "histories": [
+        [
+          [
+            [
+              5,
+              false,
+              false
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          [
+            [
+              0,
+              false,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              5,
+              false,
+              false
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          [
+            [
+              1,
+              false,
+              false
+            ],
+            [
+              3,
+              5
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "samples_3",
+    "app": "samples",
+    "family": "data",
+    "description": "A filter accepts numeric samples. It stores the most recent accepted value and whether any sample exists. A reset begins a new series. Smooth mode limits upward jumps to two. Codes 0 accepted, 1 duplicate, 2 jump, 3 downwards. Non-smooth mode still refuses decreases.",
+    "inputs": "value:8 smooth:bool reset:bool",
+    "state": "latest:8 ready:bool",
+    "invariant": "latest <= 8",
+    "program": "flow = 1\nname = \"samples\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"value:u32 smooth:bool reset:bool\"\ntext = 0\noutput = \"code:u32 latest:u32\"\nsample = [0, false, false]\nrequires = \"@le value 8\"\nlet = []\nensures = \"@eq out_latest new_latest\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"latest:u32 ready:bool\"\ninvariant = \"@le latest 8\"\n\n[[rule]]\nname = \"baseline\"\nwhen = \"@or reset not ready\"\nset.latest = \"@value\"\nset.ready = \"@true\"\nemit = [\"@0\", \"@new_latest\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq value latest\"\nemit = [\"@1\", \"@new_latest\"]\n\n[[rule]]\nname = \"fall\"\nwhen = \"@lt value latest\"\nemit = [\"@3\", \"@new_latest\"]\n\n[[rule]]\nname = \"jump\"\nwhen = \"@and smooth gt value add latest 2\"\nemit = [\"@2\", \"@new_latest\"]\n\n[[rule]]\nname = \"accept\"\nwhen = \"@true\"\nset.latest = \"@value\"\nemit = [\"@0\", \"@new_latest\"]\n",
+    "examples": {
+      "request": "A non-smooth repeat is a valid accepted sample. Keep the duplicate code for smooth repeats.",
+      "histories": [
+        [
+          [
+            [
+              4,
+              true,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              4,
+              true,
+              false
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "samples_4",
+    "app": "samples",
+    "family": "data",
+    "description": "A filter accepts numeric samples. It stores the most recent accepted value and whether any sample exists. A reset begins a new series. Smooth mode limits upward jumps to two. Codes 0 accepted, 1 duplicate, 2 jump, 3 downwards. Non-smooth mode still refuses decreases.",
+    "inputs": "value:8 smooth:bool reset:bool",
+    "state": "latest:8 ready:bool",
+    "invariant": "latest <= 8",
+    "program": "flow = 1\nname = \"samples\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"value:u32 smooth:bool reset:bool\"\ntext = 0\noutput = \"code:u32 latest:u32\"\nsample = [0, false, false]\nrequires = \"@le value 8\"\nlet = []\nensures = \"@eq out_latest new_latest\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"latest:u32 ready:bool\"\ninvariant = \"@le latest 8\"\n\n[[rule]]\nname = \"baseline\"\nwhen = \"@or reset not ready\"\nset.latest = \"@value\"\nset.ready = \"@true\"\nemit = [\"@0\", \"@new_latest\"]\n\n[[rule]]\nname = \"duplicate\"\nwhen = \"@eq value latest\"\nemit = [\"@1\", \"@new_latest\"]\n\n[[rule]]\nname = \"fall\"\nwhen = \"@lt value latest\"\nemit = [\"@3\", \"@new_latest\"]\n\n[[rule]]\nname = \"jump\"\nwhen = \"@and smooth gt value add latest 2\"\nemit = [\"@2\", \"@new_latest\"]\n\n[[rule]]\nname = \"accept\"\nwhen = \"@true\"\nset.latest = \"@value\"\nemit = [\"@0\", \"@new_latest\"]\n",
+    "examples": {
+      "request": "Tighten smooth increases to one unit when the previous sample is at least five. Keep the two-unit limit below five.",
+      "histories": [
+        [
+          [
+            [
+              5,
+              false,
+              false
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          [
+            [
+              7,
+              true,
+              false
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              6,
+              true,
+              false
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "rally_1",
+    "app": "rally",
+    "family": "play",
+    "description": "A rally game scores one point per round for either home or away. At four points play stops. Replay means no score. A restart clears scores. Codes 0 point, 1 finished, 2 replay, 3 restart.",
+    "inputs": "home_won:bool replay:bool restart:bool",
+    "state": "home:4 away:4",
+    "invariant": "home <= 4 and away <= 4",
+    "program": "flow = 1\nname = \"rally\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"home_won:bool replay:bool restart:bool\"\ntext = 0\noutput = \"code:u32 home:u32\"\nsample = [false, false, false]\nrequires = \"@true\"\nlet = []\nensures = \"@eq out_home new_home\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"home:u32 away:u32\"\ninvariant = \"@and le home 4 le away 4\"\n\n[[rule]]\nname = \"restart_game\"\nwhen = \"@restart\"\nset.home = \"@0\"\nset.away = \"@0\"\nemit = [\"@3\", \"@new_home\"]\n\n[[rule]]\nname = \"finished\"\nwhen = \"@or eq home 4 eq away 4\"\nemit = [\"@1\", \"@new_home\"]\n\n[[rule]]\nname = \"repeat\"\nwhen = \"@replay\"\nemit = [\"@2\", \"@new_home\"]\n\n[[rule]]\nname = \"score_home\"\nwhen = \"@home_won\"\nset.home = \"@add home 1\"\nemit = [\"@0\", \"@new_home\"]\n\n[[rule]]\nname = \"score_away\"\nwhen = \"@true\"\nset.away = \"@add away 1\"\nemit = [\"@0\", \"@new_home\"]\n",
+    "examples": {
+      "request": "End early whenever one side leads by at least three. Keep the four-point limit and restart priority.",
+      "histories": [
+        [
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "rally_2",
+    "app": "rally",
+    "family": "play",
+    "description": "A rally game scores one point per round for either home or away. At four points play stops. Replay means no score. A restart clears scores. Codes 0 point, 1 finished, 2 replay, 3 restart.",
+    "inputs": "home_won:bool replay:bool restart:bool",
+    "state": "home:4 away:4",
+    "invariant": "home <= 4 and away <= 4",
+    "program": "flow = 1\nname = \"rally\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"home_won:bool replay:bool restart:bool\"\ntext = 0\noutput = \"code:u32 home:u32\"\nsample = [false, false, false]\nrequires = \"@true\"\nlet = []\nensures = \"@eq out_home new_home\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"home:u32 away:u32\"\ninvariant = \"@and le home 4 le away 4\"\n\n[[rule]]\nname = \"restart_game\"\nwhen = \"@restart\"\nset.home = \"@0\"\nset.away = \"@0\"\nemit = [\"@3\", \"@new_home\"]\n\n[[rule]]\nname = \"finished\"\nwhen = \"@or eq home 4 eq away 4\"\nemit = [\"@1\", \"@new_home\"]\n\n[[rule]]\nname = \"repeat\"\nwhen = \"@replay\"\nemit = [\"@2\", \"@new_home\"]\n\n[[rule]]\nname = \"score_home\"\nwhen = \"@home_won\"\nset.home = \"@add home 1\"\nemit = [\"@0\", \"@new_home\"]\n\n[[rule]]\nname = \"score_away\"\nwhen = \"@true\"\nset.away = \"@add away 1\"\nemit = [\"@0\", \"@new_home\"]\n",
+    "examples": {
+      "request": "If a restart is requested during a tie, ignore the restart flag and process the round as usual. This includes the initial tie.",
+      "histories": [
+        [
+          [
+            [
+              false,
+              false,
+              true
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              true
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "rally_3",
+    "app": "rally",
+    "family": "play",
+    "description": "A rally game scores one point per round for either home or away. At four points play stops. Replay means no score. A restart clears scores. Codes 0 point, 1 finished, 2 replay, 3 restart.",
+    "inputs": "home_won:bool replay:bool restart:bool",
+    "state": "home:4 away:4",
+    "invariant": "home <= 4 and away <= 4",
+    "program": "flow = 1\nname = \"rally\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"home_won:bool replay:bool restart:bool\"\ntext = 0\noutput = \"code:u32 home:u32\"\nsample = [false, false, false]\nrequires = \"@true\"\nlet = []\nensures = \"@eq out_home new_home\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"home:u32 away:u32\"\ninvariant = \"@and le home 4 le away 4\"\n\n[[rule]]\nname = \"restart_game\"\nwhen = \"@restart\"\nset.home = \"@0\"\nset.away = \"@0\"\nemit = [\"@3\", \"@new_home\"]\n\n[[rule]]\nname = \"finished\"\nwhen = \"@or eq home 4 eq away 4\"\nemit = [\"@1\", \"@new_home\"]\n\n[[rule]]\nname = \"repeat\"\nwhen = \"@replay\"\nemit = [\"@2\", \"@new_home\"]\n\n[[rule]]\nname = \"score_home\"\nwhen = \"@home_won\"\nset.home = \"@add home 1\"\nemit = [\"@0\", \"@new_home\"]\n\n[[rule]]\nname = \"score_away\"\nwhen = \"@true\"\nset.away = \"@add away 1\"\nemit = [\"@0\", \"@new_home\"]\n",
+    "examples": {
+      "request": "An explicit replay should get code 2 even after the finish, unless restarting.",
+      "histories": [
+        [
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              false,
+              true,
+              false
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "rally_4",
+    "app": "rally",
+    "family": "play",
+    "description": "A rally game scores one point per round for either home or away. At four points play stops. Replay means no score. A restart clears scores. Codes 0 point, 1 finished, 2 replay, 3 restart.",
+    "inputs": "home_won:bool replay:bool restart:bool",
+    "state": "home:4 away:4",
+    "invariant": "home <= 4 and away <= 4",
+    "program": "flow = 1\nname = \"rally\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"home_won:bool replay:bool restart:bool\"\ntext = 0\noutput = \"code:u32 home:u32\"\nsample = [false, false, false]\nrequires = \"@true\"\nlet = []\nensures = \"@eq out_home new_home\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"home:u32 away:u32\"\ninvariant = \"@and le home 4 le away 4\"\n\n[[rule]]\nname = \"restart_game\"\nwhen = \"@restart\"\nset.home = \"@0\"\nset.away = \"@0\"\nemit = [\"@3\", \"@new_home\"]\n\n[[rule]]\nname = \"finished\"\nwhen = \"@or eq home 4 eq away 4\"\nemit = [\"@1\", \"@new_home\"]\n\n[[rule]]\nname = \"repeat\"\nwhen = \"@replay\"\nemit = [\"@2\", \"@new_home\"]\n\n[[rule]]\nname = \"score_home\"\nwhen = \"@home_won\"\nset.home = \"@add home 1\"\nemit = [\"@0\", \"@new_home\"]\n\n[[rule]]\nname = \"score_away\"\nwhen = \"@true\"\nset.away = \"@add away 1\"\nemit = [\"@0\", \"@new_home\"]\n",
+    "examples": {
+      "request": "At three points each, settle the game by awarding the round even when replay is flagged. Keep replay behavior at earlier ties.",
+      "histories": [
+        [
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              true,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              false,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              false,
+              true,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              false,
+              true,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "trail_1",
+    "app": "trail",
+    "family": "play",
+    "description": "A puzzle follows spaces 0 through 7. A stamp action records the current space as a checkpoint and ignores the stride. A return action jumps back. Otherwise a move advances by stride and cannot overshoot. Codes 0 moved, 1 stamped, 2 returned, 3 overshoot, 4 still. Stamp has priority.",
+    "inputs": "stride:4 stamp:bool back:bool",
+    "state": "space:7 checkpoint:7",
+    "invariant": "space <= 7 and checkpoint <= 7 and checkpoint <= space",
+    "program": "flow = 1\nname = \"trail\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"stride:u32 stamp:bool back:bool\"\ntext = 0\noutput = \"code:u32 space:u32\"\nsample = [0, false, false]\nrequires = \"@le stride 4\"\nlet = []\nensures = \"@eq out_space new_space\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"space:u32 checkpoint:u32\"\ninvariant = \"@and le space 7 and le checkpoint 7 le checkpoint space\"\n\n[[rule]]\nname = \"stamp_here\"\nwhen = \"@stamp\"\nset.checkpoint = \"@space\"\nemit = [\"@1\", \"@new_space\"]\n\n[[rule]]\nname = \"go_back\"\nwhen = \"@back\"\nset.space = \"@checkpoint\"\nemit = [\"@2\", \"@new_space\"]\n\n[[rule]]\nname = \"still\"\nwhen = \"@eq stride 0\"\nemit = [\"@4\", \"@new_space\"]\n\n[[rule]]\nname = \"overshoot\"\nwhen = \"@gt add stride space 7\"\nemit = [\"@3\", \"@new_space\"]\n\n[[rule]]\nname = \"walk\"\nwhen = \"@true\"\nset.space = \"@add space stride\"\nemit = [\"@0\", \"@new_space\"]\n",
+    "examples": {
+      "request": "Give a return priority over a simultaneous stamp when the saved checkpoint is strictly behind. Otherwise keep stamp priority.",
+      "histories": [
+        [
+          [
+            [
+              3,
+              false,
+              false
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          [
+            [
+              1,
+              true,
+              true
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              true,
+              true
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "trail_2",
+    "app": "trail",
+    "family": "play",
+    "description": "A puzzle follows spaces 0 through 7. A stamp action records the current space as a checkpoint and ignores the stride. A return action jumps back. Otherwise a move advances by stride and cannot overshoot. Codes 0 moved, 1 stamped, 2 returned, 3 overshoot, 4 still. Stamp has priority.",
+    "inputs": "stride:4 stamp:bool back:bool",
+    "state": "space:7 checkpoint:7",
+    "invariant": "space <= 7 and checkpoint <= 7 and checkpoint <= space",
+    "program": "flow = 1\nname = \"trail\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"stride:u32 stamp:bool back:bool\"\ntext = 0\noutput = \"code:u32 space:u32\"\nsample = [0, false, false]\nrequires = \"@le stride 4\"\nlet = []\nensures = \"@eq out_space new_space\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"space:u32 checkpoint:u32\"\ninvariant = \"@and le space 7 and le checkpoint 7 le checkpoint space\"\n\n[[rule]]\nname = \"stamp_here\"\nwhen = \"@stamp\"\nset.checkpoint = \"@space\"\nemit = [\"@1\", \"@new_space\"]\n\n[[rule]]\nname = \"go_back\"\nwhen = \"@back\"\nset.space = \"@checkpoint\"\nemit = [\"@2\", \"@new_space\"]\n\n[[rule]]\nname = \"still\"\nwhen = \"@eq stride 0\"\nemit = [\"@4\", \"@new_space\"]\n\n[[rule]]\nname = \"overshoot\"\nwhen = \"@gt add stride space 7\"\nemit = [\"@3\", \"@new_space\"]\n\n[[rule]]\nname = \"walk\"\nwhen = \"@true\"\nset.space = \"@add space stride\"\nemit = [\"@0\", \"@new_space\"]\n",
+    "examples": {
+      "request": "A return to the current space should ignore the return flag and process the stride normally. Stamps still take priority.",
+      "histories": [
+        [
+          [
+            [
+              3,
+              false,
+              true
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              2,
+              false,
+              true
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "trail_3",
+    "app": "trail",
+    "family": "play",
+    "description": "A puzzle follows spaces 0 through 7. A stamp action records the current space as a checkpoint and ignores the stride. A return action jumps back. Otherwise a move advances by stride and cannot overshoot. Codes 0 moved, 1 stamped, 2 returned, 3 overshoot, 4 still. Stamp has priority.",
+    "inputs": "stride:4 stamp:bool back:bool",
+    "state": "space:7 checkpoint:7",
+    "invariant": "space <= 7 and checkpoint <= 7 and checkpoint <= space",
+    "program": "flow = 1\nname = \"trail\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"stride:u32 stamp:bool back:bool\"\ntext = 0\noutput = \"code:u32 space:u32\"\nsample = [0, false, false]\nrequires = \"@le stride 4\"\nlet = []\nensures = \"@eq out_space new_space\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"space:u32 checkpoint:u32\"\ninvariant = \"@and le space 7 and le checkpoint 7 le checkpoint space\"\n\n[[rule]]\nname = \"stamp_here\"\nwhen = \"@stamp\"\nset.checkpoint = \"@space\"\nemit = [\"@1\", \"@new_space\"]\n\n[[rule]]\nname = \"go_back\"\nwhen = \"@back\"\nset.space = \"@checkpoint\"\nemit = [\"@2\", \"@new_space\"]\n\n[[rule]]\nname = \"still\"\nwhen = \"@eq stride 0\"\nemit = [\"@4\", \"@new_space\"]\n\n[[rule]]\nname = \"overshoot\"\nwhen = \"@gt add stride space 7\"\nemit = [\"@3\", \"@new_space\"]\n\n[[rule]]\nname = \"walk\"\nwhen = \"@true\"\nset.space = \"@add space stride\"\nemit = [\"@0\", \"@new_space\"]\n",
+    "examples": {
+      "request": "Make a zero-stride move return to the checkpoint when it is behind. If already there, keep code 4. Explicit returns are unchanged.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              false,
+              false
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              0,
+              false,
+              false
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "trail_4",
+    "app": "trail",
+    "family": "play",
+    "description": "A puzzle follows spaces 0 through 7. A stamp action records the current space as a checkpoint and ignores the stride. A return action jumps back. Otherwise a move advances by stride and cannot overshoot. Codes 0 moved, 1 stamped, 2 returned, 3 overshoot, 4 still. Stamp has priority.",
+    "inputs": "stride:4 stamp:bool back:bool",
+    "state": "space:7 checkpoint:7",
+    "invariant": "space <= 7 and checkpoint <= 7 and checkpoint <= space",
+    "program": "flow = 1\nname = \"trail\"\nschema = 1\neffects = [\"read.stdin\", \"write.stdout\"]\ninput = \"stride:u32 stamp:bool back:bool\"\ntext = 0\noutput = \"code:u32 space:u32\"\nsample = [0, false, false]\nrequires = \"@le stride 4\"\nlet = []\nensures = \"@eq out_space new_space\"\n\n[[table]]\nname = \"record\"\nrows = 1\nkey = \"@0\"\nfields = \"space:u32 checkpoint:u32\"\ninvariant = \"@and le space 7 and le checkpoint 7 le checkpoint space\"\n\n[[rule]]\nname = \"stamp_here\"\nwhen = \"@stamp\"\nset.checkpoint = \"@space\"\nemit = [\"@1\", \"@new_space\"]\n\n[[rule]]\nname = \"go_back\"\nwhen = \"@back\"\nset.space = \"@checkpoint\"\nemit = [\"@2\", \"@new_space\"]\n\n[[rule]]\nname = \"still\"\nwhen = \"@eq stride 0\"\nemit = [\"@4\", \"@new_space\"]\n\n[[rule]]\nname = \"overshoot\"\nwhen = \"@gt add stride space 7\"\nemit = [\"@3\", \"@new_space\"]\n\n[[rule]]\nname = \"walk\"\nwhen = \"@true\"\nset.space = \"@add space stride\"\nemit = [\"@0\", \"@new_space\"]\n",
+    "examples": {
+      "request": "Reject an ordinary move as overshoot if it would end more than four spaces past the checkpoint, even within the board.",
+      "histories": [
+        [
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              3,
+              false,
+              false
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              4,
+              false,
+              false
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          [
+            [
+              0,
+              true,
+              false
+            ],
+            [
+              1,
+              4
+            ]
+          ],
+          [
+            [
+              2,
+              false,
+              false
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        ]
+      ]
+    }
+  }
+]

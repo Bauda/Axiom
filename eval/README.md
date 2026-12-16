@@ -62,3 +62,7 @@ The [014 diagnostic replay](../research/021-replay.md) checks all original recei
 ## Independent agent language
 
 The [Marv control](marv/README.md) builds a pure policy transition in a separate Linux namespace. Its [equivalence gate](../research/030-marv.md) covers the initial 020 applications and all 40 reference changes.
+
+## Review of ranked proposals
+
+[Study 031](../research/031-design.md) compares ranked, shuffled and constrained choice on ten new applications with located Python, Rust and Marv. Run `python -m eval.trial --study review plan`. Native grading uses the pinned [Marv release](marv/README.md) in addition to the conventional judge.

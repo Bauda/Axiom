@@ -314,6 +314,8 @@ def score(root, study=changes):
     m = manifest(root, study)
     with writer(root):
         env = grade_environment()
+        if hasattr(study, "external_tools"):
+            env["tools"].update(study.external_tools())
         if (root / "judge.json").exists():
             if env != get(root / "judge.json", "judge"):
                 raise ValueError("judge changed")
@@ -381,7 +383,7 @@ def score(root, study=changes):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--study", choices=("changes", "decoding", "reapply", "policy"), default="changes"
+        "--study", choices=("changes", "decoding", "reapply", "policy", "review"), default="changes"
     )
     subs = parser.add_subparsers(dest="cmd", required=True)
     subs.add_parser("plan")
@@ -403,6 +405,8 @@ def main():
         from . import reapply as study
     if args.study == "policy":
         from .policies import study
+    if args.study == "review":
+        from .review import study
     if args.cmd == "plan":
         print(json.dumps(plan(study), indent=2))
     elif args.cmd in ("run", "resume"):

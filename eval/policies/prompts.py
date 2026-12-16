@@ -43,7 +43,7 @@ def controls(task, arm):
     return ("locate" if arm == "located" else None), False
 
 
-def description(t, flow):
+def description(t, flow, *, separate=False):
     spec = t.public
     event = ", ".join(names(flow.inputs))
     state = ", ".join(names(flow.cells))
@@ -55,9 +55,15 @@ def description(t, flow):
         "State " + spec["state"],
         "State invariant " + spec["invariant"],
         f"step({event}, {state}) returns (reply {outputs}, next state {state}).",
-        "Example from all zeros and false values. Each input -> required reply.",
+        (
+            "Independent examples. Each input -> required reply."
+            if separate
+            else "Example from all zeros and false values. Each input -> required reply."
+        ),
     ]
-    for history in spec["examples"]["histories"]:
+    for number, history in enumerate(spec["examples"]["histories"], 1):
+        if separate:
+            rows.append(f"Example {number} starts with all zeros and false values.")
         rows.extend(f"  {i}. {tuple(x)} -> {tuple(y)}" for i, (x, y) in enumerate(history, 1))
     return "\n".join(rows)
 

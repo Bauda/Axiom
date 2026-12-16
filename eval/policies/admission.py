@@ -27,12 +27,13 @@ def observed(app, version):
     return result
 
 
-def corpus(app, version, *, check=None):
+def corpus(app, version, *, check=None, oracle=None):
     raw = bytearray()
     legacy = bytearray()
     target = bytearray()
     difference = 0
-    oracle = ORACLES[app.name]
+    if oracle is None:
+        oracle = ORACLES[app.name]
     states = tuple(app.states())
     for event in domain(app.inputs):
         for state in states:
