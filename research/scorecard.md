@@ -110,3 +110,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [051](051-results.md) completed 48/48 sparse and multivariate migrations on each system using a quantified retry, +16.67 points [4.17, 33.33] versus bisection. Time increased 7.6% / 5.8%. Direct neighbor search missed its primary quality threshold. The retry also completed all 48 prior migrations on each system. All 4,024,680 inputs per execution path matched.
 
 [035](035-results.md) recovered all 720 attempts after an explicit Python result check stopped the original judge. Questions passed 15/120, Python 26, Rust 30, menu review 31. The 218 checked options covered only 22/40 tasks. Across the other 18 requests neither choosing an option nor entering an expression in the menu arm earned a pass. Every final Axiom decision tested on the full domain transferred to ordinary Python.
+
+[052](052-results.md) tested sparse migrations on known projects. Advisory SMT probes used 64 versus 281 proposals on Windows and 63 versus 257 on Linux. All 48 attempts completed on each system. Fallback timed out once on Linux. The full-sample times depend heavily on one difficult project.

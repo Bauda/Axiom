@@ -133,3 +133,7 @@ Keep concrete [distinguishing questions](research/034-results.md) available for 
 ## 2026-12-16 · Keep an independent gate on edits
 
 The [candidate installation study](research/054-results.md) found 15 wrong guided commits on new tasks, despite a correct proof and mentions of all required inputs. A repeated request led to 2/12 successes on new exercises and 7/8 on repeats. Preserve the command guide, record the gap and test feedback about behavior before publishing an edit. Keep the installer and the evaluated model separate.
+
+## 2026-12-16 · Validate advisory probes on new projects
+
+[052](research/052-results.md) selected direct SMT queries for neighboring inputs on a constant initial sample. They completed all known cases and reduced proposal counts. Much of the measured time benefit came from a single application. Keep dev32 until an independent suite can discriminate between these probes, early universal fitting and the existing retry.
