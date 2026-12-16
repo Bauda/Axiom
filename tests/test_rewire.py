@@ -9,7 +9,7 @@ from unittest.mock import patch
 from eval.ledger import get
 from eval.rewire.dialogue import ARMS, TURNS, Dialogue
 from eval.rewire.feedback import launch
-from eval.rewire.grade import tables
+from eval.rewire.grade import behavior, grade, tables
 from eval.rewire.public import current
 from eval.rewire.report import reduce_one
 from eval.rewire.run import perform
@@ -57,6 +57,44 @@ class Interaction(unittest.TestCase):
             for lang in ("python", "rust"):
                 x = t["old"] if lang == "python" else t["old"].replace("api.", "api::")
                 self.assertIn(x, source(t, lang, x))
+
+    def test_hidden_type_failure_is_not_an_infrastructure_failure(self):
+        record = dict(
+            job=dict(arm="python"),
+            elapsed=0.1,
+            prepare=0.0,
+            deadline=False,
+            final=dict(stage="passed", edit="width - sidebar"),
+        )
+        task = self.tasks["viewport_2"]
+        failure = dict(stage="runtime", seconds=0.05, detail="crash ValueError: out of range")
+        unused = ([], [], [])
+        with patch("eval.rewire.grade.evaluate", return_value=failure):
+            result = grade(task, record, unused)
+            self.assertEqual(
+                result,
+                dict(
+                    stage="runtime",
+                    inputs=0,
+                    missed=None,
+                    regressed=None,
+                    seconds=0.05,
+                    transfer=None,
+                ),
+            )
+            self.assertEqual(grade(task, {**record, "elapsed": 90}, unused)["stage"], "deadline")
+            # A transfer is a consistency check. It cannot fail like a candidate.
+            with self.assertRaises(RuntimeError):
+                behavior(task, "python", "width", unused)
+            for lang in ("rust", "axiom"):
+                with self.assertRaises(RuntimeError):
+                    behavior(task, lang, "width", unused, submission=True)
+        for detail in ("timeout", "crash", "crash ValueError: bad host input"):
+            with (
+                patch("eval.rewire.grade.evaluate", return_value={**failure, "detail": detail}),
+                self.assertRaises(RuntimeError),
+            ):
+                grade(task, record, unused)
 
     def test_question_and_decline(self):
         for arm in ("questions", "quick"):

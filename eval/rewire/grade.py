@@ -7,14 +7,16 @@ from pathlib import Path
 
 from axiom.core import digest
 
-from ..ledger import get, put, writer
-from ..trial import grade_environment
-from .admission import examples, oracle
-from .corpus import applications
-from .dialogue import DEADLINE, language
-from .run import sealed
-from .study import ADMITTED, inventory
-from .tools import evaluate
+# This judge can run from a separate revision against a sealed checkout.
+# Import every dependency from the original capture on PYTHONPATH.
+from eval.ledger import get, put, writer
+from eval.rewire.admission import examples, oracle
+from eval.rewire.corpus import applications
+from eval.rewire.dialogue import DEADLINE, language
+from eval.rewire.run import sealed
+from eval.rewire.study import ADMITTED, inventory
+from eval.rewire.tools import evaluate
+from eval.trial import grade_environment
 
 
 def tables(tasks):
@@ -45,9 +47,19 @@ def tables(tasks):
     return out
 
 
-def behavior(task, lang, expr, data):
+def behavior(task, lang, expr, data, *, submission=False):
     inputs, old, target = data
     run = evaluate(task, lang, expr, inputs)
+    # The conventional Python wrapper checks the result type and range on
+    # every row. A public pass does not imply the remaining rows are legal.
+    if (
+        submission
+        and lang == "python"
+        and run["stage"] == "runtime"
+        and run.get("detail", "").startswith("crash ")
+        and run["detail"].endswith("ValueError: out of range")
+    ):
+        return dict(stage="runtime", seconds=run["seconds"], missed=None, regressed=None, inputs=0)
     if run["stage"] != "executed":
         raise RuntimeError(
             ("publicly accepted program failed to execute", task["id"], lang, run["stage"])
@@ -86,7 +98,7 @@ def grade(task, record, data):
             seconds=0.0,
             transfer=None,
         )
-    result = behavior(task, lang, final["edit"], data)
+    result = behavior(task, lang, final["edit"], data, submission=True)
     if spent + result["seconds"] > DEADLINE:
         result["stage"] = "deadline"
     transfer = None

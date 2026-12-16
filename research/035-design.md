@@ -85,3 +85,22 @@ python -m eval.rewire.report ../attempts.csv
 ```
 
 All planned jobs must have intact claims and receipts, matched manifests and the exact schedule. Claim an entire conversation once. Never rerun an interrupted claimed conversation. Any infrastructure failure leaves the complete study ineligible. A fresh capture uses a new directory. No retrospective replacement of attempts is permitted.
+
+## Post-capture grading interruption
+
+The [frozen revision](https://github.com/Bauda/Axiom/tree/8211014b64045f5dd2c7fb0e0042f56b455d9c3b) sealed all 720 attempts. Its Linux judge recorded 691 verdicts, then aborted on the conventional Python submission at position 692, `viewport_2`, seed 350537. That program passed both public tests and triggered the Python wrapper's explicit result type or byte range check during the complete input run. The same submitted expression triggered that check twice in separate diagnostic reruns. The two public tests still passed. No model request was repeated.
+
+The registered criterion requires the exact result type and behavior on every input. The original implementation incorrectly assumed that every program accepted on public inputs would finish on the complete domain. **The original judge did not complete the comparison.** This post-capture correction classifies the explicit Python result check as a failed runtime outcome with zero complete tables and unknown per-input differences. It applies only to actual Python submissions. An unavailable runner, unexplained process error, malformed input, missing receipt or failed control replay still stops grading. The task text, input tables, answers, public feedback, budgets, models and passing criterion are unchanged.
+
+The corrected judge is run as a separate script. Its imported modules, files, manifest, job schedule and public feedback remain those of the original checkout. It opens only missing verdicts for writing, using the original no-overwrite policy. Preserve the earlier verdicts and validate their digests after resumption. Charge the recorded complete check for each final grade. The failed judge invocation and separate diagnostics are research overhead with incomplete timing. Treat recovered numbers as development evidence. Use fresh projects for any further prospective claim.
+
+To reproduce the corrected analysis, use the commands above in the frozen checkout and replace the grade invocation with the following. Set `JUDGE` to an absolute path to the [revised grade.py](../eval/rewire/grade.py), kept outside the frozen checkout. Expected SHA-256 for that file is `9fdf76f232389a7e1e1884b3d708324fd5d734e229745a89888d115ba2553e86`.
+
+```sh
+sha256sum "$JUDGE"
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" python3 -P "$JUDGE" ../rewire
+```
+
+Use Python 3.11 or later. The `-P` flag keeps the separate judge directory off the import path. A first launch without that flag stopped at import before grading because a local project named `calendar` shadowed the standard library.
+
+A regression test covers explicit range rejection, a deadline, unexpected process failure and transfer errors. In a separate Linux check, a small synthetic byte subtraction passed both positive examples and failed on a third input producing a negative value. The corrected judge recorded a runtime failure.
