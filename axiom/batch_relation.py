@@ -1,17 +1,19 @@
 """Prove local batch equivalence by checked induction over paired input prefixes."""
 
 from dataclasses import dataclass
+from itertools import combinations
 from math import gcd
 
 from . import VERSION
 from .batch import GLOBAL, maximum, parse_batch
 from .batch_runtime import encode, execute
-from .batch_state import Machine, equal_output, equal_value, observed
+from .batch_state import Machine, equal_output, equal_value, less_equal, observed
 from .batch_verify import verify_batch
 from .core import BITS, Expr, Fault, digest
 from .verify import Budget, z
 
 METHODS = ("state", "projection", "future", "together")
+EXTENSIONS = ("bounded", "within", "word")
 MAX_WORDS = 4
 MAX_PROBES = 6
 MAX_ROUNDS = 48
@@ -58,11 +60,11 @@ def compare_cells(x, y, left, right):
 
 
 class Product:
-    def __init__(self, a, b, budget, method):
+    def __init__(self, a, b, budget, method, *, retry=False):
         self.budget = budget
         self.method = method
-        self.future = method in ("future", "together")
-        self.projection = method in ("projection", "together")
+        self.future = method in ("future", "together", "bounded", "within") or retry
+        self.projection = method in ("projection", "together", *EXTENSIONS)
         self.inputs = a, b
         bits = any(
             e.op in BITS
@@ -71,8 +73,10 @@ class Product:
             if isinstance(stage.value, Expr)
             for _, e in stage.value.walk()
         )
-        self.left = Machine(a, "left", bits)
-        self.right = Machine(b, "right", bits)
+        images = bits and method == "word"
+        self.affine = not images or retry
+        self.left = Machine(a, "left", bits, images)
+        self.right = Machine(b, "right", bits, images)
         self.x = self.left.symbol("symbol")
         self.start = self.left.start, self.right.start
         self.state = self.left.symbols, self.right.symbols
@@ -122,7 +126,7 @@ class Product:
                     )
                 )
                 scale = slope([row[i] for row in aa], [row[j] for row in bb])
-                if scale:
+                if self.affine and scale:
                     p, q, u, v = scale
                     forms = [
                         compare_cells(x, y, (x.value - u) * p, (y.value - v) * q) for x, y in links
@@ -150,6 +154,43 @@ class Product:
                             for x, y in links
                         ]
                     self.add(Atom(f"projection/{i}/{j}", *forms))
+
+    def internal(self):
+        # Related memory cells of ONE program can rule out product states
+        # that neither independent program invariant mentions.
+        for side, machine in enumerate((self.left, self.right)):
+            cells = [i for i, s in machine.slots.items() if s.op != "take"]
+            for i, j in combinations(cells, 2):
+                links = [(state[side][i], state[side][j]) for state in self.pairs]
+                label = f"{side}/{i}/{j}"
+                unique = [machine.slots[k].op == "unique" for k in (i, j)]
+                if all(unique):
+                    self.add(Atom(f"present/{label}", *(x.present == y.present for x, y in links)))
+                elif any(unique):
+                    u, v = (0, 1) if unique[0] else (1, 0)
+                    initial = links[0][v].value
+                    self.add(
+                        Atom(
+                            f"start/{label}",
+                            *(
+                                z.Implies(z.Not(c[u].present), equal_value(c[v].value, initial))
+                                for c in links
+                            ),
+                        )
+                    )
+                for a, b in ((0, 1), (1, 0)):
+                    self.add(
+                        Atom(
+                            f"order/{label}/{a}",
+                            *(
+                                z.Implies(
+                                    z.And(c[a].present, c[b].present),
+                                    less_equal(c[a].value, c[b].value),
+                                )
+                                for c in links
+                            ),
+                        )
+                    )
 
     def observe(self, pair, words):
         facts = []
@@ -184,6 +225,8 @@ class Product:
         fixed = z.And(self.valid(self.state), self.left.legal(self.x))
         post = z.And(self.valid(self.after), self.same)
         self.memory()
+        if self.method in ("within", "word"):
+            self.internal()
         if self.left.slots or self.right.slots:
             self.probe((0,))
         while self.rounds < MAX_ROUNDS:
@@ -244,7 +287,11 @@ def replay(before, after, values):
 
 def compare_batches(before, after, timeout_ms=5000, *, method="together"):
     """Check ingestion and emissions, with no change to the trusted native builder."""
-    if method not in METHODS or type(timeout_ms) is not int or not 1 <= timeout_ms <= 60000:
+    if (
+        method not in (*METHODS, *EXTENSIONS)
+        or type(timeout_ms) is not int
+        or not 1 <= timeout_ms <= 60000
+    ):
         raise Fault("usage", "batch.compare")
     budget = Budget(timeout_ms)
     product = None
@@ -263,6 +310,7 @@ def compare_batches(before, after, timeout_ms=5000, *, method="together"):
         ],
     )
     safety = []
+    attempts = []
 
     def finish(status, **details):
         return dict(
@@ -281,6 +329,7 @@ def compare_batches(before, after, timeout_ms=5000, *, method="together"):
             continuations=[list(p) for p in product.probes] if product else [],
             solver_calls=budget.calls + sum(s["solver_calls"] for s in safety),
             ms=budget.elapsed_ms,
+            **({"attempts": attempts} if method in EXTENSIONS else {}),
             **details,
         )
 
@@ -314,15 +363,30 @@ def compare_batches(before, after, timeout_ms=5000, *, method="together"):
         witness = replay(before, after, [])
         if witness:
             return finish("refuted", witness=witness)
+        bounded = method in EXTENSIONS and before.limit <= MAX_WORDS
         product = Product(before, after, budget, method)
-        if product.induction():
-            return finish("proved", basis="initial state and synchronized step")
+        if not bounded:
+            if product.induction():
+                return finish("proved", basis="initial state and synchronized step")
+            if method == "word":
+                attempts.append(
+                    dict(
+                        rounds=product.rounds,
+                        kept=[a.kind for a in product.atoms],
+                        rejected=product.rejected,
+                    )
+                )
+                product = Product(before, after, budget, method, retry=True)
+                if product.induction():
+                    return finish("proved", basis="initial state and synchronized step")
         values = product.witness()
         if values is not None:
             witness = replay(before, after, values)
             if witness is None:
                 return finish("inconsistent", code="replay_mismatch")
             return finish("refuted", witness=witness)
+        if bounded:
+            return finish("proved", basis="all bounded prefix lengths", through=before.limit)
         return finish("unknown", code="unverified", cause="induction")
     except Fault as e:
         if e.code in ("timeout", "solver_unknown"):

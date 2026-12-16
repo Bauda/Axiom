@@ -23,3 +23,26 @@ Require all 22 small equalities proved, all 530 differences replayed, no lost de
 Test another 24 proposed rewrites with a paired regression per rewrite. Four count caps generate eight rewrites, including identical source edits judged on opposite sides of the capacity boundary. Eight compare repeated inputs interacting with maxima and eight recode bitwise accumulators after a small-modulus map. Upper bounds range from one word to 65,536. Intended identities come with separate Python calculations on the short example corpus. Each regression has a checked input of its own. A difference at the fifth word specifically challenges the four-word search horizon. Never promote “no difference found” to a proof on a larger domain. Passing this trial would establish a solver feature for this subset. It would leave model performance unmeasured.
 
 Run `python -m bench.sequence_more research/064-admission.csv --check`. Each host reproduced 15,243 reference sequences and detected all 24 deliberate faults before measurement.
+
+## Method and reproduction
+
+[Paired implementation](../axiom/batch_relation.py) · [Unsigned translation](../axiom/batch_state.py) · [Checked lemmas](../bench/sequence_lemmas.py) · [Driver](../bench/sequence_extend.py)
+
+The baseline is Together. Bounded adds the small-limit branch. Within adds the internal relations to the longer branch. Word includes both, starts with projection and skips speculative affine links on programs with bit operations in its first attempt. If that induction fails, it retries with affine and continuation candidates. The retry uses the **same** five-second budget, including the two safety proofs. A timeout ends the comparison. The retry count and first attempt rounds appear separately in the table. The other round count and retained relations describe the last attempt only.
+
+The new encoder translates an integer to a word only if it is already the unsigned image of exactly 32 bits or a literal in range. For a conditional both arms must qualify. For a remainder the original expression must match the positive-divisor unsigned quotient formula. The solver checks the arithmetic through successive doublings of the comparison width, instantiating each proved half-width result on both halves. It checks each power-of-two divisor separately. This establishes the algebraic identities for those transformations. It does not certify the Python implementation, the correspondence with the language semantics or the native compiler.
+
+The same reference partition is shared across methods. There are 276 unordered comparisons at each of two limits. In the shorter domain every byte tuple is enumerated. In the longer domain every program begins with the same map to residues modulo four, so every reachable mapped tuple has a representative in the four-symbol alphabet. The equality labels use full output bytes.
+
+Shuffle the 96 original and new comparisons with seed 641199 and rotate the starting method over successive comparisons. Each task contributes exactly one elapsed wall observation per method. Report p95 over all 96 and each 48-case slice separately. The adoption gate uses all 96. A trial invokes the checker on two programs. Reference functions and deliberate triggers are reserved for admission and native replay. A native run builds all three versions per challenge under both policies. It checks empty input, each trigger, representative sequences truncated to the allowed length, and every reported witness for that challenge.
+
+Run the following from the root with the solver, native extra and a system linker. Use new paths for a second run.
+
+```sh
+python -m bench.sequence_lemmas
+python -m bench.sequence_extend small small.csv
+python -m bench.sequence_extend finite-report small.csv
+python -m bench.sequence_extend measure pairs.csv
+python -m bench.sequence_extend report pairs.csv
+python -m bench.sequence_extend native pairs.csv --out native.csv
+```

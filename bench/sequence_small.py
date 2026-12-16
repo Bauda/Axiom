@@ -58,7 +58,7 @@ def truth(programs, alphabet, n):
     return partition, words
 
 
-def check(long):
+def check(long, methods=("together",), *, label=False):
     items = collection(long)
     n = items[0].limit
     # In the longer suite every first map computes x % 4 for each input.
@@ -66,11 +66,16 @@ def check(long):
     alphabet = 4 if long else 256
     classes, words = truth(items, alphabet, n)
     print("reference partition", alphabet, n, words, len(set(classes)), flush=True)
+    for method in methods:
+        yield from trial(items, alphabet, n, classes, words, method, label)
+
+
+def trial(items, alphabet, n, classes, words, method, label):
     counts = Counter()
     for i, j in itertools.combinations(range(len(items)), 2):
         a, b = items[i], items[j]
         actual = classes[i] == classes[j]
-        verdict = compare_batches(a, b)
+        verdict = compare_batches(a, b, method=method)
         status = verdict["status"]
         if status == "refuted":
             witness = verdict["witness"]
@@ -86,6 +91,7 @@ def check(long):
         counts[actual, status] += 1
     for (same, status), count in sorted(counts.items()):
         yield dict(
+            **({"method": method} if label else {}),
             alphabet=alphabet,
             limit=n,
             programs=len(items),

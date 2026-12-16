@@ -54,9 +54,12 @@ def schedule():
 
 
 def measure():
-    index = programs()
+    yield from timed(programs(), schedule())
+
+
+def timed(index, jobs, *, details=False):
     # Only the two programs are supplied to compare_batches.
-    for i, (name, kind, method) in enumerate(schedule(), 1):
+    for i, (name, kind, method) in enumerate(jobs, 1):
         a, b, c = index[name]
         right = b if kind == "equal" else c
         start = time.perf_counter_ns()
@@ -80,16 +83,29 @@ def measure():
             probes=len(outcome["continuations"]),
             witness="x" + witness["input_hex"] if witness else "",
             elapsed_ns=elapsed,
+            **(
+                dict(
+                    basis=outcome.get("basis", ""),
+                    through=outcome.get("through", ""),
+                    retries=len(outcome.get("attempts", [])),
+                    prior_rounds=sum(phase["rounds"] for phase in outcome.get("attempts", [])),
+                )
+                if details
+                else {}
+            ),
         )
         if i % 32 == 0:
             print("measured", i, flush=True)
 
 
 def check(rows):
-    index = programs()
+    audit(rows, programs(), schedule())
+
+
+def audit(rows, index, jobs):
     if len({(r["version"], r["solver"]) for r in rows}) != 1:
         raise ValueError("mixed versions")
-    for pos, (job, r) in enumerate(zip(schedule(), rows, strict=True)):
+    for pos, (job, r) in enumerate(zip(jobs, rows, strict=True)):
         if (
             job != (r["case"], r["kind"], r["method"])
             or not r["solver"]
@@ -128,7 +144,7 @@ def check(rows):
             values = bytes.fromhex(r["witness"][1:])
             if (
                 not r["witness"].startswith("x")
-                or len(values) > 4
+                or len(values) > min(a.limit, 4)
                 or replay(a, right, list(values)) is None
             ):
                 raise ValueError(("not a witness", job))
@@ -164,13 +180,23 @@ def summarize(rows):
 
 def native(rows):
     check(rows)
-    for case in cases():
-        words = {b"", bytes(case.trigger), bytes((1, 2, 0, 255, 1, 1, 2, 2)), bytes(range(256)) * 4}
+    yield from native_trials(rows, ((case, case.programs()) for case in cases()))
+
+
+def native_trials(rows, entries):
+    for case, three in entries:
+        limit = three[0].limit
+        words = {
+            b"",
+            bytes(case.trigger),
+            bytes((1, 2, 0, 255, 1, 1, 2, 2))[:limit],
+            (bytes(range(256)) * 4)[:limit],
+        }
         for row in rows:
             if row["case"] == case.name and row["witness"]:
                 words.add(bytes.fromhex(row["witness"][1:]))
         groups = []
-        for role, program in zip(("old", "equal", "fault"), case.programs(), strict=True):
+        for role, program in zip(("old", "equal", "fault"), three, strict=True):
             corpus = {data: execute(program, data) for data in sorted(words)}
             groups.append(corpus)
             for policy in ("guarded", "proved"):
