@@ -25,6 +25,7 @@ class Layout:
     stages: tuple
     designs: Callable
     count: Callable
+    arms: tuple = ARMS
 
 
 STREAM = Layout(
@@ -40,7 +41,7 @@ def table(info, rows, *, layout=STREAM):
         or info["seed"] != layout.seed
         or type(rounds) is not int
         or not 1 <= rounds <= 1000
-        or arms != ARMS
+        or arms != layout.arms
     ):
         raise ValueError("unrecognized schedule")
     cases = list(layout.designs())
@@ -103,6 +104,32 @@ def interval(logs, draws):
     ]
 
 
+def compare_arms(values, layout, rounds, draws, first, other):
+    ratios = {}
+    for stage in layout.stages:
+        metric = "rss_kib" if stage == "rss" else "elapsed_ns"
+        logs = {}
+        for case in layout.designs():
+            if case.stage != ("process" if stage == "rss" else stage):
+                continue
+            logs[case.name] = [
+                math.log(
+                    int(values[i, case.name, first][metric])
+                    / int(values[i, case.name, other][metric])
+                )
+                for i in range(rounds)
+            ]
+        groups = {"geomean": list(logs.values())}
+        for program in layout.programs:
+            matching = [v for k, v in logs.items() if k.startswith(program + "-")]
+            if matching:
+                groups[program] = matching
+        for key, group in groups.items():
+            logs[key] = [statistics.mean(row) for row in zip(*group, strict=True)]
+        ratios[stage] = {key: interval(log, draws) for key, log in logs.items()}
+    return ratios
+
+
 def summarize(info, rows, *, replicates=5000, layout=STREAM):
     values = table(info, rows, layout=layout)
     rounds = info["samples"]
@@ -139,29 +166,7 @@ def summarize(info, rows, *, replicates=5000, layout=STREAM):
                 )
             item[arm] = metrics
     for other in info["arms"][1:]:
-        ratios = {}
-        for stage in layout.stages:
-            metric = "rss_kib" if stage == "rss" else "elapsed_ns"
-            logs = {}
-            for case in layout.designs():
-                if case.stage != ("process" if stage == "rss" else stage):
-                    continue
-                logs[case.name] = [
-                    math.log(
-                        int(values[i, case.name, "axiom"][metric])
-                        / int(values[i, case.name, other][metric])
-                    )
-                    for i in range(rounds)
-                ]
-            groups = {"geomean": list(logs.values())}
-            for program in layout.programs:
-                matching = [v for k, v in logs.items() if k.startswith(program + "-")]
-                if matching:
-                    groups[program] = matching
-            for key, group in groups.items():
-                logs[key] = [statistics.mean(row) for row in zip(*group, strict=True)]
-            ratios[stage] = {key: interval(log, draws) for key, log in logs.items()}
-        result["paired"][other] = ratios
+        result["paired"][other] = compare_arms(values, layout, rounds, draws, "axiom", other)
     return result
 
 

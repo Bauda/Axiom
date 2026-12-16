@@ -1,0 +1,47 @@
+[
+  {
+    "counts": {
+      "0": 6071,
+      "10": 4413,
+      "11": 280,
+      "12": 308
+    },
+    "input": "fee113e872129efb2867a83e14547517e3f01f1b896f6d6151883a26ad821de6",
+    "layout": 0,
+    "output": "6e197b04c600549b7b81282714a8a7ef8c6fceb78613ed454c5d79d4cb0997ed"
+  },
+  {
+    "counts": {
+      "0": 6078,
+      "10": 4404,
+      "11": 280,
+      "12": 310
+    },
+    "input": "c5cfd2bb2c86d6025a67c6a599676190df71690deda0a50ec215df1cef3a2e80",
+    "layout": 1,
+    "output": "597fb79ad369cb52672aa0ff9b082955ae54b6fde5f87125f5dbe5334f7ed2aa"
+  },
+  {
+    "counts": {
+      "0": 6071,
+      "10": 4411,
+      "11": 280,
+      "12": 310
+    },
+    "input": "9cd193fc203acab0a0adf61a992f9839a17a439d3e448d807a0ca18c8bf28c00",
+    "layout": 2,
+    "output": "3059421805b8857f8a9c46b358e7b884d5ade08b5036654887ac9c9dda492823"
+  },
+  {
+    "counts": {
+      "0": 6873,
+      "10": 5199,
+      "11": 280,
+      "12": 310,
+      "13": 6
+    },
+    "input": "ec56b902f113ccfb0ea5323c61e9b8ec5698c2df80ff7c9b83cd3a9ad62909f5",
+    "layout": 3,
+    "output": "568e974d22d16602aa1ccc8f6de0506b8177cd5706b6893769ca90654bd70ee6"
+  }
+]
