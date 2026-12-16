@@ -30,6 +30,16 @@ For an unsigned operand, a direct logical widening of an unsigned value or a fit
 
 The default time allowance is 3,000 ms per definition. Zero requests an immediate timeout. A satisfiable negated goal must replay at the same path and with the same diagnostic in the evaluator. Paths use child indices from zero. Vacuity refutes the nonempty-domain requirement. An unresolved, refuted or unsupported obligation exits 3. Missing solver and solver errors exit 4. Inconsistent replay exits 5. All block verified publication. See [Z3 arithmetic](https://microsoft.github.io/z3guide/docs/theories/Arithmetic/) and [bit vectors](https://microsoft.github.io/z3guide/docs/theories/Bitvectors/) for the underlying theory.
 
+### Products
+
+A scalar body can use the following proof rule when both factors are nonconstant. Input types, simple precondition comparisons and expression structure suggest two finite integer intervals. These suggestions are untrusted. Multiply each endpoint of the first by each endpoint of the second as mathematical integers. Fixing either argument makes the product linear in the other, so the four values bound the whole rectangle, including signed and singleton intervals.
+
+* `product_bounds` requires all endpoint products to fit. The solver must also prove that the two **actual factors** stay inside their intervals whenever the multiplication executes, under the exact domain, precondition and path. Only then is this product overflow guard established. All child guards have already been checked.
+* If any endpoint product is out of range, ask whether one input reaches both coordinates of such a pair together on the active path. A witness has to replay as an overflow at this operation to support a `product_extreme` refutation. Failure to reach any of those pairs gives no proof of safety.
+* `product_exact` checks the actual overflow condition when the preceding steps do not decide. A fresh mathematical integer may stand for each compound factor. The query requires each such name to equal the exact expression. Every violating input has that extension, and every satisfying extended violation projects to an actual violating input. The evaluator replays any concrete witness.
+
+The product term used in enclosing expressions remains exact. A successful intermediate check alone cannot certify later guards, a postcondition or the compiler. An exhausted budget stops verification. The [experiment and controls](../research/048-results.md) cover this particular solver configuration.
+
 ### Finite cross-check
 
 `axc verify FILE --enumerate [--timeout-ms N]` uses the concrete interpreter independently of the optional SMT solver. Compute the exact cardinality of the **typed** input product before applying any precondition. A nullary signature has one tuple. More than 65,536 tuples rejects this method with `unsupported`. There is no sampling. First evaluate the precondition at every input and demand a nonempty admitted domain. Then check the body and postcondition at every admitted input. Reject an undefined precondition even on a value that the author intended to exclude. A concrete failure must replay. A complete proof reports `pre_checked == domain` and `executed == admitted > 0`. Incomplete or timed-out enumeration never counts as proved.

@@ -19,6 +19,7 @@ class Obligation:
     code: str
     op: str
     condition: object
+    product: tuple | None = None
 
 
 def variable(name, ty):
@@ -119,8 +120,8 @@ class Encoder:
     def expr(self, e: Expr, env, at, active=True, bit_consumer=False):
         op, ty = e.op, e.ty
 
-        def require(code, fact):
-            self.goals.append(Obligation(at, code, op, z.Implies(active, fact)))
+        def require(code, fact, product=None):
+            self.goals.append(Obligation(at, code, op, z.Implies(active, fact), product))
 
         if op == "var":
             return env[e.value]
@@ -213,7 +214,15 @@ class Encoder:
             case _:
                 raise Fault("unsupported", at, op=op)
         if ty != "int":
-            require("overflow", domain(value, ty))
+            pair = None
+            if (
+                op == "mul"
+                and at.startswith("body")
+                and not z.is_int_value(a)
+                and not z.is_int_value(b)
+            ):
+                pair = e, a, b, active
+            require("overflow", domain(value, ty), pair)
         return value
 
     def contract(self, d, result):
@@ -266,12 +275,136 @@ def replay(d, values, goal):
     return {"status": "inconsistent", "code": "replay_mismatch"}
 
 
+def parameter_bounds(d):
+    """Suggest intervals from simple conjuncts. No fact here is an assumption."""
+    found = [BOUNDS.get(t) for t in d.types]
+
+    def collect(e):
+        op = e.op
+        if op == "and":
+            for child in e.args:
+                collect(child)
+        if op not in ("lt", "le", "ge", "gt", "eq"):
+            return
+        a, b = e.args
+        if a.op == "lit":
+            a, b = b, a
+            op = {"lt": "gt", "le": "ge", "ge": "le", "gt": "lt", "eq": "eq"}[op]
+        if a.op != "var" or b.op != "lit" or found[a.value] is None:
+            return
+        lo, hi = found[a.value]
+        if op in ("lt", "le", "eq"):
+            hi = min(hi, b.value - int(op == "lt"))
+        if op in ("gt", "ge", "eq"):
+            lo = max(lo, b.value + int(op == "gt"))
+        found[a.value] = (lo, hi)
+
+    collect(d.pre)
+    return found
+
+
+def corners(left, right):
+    products = [a * b for a in left for b in right]
+    return min(products), max(products)
+
+
+def factor_bounds(e, params):
+    """Small, deliberately incomplete estimator. Its output must be checked symbolically."""
+    op = e.op
+    if op == "lit":
+        return e.value, e.value
+    if op == "var":
+        return params[e.value]
+    if op == "if":
+        a, b = (factor_bounds(c, params) for c in e.args[1:])
+        return min(a[0], b[0]), max(a[1], b[1])
+    fallback = BOUNDS[e.ty]
+    if op not in ("add", "sub", "mul", "min", "max", "div"):
+        return fallback
+    (a, b), (c, d) = (factor_bounds(x, params) for x in e.args)
+    if op == "add":
+        limits = a + c, b + d
+    elif op == "sub":
+        limits = a - d, b - c
+    elif op == "mul":
+        limits = corners((a, b), (c, d))
+    elif op == "min":
+        limits = min(a, c), min(b, d)
+    elif op == "max":
+        limits = max(a, c), max(b, d)
+    elif op == "div" and 0 <= a <= b and 0 < c <= d:
+        limits = a // d, b // c
+    else:
+        return fallback
+    return max(limits[0], fallback[0]), min(limits[1], fallback[1])
+
+
+def product_guard(d, goal):
+    """A sufficient proof for one exact product. Outside it, retry the original condition."""
+    e, a, b, active = goal.product
+    params = parameter_bounds(d)
+    left, right = (factor_bounds(x, params) for x in e.args)
+    for bounds in (left, right):
+        if len(bounds) != 2 or any(type(n) is not int for n in bounds) or bounds[0] > bounds[1]:
+            return None
+    low, high = BOUNDS[e.ty]
+    # For either operand fixed, the product is linear in the other operand.
+    # Both extrema on a rectangle therefore occur among the four endpoint products.
+    minimum, maximum = corners(left, right)
+    factors = [list(left), list(right)]
+    if minimum < low or maximum > high:
+        bad = extreme_products(active, a, b, left, right, low, high)
+        return None if bad is None else ("check", bad, factors)
+    box = z.And(left[0] <= a, a <= left[1], right[0] <= b, b <= right[1])
+    return "proof", z.Implies(active, box), factors
+
+
+def named_product(goal):
+    # Fresh names are unconstrained outside this one query. A violation must
+    # assign each alias exactly the value of its original compound factor.
+    e, left, right, path = goal.product
+    assumptions = [path]
+
+    def alias(value):
+        if z.is_const(value):
+            return value
+        term = z.FreshInt("bound")
+        assumptions.append(term == value)
+        return term
+
+    guard = domain(alias(left) * alias(right), e.ty)
+    return z.Implies(z.And(*assumptions), guard)
+
+
+def extreme_products(active, a, b, left, right, low, high):
+    bad = [z.And(a == x, b == y) for x in left for y in right if not low <= x * y <= high]
+    return z.And(active, z.Or(*bad))
+
+
+def product_query(d, goal, budget, given, entry):
+    proposal = product_guard(d, goal)
+    if proposal is not None:
+        kind, condition, factors = proposal
+        if kind == "proof":
+            if budget.query(*given, z.Not(condition)) is None:
+                entry.update(method="product_bounds", factors=factors)
+                return None
+        else:
+            entry["checked_extremes"] = True
+            witness = budget.query(*given, condition)
+            if witness is not None:
+                entry.update(method="product_extreme", factors=factors)
+                return witness
+    entry["method"] = "product_exact"
+    return budget.query(*given, z.Not(named_product(goal)))
+
+
 def verify(d: Definition, timeout_ms=3000):
     budget = Budget(timeout_ms)
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v6", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v7", solver, timeout_ms])
 
     def finish(status, **fields):
         return {
@@ -319,7 +452,10 @@ def verify(d: Definition, timeout_ms=3000):
                 "status": "unknown",
             }
             goals.append(entry)
-            model = budget.query(enc.domain, True if i < n_pre else pre, z.Not(goal.condition))
+            if i >= n_pre and goal.product is not None:
+                model = product_query(d, goal, budget, (enc.domain, pre), entry)
+            else:
+                model = budget.query(enc.domain, True if i < n_pre else pre, z.Not(goal.condition))
             if model is not None:
                 values = enc.concrete(model, enc.x)
                 outcome = replay(d, values, goal)

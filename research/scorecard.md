@@ -98,3 +98,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [044](044-design.md) migrated both dependencies in all 20 new projects. The conventional exhaustive control chose the same adapters as Axiom and was faster on these byte inputs. The agent comparison includes both methods.
 
 [045](045-hosted.md) adds a budgeted hosted development comparison on the same public migration tasks. Offline checks cover paired allocation, metering, interruption and replay. No hosted request was made. Both the frontier score and the all-in cost ratio remain unmeasured.
+
+[047](047-results.md) found naming compound factors more reliable than an interval proof alone. [048](048-results.md) settled 48/48 new and 48/48 previous multiplication programs on both hosts using certified bounds, attainable endpoint checks and named fallback. On the new set time was 0.240× [0.104, 0.491] and 0.172× [0.083, 0.344] naming alone. These are verifier times.

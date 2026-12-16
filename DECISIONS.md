@@ -101,3 +101,7 @@ In [037](research/037-results.md), recognize a checked familiar distance before 
 ## 2026-12-16 · Use verified prior behavior to retire a library
 
 [043](research/043-results.md) showed that a weak application contract need not force an author to restate a complete specification. Accept an explicit grant covering one retired package, one closed library and a fresh destination. Build adapters from calls and parameters, split on observed failures and compare every retained routine at its original interface. A migration is all or nothing. The strongest unmerged alternative failed four instances on both systems and took more time in aggregate. The effect size remains uncertain outside these examples.
+
+## 2026-12-16 · Product overflows
+
+Use the [048 verifier](research/048-results.md) for nonconstant machine products in scalar bodies. Candidate intervals must be independently proved on the exact branch before using the endpoint rule for safety. Query actual simultaneous reachability before replaying a bad corner. Use equal named factors for the exact fallback. A range-only trial [missed an overflow under its time limit](research/047-results.md). Preserve all child checks and the exact product in surrounding expressions.
