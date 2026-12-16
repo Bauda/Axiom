@@ -255,7 +255,7 @@ CLI = {
     ),
     "build": (
         "FILE -o NEW_PATH [--guarded]",
-        "Verify, emit an LLVM object and link it on x86-64 Linux or Windows. Requires verify and native extras plus cc or MSVC. A logical int in pre has no lowering. Use --guarded to retain arithmetic guards.",
+        "Verify, emit an LLVM object and link it on x86-64 Linux or Windows. Requires verify and native extras plus cc or MSVC. Mathematical int in pre supports conservative bounds through 256 signed bits. Wider bounds return native_unsupported. Use --guarded to retain arithmetic guards.",
     ),
     "demo": (
         "midpoint | retry",

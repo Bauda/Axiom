@@ -55,7 +55,7 @@ class Group(Lower):
             self.env = []
             for i, ty in enumerate(params):
                 self.env.append(self.narrow(b.load(ptr(b, values, i), align=8), ty, 2))
-            self.guard(self.expr(unit.signature.pre, "pre"), 3)
+            self.precondition(unit.signature.pre)
             for i, step in enumerate(unit.steps):
                 for j, e in enumerate(step.args):
                     v = self.extend(self.expr(e, f"let/{i}/{j}"))

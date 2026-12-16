@@ -109,3 +109,7 @@ Use the [048 verifier](research/048-results.md) for nonconstant machine products
 ## 2026-12-16 · Independent division checks
 
 Adopt [049](research/049-results.md) when both operands are quotients or remainders by literal nonzero divisors and all four endpoint calculations fit. Demand an independent solver proof of both ranges over arbitrary typed numerators. Keep all earlier guards and the exact result. The alternative using actual numerators lost previously decided programs on both hosts.
+
+## 2026-12-16 · Mathematical entry checks
+
+Preserve [logical arithmetic in entry checks](research/050-results.md) by sizing every intermediate over the full typed domain. Retain the checked machine operations, cast guards and division semantics. Use a bounded wide division loop without an additional runtime. Report a conservative native width ceiling explicitly.

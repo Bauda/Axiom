@@ -71,6 +71,10 @@ For an independent check on a small input space run `axc verify FILE --enumerate
 
 When an existing calculation should see a different input, use a delta such as `if waive: return prior(fee=0)`. Original values fill omitted arguments. See `axc docs get recipe.prior` for the complete example and [the checks](../../spec/edits.md#reusing-an-earlier-calculation).
 
+For a checked scalar product, `axc verify FILE --json` can report `product_bounds`, `product_extreme` or `product_exact` at the operation path. Inspect the overall status. A failed product can have a witness even when no other test hit the overflow. Read [the proof rule](../../spec/scalars.md#products) for the scope of each answer. An `operand_ranges` step on a sum, difference or product of [two divisions](../../spec/scalars.md#pairs-of-divisions) checks the outer overflow guard only.
+
+Use `int` in a contract to express mathematical arithmetic. For example, `pre le add int x int y 4294967295` admits exactly the pairs of u32 inputs whose sum fits. Native [entry checks](../../spec/native.md#mathematical-checks) reject intermediate bounds above 256 signed bits.
+
 ## Stateful programs
 
 Use `axc docs get language.flow` for a complete TOML program. Follow `language.frames` for inputs, `language.rows` for the evaluation order and `flow.edit` for a scoped change. With the [running totals example](../../examples/flows/totals.axf), run `axc flow check examples/flows/totals.axf`, then `axc flow verify examples/flows/totals.axf`, then `axc flow sample examples/flows/totals.axf`.
@@ -100,5 +104,3 @@ Run `axc flow inspect examples/flows/totals.axf ir --json` and check `object.inp
 ## Transform binary data
 
 Use `axc docs get language.batch` for a complete UTF-8 TOML document and `axc docs get sequence.group` for a tested stable partition. Each `sequence.OP` record contains a complete program and expected output hex. For example, save the `batch` field as `units.axb` and run `axc batch sample units.axb`. Use `axc batch edit units.axb scale "x // 20"` to check a replacement. Run `axc docs get language.batchabi` before connecting binary streams. Use `axc batch inspect FILE ir` to check `object.inputs.helpers`. `ax_ranks` means a stable scatter to final positions, `ax_groups` means intermediate vectors and `ax_radix` can also handle repeated values by counting. See [sequence semantics](../../spec/batches.md).
-
-For a checked scalar product, `axc verify FILE --json` can report `product_bounds`, `product_extreme` or `product_exact` at the operation path. Inspect the overall status. A failed product can have a witness even when no other test hit the overflow. Read [the proof rule](../../spec/scalars.md#products) for the scope of each answer. An `operand_ranges` step on a sum, difference or product of [two divisions](../../spec/scalars.md#pairs-of-divisions) checks the outer overflow guard only.

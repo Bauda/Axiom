@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev28"
+PREVIOUS = "0.1.0.dev29"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -39,6 +39,7 @@ VERSIONS = (
     "0.1.0.dev25",
     "0.1.0.dev26",
     "0.1.0.dev27",
+    "0.1.0.dev28",
     PREVIOUS,
     VERSION,
 )
@@ -290,7 +291,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev28")
                 else []
             ),
-            "Scalar overflow evidence may report operand_ranges for arithmetic on literal-divisor quotients or remainders. Reverify to refresh evidence. Syntax and arithmetic are unchanged.",
+            *(
+                [
+                    "Scalar overflow evidence may report operand_ranges for arithmetic on literal-divisor quotients or remainders. Reverify to refresh evidence. Syntax and arithmetic are unchanged."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev29")
+                else []
+            ),
+            "Native scalar and module entry checks now support mathematical int when conservative intermediate bounds fit 256 signed bits. Logical ints remain exclusive to contracts. Rebuild old artifacts.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

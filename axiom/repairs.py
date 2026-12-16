@@ -278,7 +278,7 @@ RECOVERY = {
     ),
     "native_unsupported": (
         "Unsupported target or executable construct",
-        "Inspect target and op. Logical int in preconditions has no native lowering.",
+        "Inspect target and op. If logical width is too large, use the interpreter or prove an equivalent smaller precondition. Do not silently drop a check.",
         "cli.build",
     ),
     "no_change": (

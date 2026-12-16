@@ -13,6 +13,7 @@ from pathlib import Path
 from . import VERSION
 from .core import BOUNDS, Definition, Fault, digest
 from .verify import verify
+from .widen import floor_operation, logical_width
 
 try:
     import llvmlite
@@ -42,11 +43,17 @@ class Lower:
         for i, t in enumerate(d.types):
             raw = b.load(b.gep(self.fn.args[0], [integer(64, i)]), align=8)
             self.env.append(self.narrow(raw, t, 2))
-        pre = self.expr(d.pre, "pre")
-        self.guard(pre, 3)
+        self.precondition(d.pre)
         result = self.expr(d.body, "body")
         b.store(self.extend(result), self.fn.args[1], align=8)
         b.ret(integer(32, 0))
+
+    logical_bits = 0
+
+    def precondition(self, pre):
+        self.logical_bits = logical_width(pre)
+        self.guard(self.expr(pre, "pre"), 3)
+        self.logical_bits = 0
 
     def guard(self, ok, status):
         b = self.builder
@@ -94,12 +101,13 @@ class Lower:
     def expr(self, e, path):
         op = e.op
         b = self.builder
-        if e.ty == "int":
-            raise Fault("native_unsupported", op="logical integer in precondition")
+        if e.ty == "int" and not self.logical_bits:
+            raise Fault("native_unsupported", op="executable logical integer")
         if op == "var":
             return self.env[e.value]
         if op == "lit":
-            return integer(WIDTH[e.ty], int(e.value))
+            width = self.logical_bits if e.ty == "int" else WIDTH[e.ty]
+            return integer(width, int(e.value))
         x = self.expr(e.args[0], path + "/0")
         if op == "if":
             return self.branch(
@@ -113,10 +121,23 @@ class Lower:
             return self.branch(x, lambda: integer(1, 1), lambda: self.expr(e.args[1], path + "/1"))
         if op == "not":
             return b.not_(x)
+        if op == "int":
+            extend = b.sext if e.args[0].ty == "i64" else b.zext
+            return extend(x, ir.IntType(self.logical_bits))
         if op.startswith("to_"):
+            if e.args[0].ty == "int":
+                low, high = BOUNDS[e.ty]
+                self.guard(
+                    b.and_(
+                        b.icmp_signed(">=", x, x.type(low)), b.icmp_signed("<=", x, x.type(high))
+                    ),
+                    4,
+                )
+                target = WIDTH[e.ty]
+                return x if x.type.width == target else b.trunc(x, ir.IntType(target))
             return self.narrow(self.extend(x), e.ty)
         y = self.expr(e.args[1], path + "/1")
-        signed = e.args[0].ty == "i64"
+        signed = e.args[0].ty in ("i64", "int")
         compare = b.icmp_signed if signed else b.icmp_unsigned
         predicates = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
         if op in predicates:
@@ -134,6 +155,8 @@ class Lower:
             return shifted
         if op in ("div", "mod"):
             self.guard(compare("!=", y, integer(y.type.width, 0)), 5)
+            if e.ty == "int":
+                return floor_operation(b, op, x, y, integer(32, self.logical_bits))
             if signed:
                 self.guard(
                     b.or_(
@@ -144,6 +167,9 @@ class Lower:
                 return b.sdiv(x, y) if op == "div" else b.srem(x, y)
             return b.udiv(x, y) if op == "div" else b.urem(x, y)
         if op in ("add", "sub", "mul"):
+            if e.ty == "int":
+                # logical_width bounds every such node before lowering.
+                return getattr(b, op)(x, y)
             if (path, op) in self.proved:
                 # Plain modular IR, without poison-producing no-wrap annotations.
                 return getattr(b, op)(x, y)
