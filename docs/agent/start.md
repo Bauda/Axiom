@@ -83,6 +83,8 @@ Retrieve `axc docs get language.compatibility`. Use `axc flow compare BEFORE AFT
 
 ## Repair one policy decision
 
+In `axc flow verify FILE`, read `witness_search` only for solver diagnostics. A fallback is another proof attempt within the same budget. Rely on top-level `status` and replay a failing event on the stated rows. Reachability from zero may be unknown.
+
 Use `axc docs get recipe.policy` for a complete program and expected history. Save the two fields `flow` and `example_data` to separate files as TOML and JSON. Run `axc flow locate FILE EXAMPLES`. Read the first mismatch per failing history and the possible condition names. An earlier update can cause a later wrong reply. Try an edit using `axc flow edit` or request a list with `axc flow suggest FILE EXAMPLES -o NEW_MENU`. Inspect the numbered conditions and the concrete differences before choosing. The first suggestion favors existing decision boundaries. Test exceptions the examples omit. If the options add incidental tests, use `axc flow suggest FILE EXAMPLES --local -o OTHER_MENU` for smaller changes. For an order or distance between two fields try `axc flow suggest FILE EXAMPLES --relative -o GAP_MENU`. Check swapped values, ties and limits. Use `axc flow pick FILE EXAMPLES NEW_MENU INDEX -o NEW_FILE` only for an option that matches the requirement. Add tests outside the examples. See [policy search](../../spec/policy.md) and the [map exercise](../../examples/flows/README.md#repair-an-expiry-rule).
 
 ## Audit a compiled stream

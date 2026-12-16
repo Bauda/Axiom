@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [faster rule feasibility and postcondition diagnostics](research/041-results.md) in 0.1.0.dev24. Flow verification reports `witness_search` counters. Successful postconditions still require full proof.
+
 - Added `axc flow suggest FILE EXAMPLES --relative` for [repairs involving quantities](examples/flows/README.md#distinguish-a-gap-from-a-cutoff) in 0.1.0.dev23. Refresh saved menus after upgrading.
 
 - Corrected unsigned `abs` and added explicit [checked distance](spec/edits.md#checked-magnitude-and-distance) for familiar formulas in 0.1.0.dev22. Recheck infix edits across the upgrade. Existing core expressions keep their semantics.

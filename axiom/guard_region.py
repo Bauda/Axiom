@@ -78,6 +78,6 @@ class Region(Proof):
             self.bad_rows.append((event, cells))
             return "unsafe"
         for visit in self.visits:
-            if self.budget.query(self.domain, choose, visit) is None:
+            if not self.witnesses.exists(self.domain, choose, visit):
                 return "vacuous"
         return "screened"

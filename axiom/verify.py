@@ -36,7 +36,7 @@ def has_bits(value):
     return z.is_app_of(value, z.Z3_OP_ITE) and (has_bits(value.arg(1)) or has_bits(value.arg(2)))
 
 
-def word(value, width):
+def word(value, width, bridges=None):
     if from_bits(value):
         # BV2Int is unsigned. Truncate or zero-extend exactly as Int2BV
         # would. Narrow casts still have a separate range obligation.
@@ -48,8 +48,11 @@ def word(value, width):
         return bits
     if z.is_app_of(value, z.Z3_OP_ITE):
         test, yes, no = value.children()
-        return z.If(test, word(yes, width), word(no, width))
-    return z.Int2BV(value, width)
+        return z.If(test, word(yes, width, bridges), word(no, width, bridges))
+    bits = z.Int2BV(value, width)
+    if bridges is not None and len(bridges) < 16 and not z.is_int_value(value):
+        bridges[bits] = value
+    return bits
 
 
 def unsigned_width(e):
@@ -102,6 +105,12 @@ def shift_expression(a, b, width, left):
 
 
 class Encoder:
+    # Optional observation of conversions for flow feasibility only.
+    bridges = None
+
+    def as_word(self, value, width):
+        return word(value, width, self.bridges)
+
     def __init__(self, d: Definition):
         self.x = tuple(variable(f"i{i}", t) for i, t in enumerate(d.types))
         self.domain = z.And(*[domain(x, t) for x, t in zip(self.x, d.types, strict=True)])
@@ -145,7 +154,7 @@ class Encoder:
             and (has_bits(a) or has_bits(b))
         ):
             width = max(map(unsigned_width, e.args))
-            x, y = word(a, width), word(b, width)
+            x, y = self.as_word(a, width), self.as_word(b, width)
             if op == "eq":
                 return x == y
             if op == "ne":
@@ -182,12 +191,12 @@ class Encoder:
                         # Both arguments have this unsigned width. Under the checked
                         # count, logical shift is floor division by the same power of two.
                         # Keep its bits for the mask, avoiding a tree of Int2BV(div(...)).
-                        return z.BV2Int(z.LShR(word(a, width), word(b, width)))
+                        return z.BV2Int(z.LShR(self.as_word(a, width), self.as_word(b, width)))
                     value = shift_expression(a, b, width, op == "shl")
                     if op == "shl":
                         require("overflow", domain(value, ty))
                     return value
-                x, y = word(a, width), word(b, width)
+                x, y = self.as_word(a, width), self.as_word(b, width)
                 if op == "band":
                     bits = x & y
                 elif op == "bor":

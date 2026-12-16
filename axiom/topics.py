@@ -111,7 +111,7 @@ FLOW = {
     ),
     "verify": (
         "FILE",
-        "Prove zero initialization, safe arithmetic, row invariants and transition guarantees. Guarded table bounds reject the frame before loading any row.",
+        "Prove zero initialization, safe arithmetic, row invariants and transition guarantees. Guarded table bounds reject the frame before loading any row. Read witness_search for confirmed feasibility probes, fallbacks and replayed postcondition failures detected from a recent input. A witness cannot prove universal safety.",
     ),
     "fmt": (
         "FILE",

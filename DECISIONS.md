@@ -89,3 +89,7 @@ In [037](research/037-results.md), recognize a checked familiar distance before 
 ## Keep relative quantities as a separate repair strategy
 
 [039](research/039-results.md) found a correct choice somewhere in the list on 76 of 80 known changes, up from 63. First choices still lost seven earlier successes. Keep the current ranking and offer `--relative` to an agent with evidence of a relationship between fields. Require the exact strategy and a new proof when saving.
+
+## 2026-12-16 · Keep the most recent rule witness through the postcondition
+
+[040](research/040-results.md) found a feasible input quickly but lost one diagnosis under the simpler control. In [041](research/041-results.md) retain the current assignment for a possible concrete refutation. Check all conditions on the full symbolic query and replay any claimed failure at the identical interpreter location. No successful guarantee can be derived from an example. Restrict preliminary substitutions to the existential part of flow verification and count all query attempts against the original budget.

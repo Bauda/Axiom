@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev22"
+PREVIOUS = "0.1.0.dev23"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -33,6 +33,7 @@ VERSIONS = (
     "0.1.0.dev19",
     "0.1.0.dev20",
     "0.1.0.dev21",
+    "0.1.0.dev22",
     PREVIOUS,
     VERSION,
 )
@@ -242,7 +243,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev22")
                 else []
             ),
-            "Use axc flow suggest FILE EXAMPLES --relative for changes involving differences between fields. Existing paths and --local keep their ordering. Regenerate saved menus with the current compiler before picking.",
+            *(
+                [
+                    "Use axc flow suggest FILE EXAMPLES --relative for changes involving differences between fields. Existing paths and --local keep their ordering. Regenerate saved menus with the current compiler before picking."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev23")
+                else []
+            ),
+            "Flow verification now checks small rule witnesses against the full formula and can reuse the last witness to diagnose a false postcondition. The report adds witness_search counters. Regenerate proofs and any outstanding menus.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

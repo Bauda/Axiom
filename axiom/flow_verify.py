@@ -5,6 +5,7 @@ from .core import TRUE, Definition, Fault, digest
 from .evaluate import evaluate
 from .flow import names
 from .flow_runtime import FNV_OFFSET, Rejected, decode, indices, sample_frame, transition, zero
+from .flow_witness import Witnesses
 from .verify import Budget, Encoder, z
 
 
@@ -36,6 +37,8 @@ class Proof:
         self.items = items
         self.params = flow.event + flow.cells
         self.enc = Encoder(Definition("step", self.params, "bool", TRUE, TRUE, TRUE))
+        self.witnesses = Witnesses(budget)
+        self.enc.bridges = self.witnesses.bridges
         self.domain = self.enc.domain
         n = len(flow.event)
         self.event = self.enc.x[:n]
@@ -57,6 +60,20 @@ class Proof:
     def prove(self, at, kind, goal):
         item = {"at": at, "kind": kind, "status": "unknown"}
         self.items.append(item)
+        if kind == "postcondition":
+            trial = self.witnesses.possible_failure(self.domain, goal)
+            if trial is not None and check_counterexample(
+                self.flow,
+                self.enc.concrete(trial, self.event),
+                self.enc.concrete(trial, self.cells),
+                at,
+                kind,
+            ):
+                self.witnesses.refuted += 1
+                item["status"] = "refuted"
+                raise Fault(
+                    kind, at, witness=self.witness(trial), replayed=True, reachable="unknown"
+                )
         model = self.budget.query(self.domain, z.Not(goal))
         if model is not None:
             event = self.enc.concrete(model, self.event)
@@ -93,15 +110,15 @@ class Proof:
         return self.term(rule.guard, scope, f"rule/{i}/when", path)
 
     def feasible(self, at, take):
-        viable = self.budget.query(self.domain, take)
+        viable = self.witnesses.exists(self.domain, take)
         self.items.append(
             {
                 "at": at,
                 "kind": "abstract_feasibility",
-                "status": "proved" if viable is not None else "refuted",
+                "status": "proved" if viable else "refuted",
             }
         )
-        if viable is None:
+        if not viable:
             raise Fault("vacuous", at)
 
     def verify(self):
@@ -172,7 +189,9 @@ def verify_flow(flow, timeout_ms=10000):
     budget = Budget(timeout_ms)
     items = []
     solver = z.get_version_string() if z else None
-    key = digest("flow-proof-v3", [flow.identity, flow.sample, VERSION, solver, timeout_ms])
+    key = digest("flow-proof-v4", [flow.identity, flow.sample, VERSION, solver, timeout_ms])
+
+    proof = None
 
     def finish(status, **kwargs):
         return {
@@ -180,6 +199,7 @@ def verify_flow(flow, timeout_ms=10000):
             "key": key,
             "solver": solver,
             "solver_calls": budget.calls,
+            "witness_search": proof.witnesses.summary() if proof is not None else None,
             "ms": budget.elapsed_ms,
             "timeout_ms": timeout_ms,
             "scope": "one transition for every typed event and invariant row, plus zero initialization",
@@ -196,7 +216,8 @@ def verify_flow(flow, timeout_ms=10000):
     if z is None:
         return finish("unsupported", code="solver_missing")
     try:
-        sample = Proof(flow, budget, items).verify()
+        proof = Proof(flow, budget, items)
+        sample = proof.verify()
         return finish("proved", sample=sample)
     except Fault as e:
         status = "refuted"
