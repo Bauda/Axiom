@@ -36,3 +36,14 @@ Compare direct with fallback on each system. Require all of the following before
 Use 10,000 paired project bootstrap resamples with seed 550811. Keep both layouts and all methods together within a sampled project. Use the existing [paired estimator](../bench/defaults.py), showing the three group summaries as well. If a secondary control satisfies the same gates and uses fewer proposals and less total time than direct on both hosts, prefer it. If the primary fails, keep the current compiler behavior. Report the nearest loss or costly case and use fresh evidence for any revision.
 
 This comparison concerns the compiler's ability to infer settings. It cannot show that a model can understand or implement the rest of the user's requirement.
+
+## Admission record
+
+The [admission file](055-admission.csv) fixes the 60 layouts before search. Both execution paths agreed with the independent oracle on 967,092 results each across the originals and replacements. Each also reproduced the compiled negative controls on 161,182 inputs. All 60 controls differed from the oracle, on 70,204 inputs in total. The Windows replay matched the Linux record.
+
+```sh
+python -m bench.probe_admission research/055-admission.csv
+# On the isolated native test host, use a fresh path to rebuild the whole record.
+python -m bench.probe_admission admission.csv --collect
+cmp admission.csv research/055-admission.csv
+```

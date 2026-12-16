@@ -74,6 +74,14 @@ def shortcuts():
     return replace(windows(), methods=METHODS, seed=520701, resampling=520709)
 
 
+def probes():
+    from .probe_admission import ADMISSION as frozen
+    from .probe_cases import CASES as new
+    from .shortcuts import METHODS
+
+    return Study("055", new, METHODS, 550809, 550811, frozen, windows().work)
+
+
 def prior():
     """Recheck the 051 quality leader on all earlier tasks with the original identity."""
     study = windows()
@@ -354,7 +362,11 @@ def report(runs, records, study=INITIAL):
             for rows in runs
         ],
     )
-    if set(study.methods) == {"early", "direct", "default", "fallback"}:
+    if study.label == "055":
+        from .probe_results import findings
+
+        result.update(findings(runs, result, study))
+    elif set(study.methods) == {"early", "direct", "default", "fallback"}:
         from .shortcuts import decision
 
         result["without_archive"] = [
@@ -401,11 +413,17 @@ def replay(path, study=INITIAL):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=("046", "051", "051-prior", "052"), default="046")
+    parser.add_argument("--study", choices=("046", "051", "051-prior", "052", "055"), default="046")
     parser.add_argument("op", choices=("collect", "native", "report", "replay"))
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
-    study = {"046": INITIAL, "051": windows(), "051-prior": prior(), "052": shortcuts()}[args.study]
+    study = {
+        "046": INITIAL,
+        "051": windows(),
+        "051-prior": prior(),
+        "052": shortcuts(),
+        "055": probes(),
+    }[args.study]
     preflight(study)
     if args.op == "replay":
         if len(args.paths) != 1:
