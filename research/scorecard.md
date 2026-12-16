@@ -124,3 +124,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [061](061-design.md) reconstructs all 469 ordered choices from 039. The offline tokenizer checked 938 prompts with 376,233 prefix tokens and 21,012 scored tokens. Prediction quality and cost are pending.
 
 [062](062-design.md) admitted 250 original and intended program variants across Python, Rust, Marv and two Axiom presentations. All 512,600 transition comparisons passed. These repeat cases across presentations. The public-example checks also accepted all 200 translations of the compiler's first proposals. Model quality and the full independent checks of those proposals remain pending.
+
+[063](063-results.md) proved 24/24 valid stream rewrites versus 12 for storage relations alone and replayed 24/24 faults. Guarded and optimized programs matched all 678 checks per host. Windows p95 of 2.604 seconds missed the adoption bound. Linux p95 was 1.834 seconds.
