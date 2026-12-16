@@ -84,3 +84,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [034 example-guided calls](034-results.md) kept first-choice correctness at 65/120. Mixed probes raised coverage in six choices from 69 to 112, +35.83 pp [20.83, 51.67]. All 87,572 native results agreed with the interpreter. Seven tasks still selected wrong code even with perfect answers to the generated questions.
 
 [037 checked distance](037-results.md) recovered two scorekeeper edits without losing any of the 49 original passes across 360 historical edits. All 65,536 byte pairs agreed on both hosts in the interpreter and three native builds. Prior model scores stand.
+
+[038 imperfect drafts](038-results.md) lost 6.25 pp [−15.83, +3.33] against using the compiler's first proposal alone. It recovered 26 and lost 41 of the 240 historical attempts. Of 78 drafts that passed verification and the public tests, only 39 passed the independent tables.

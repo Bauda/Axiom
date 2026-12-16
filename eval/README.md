@@ -70,3 +70,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 ## Interactive API composition
 
 [Study 035](../research/035-design.md) measures six conditions on ten existing projects. Run `python -m eval.rewire.run plan` on the frozen revision. The local model can see public test and compiler feedback in between turns. A separate judge grades only after all conversations are sealed.
+
+## Replaying direct edits
+
+[037](../research/037-results.md) checks absolute distances on 360 archived responses with a new compiler. [038](../research/038-results.md) tests whether an unverified expression can predict which of several safe edits was intended. Run `python -m eval.drafts.report research/038-scores.csv` to audit the fixed decisions. Both are known-answer diagnostics.

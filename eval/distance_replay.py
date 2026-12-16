@@ -17,7 +17,6 @@ from .ledger import get
 from .local import MODEL_SHA
 from .policies import study as policy
 from .review import study as review
-from .review.capacity import cluster
 from .trial import DEADLINE, attempt, grade_environment, schedule, verdict
 
 TRIALS = {
@@ -113,6 +112,8 @@ def collect(root, study, source=REFERENCE):
 
 
 def summarize(rows, study, source=REFERENCE):
+    from .review.capacity import cluster
+
     refs = references(study, source)
     expected = {key for key in refs if key[1] in DIRECT}
     counts = {r["task"]: int(r["inputs"]) for r in read(study.ADMISSION)}
