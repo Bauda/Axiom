@@ -83,6 +83,10 @@ def command(args, argument):
                 linked=m.identity,
                 visits=m.visits[m.entry],
             )
+        case ["edit", path, name, text] | ["edit", path, name, text, "-o", _]:
+            from .revision import edit_formula
+
+            return edit_formula(document(path), name, text, args[-1] if len(args) == 6 else None)
         case ["revise", path, name] | ["revise", path, name, "-o", _]:
             if path == "-":
                 raise Fault("usage", expected="module revise needs a file and commands on stdin")
@@ -163,5 +167,5 @@ def command(args, argument):
         case _:
             raise Fault(
                 "usage",
-                expected="module check, verify, run, impact, compare, revise, compose, retire, suggest, connect, build or inspect",
+                expected="module check, verify, run, impact, compare, edit, revise, compose, retire, suggest, connect, build or inspect",
             )

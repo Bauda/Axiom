@@ -89,6 +89,18 @@ Check the complete input, individual proposals and the rebuilt document. Re-read
 
 Use up to five call occurrences in a tree, at most three parameters and 2,048 worst-case visits for library components, 24,576 examined trees, 65,536 distinct component evaluations, 24 input examples and 48 proposals per adapter. The cooperative twelve-second budget covers the migration including checks. Parsing the input file and installing the output file are separate. A single solver call or evaluation can overrun before a timeout is reported. The result includes snapshot IDs, moved names, adapters, redirected call count, proof keys and work counters. The scope covers the closed module only. A separately deployed caller of a removed name needs an explicit migration. See [measurements and failure cases](../research/043-results.md).
 
+## Edit a return expression
+
+`axc module edit FILE NAME FORMULA [-o NEW]` opens a single live revision, applies `formula` at base zero and, if requested, verifies the rebuilt graph before writing a fresh output. Only a proved or unchanged expression can be saved. Read `before`, `snapshot`, `event` and `proof` on success. A stale input file is a different snapshot. The command never writes over an existing file.
+
+```sh
+axc module edit examples/points.axm screen.total "base + extra if count >= 10 else base" -o reward.axm
+axc module run reward.axm 8
+axc module run reward.axm 10
+```
+
+This changes 26 to 24 for eight visits and keeps 32 for ten visits. The [checked expression](edits.md) uses machine types. Its names are the original arguments followed by the local names of all ordinary calls. Those calls still execute in order, even when the new result ignores them. In a tail routine this operation controls the base case only. The guard, tail destination, calls, effects and contracts stay fixed. A failure to prove a new result leaves the previous revision intact. An unchanged tree retains the earlier source spelling.
+
 ## Live module revisions
 
 `axc module revise FILE NAME [-o NEW_PATH]` accepts one JSON object per line on stdin, with the [session framing limits](sessions.md). The input module must be a file. The owner selects a single editable final body, plus an optional new output path. The whole module must verify before the first request. No client-supplied paths, types, declarations, effects, references or certificates are accepted. Editing a member of a tail group only changes the base-case body.
@@ -97,6 +109,7 @@ Use up to five call occurrences in a tree, at most three parameters and 2,048 wo
 | --- | --- |
 | `{"op":"head"}` | Read current receipt, scope, contract, fan-out and save permission. |
 | `{"op":"edit","base":0,"body":"min units 175"}` | Replace the current target's complete final expression in its original scope. Reject holes. A semantically identical syntax tree leaves the revision unchanged. |
+| `{"op":"formula","base":0,"text":"min(units, 175)"}` | Replace the same expression using checked infix. Parameters and all earlier call results are in scope. |
 | `{"op":"event","revision":0}` | Retrieve an accepted receipt including its canonical body. |
 | `{"op":"restore","base":1,"revision":0}` | Verify a previous body, restoring its precise source and snapshot as a new revision. Restoring the current source is a no-op. |
 | `{"op":"save","base":2}` | Reparse the complete projected document, compare it to the in-memory graph and verify in a fresh engine. Require an identical linked proof key. Publish once to the owner-selected unused path. |

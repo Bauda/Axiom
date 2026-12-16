@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `axc module edit` and the `formula` revision operation in 0.1.0.dev27. [Checked infix](spec/modules.md#edit-a-return-expression) can use parameters and earlier call results while keeping the original calls and contracts.
+
 - Added `axc module retire` in 0.1.0.dev26 for [checked library replacement](spec/modules.md#retire-a-dependency). Try `axc docs get recipe.retire`. The distribution check now exercises the migration, comparison and upgrade history from an installed build.
 
 - Added `axc module compare` in 0.1.0.dev25 to [check refactorings across calls](spec/modules.md#entry-equivalence). A replayed difference refers to the actual entry point. The onboarding client can request longer upgrade histories within the documented reply limit.

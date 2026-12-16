@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev25"
+PREVIOUS = "0.1.0.dev26"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -36,6 +36,7 @@ VERSIONS = (
     "0.1.0.dev22",
     "0.1.0.dev23",
     "0.1.0.dev24",
+    "0.1.0.dev25",
     PREVIOUS,
     VERSION,
 )
@@ -266,7 +267,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev25")
                 else []
             ),
-            "Use axc module retire FILE OLD --using LIB --as DEST to replace a dependency with verified calls preserving existing results. The owner selects three disjoint namespaces. Add -o NEW for a fresh file only after review.",
+            *(
+                [
+                    "Use axc module retire FILE OLD --using LIB --as DEST to replace a dependency with verified calls preserving existing results. The owner selects three disjoint namespaces. Add -o NEW for a fresh file only after review."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev26")
+                else []
+            ),
+            "A module revision can use formula with a checked infix expression over parameters and preceding call results. Use axc module edit FILE NAME FORMULA to preview and add -o NEW for a fresh file. The original edit operation still takes prefix syntax.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

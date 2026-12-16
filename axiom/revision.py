@@ -13,6 +13,8 @@ from .core import Fault, digest
 from .modular import Engine
 from .modules import MAX_MODULE_BYTES, callers, expression, relink, resolve
 from .parse import parse
+from .projection import project as checked_form
+from .projection import read_infix
 from .session import MAX_LINE, compact, decode, encoded, error
 
 MAX_CHANGES = 512
@@ -127,10 +129,18 @@ class Editor:
             prior, value = self._history_at(req["revision"])
             new = replace(old, body=expression(prior["body"], old.scope, old.signature.ret))
             action = "restore-" + str(req["revision"])
+        elif action == "formula":
+            if type(req["text"]) is not str:
+                raise Fault("request", "text", expected="checked infix")
+            # Scope includes earlier results in the exact order of the let list.
+            frame = replace(old.signature, params=old.scope)
+            new, value = self._value(old, checked_form(frame, read_infix(req["text"]), "checked"))
         else:
             new, value = self._value(old, req["body"])
         checked = time.perf_counter_ns()
-        if new == old and (req["op"] == "edit" or value == self._doc["bindings"][name]):
+        if new == old and (
+            req["op"] in ("edit", "formula") or value == self._doc["bindings"][name]
+        ):
             return dict(status="unchanged", **self._history[-1][0])
         if self.revision >= MAX_CHANGES:
             raise Fault("limit", resource="module changes")
@@ -180,6 +190,7 @@ class Editor:
             "head": set(),
             "event": {"revision"},
             "edit": {"base", "body"},
+            "formula": {"base", "text"},
             "restore": {"base", "revision"},
             "save": {"base"},
         }
@@ -216,6 +227,20 @@ class Editor:
             return dict(status="error", code="request")
         except OSError:
             return dict(status="error", code="io")
+
+
+def edit_formula(doc, name, text, output=None):
+    """One verified edit with the same revision and publication checks as a session."""
+    editor = Editor(doc, name, output)
+    original = editor.module.snapshot
+    result = editor._apply(dict(op="formula", base=0, text=text))
+    if output is not None and result["status"] in ("proved", "unchanged"):
+        try:
+            saved = editor._apply(dict(op="save", base=editor.revision))
+        except FileExistsError as e:
+            raise Fault("output_exists") from e
+        result.update(saved=True, bytes=saved["bytes"])
+    return {**result, "before": original}
 
 
 def serve(doc, name, output, stream, out):

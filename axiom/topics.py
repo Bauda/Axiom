@@ -144,6 +144,10 @@ FLOW = {
 }
 
 MODULE = {
+    "edit": (
+        "FILE NAME FORMULA [-o NEW]",
+        "Replace the final expression with checked infix using parameters and earlier call results only. Keep the calls, types and contracts. Read the proof and before and snapshot IDs. Add -o for a new file. See recipe.formula.",
+    ),
     "retire": (
         "FILE OLD --using LIB --as DEST [-o NEW]",
         "Remove OLD. Adapt incoming calls to the approved, closed LIB using a fresh DEST. Recheck every preserved routine against its previous behavior. Save a complete new module only if proved. See recipe.retire.",
@@ -174,7 +178,7 @@ MODULE = {
     ),
     "revise": (
         "FILE NAME [-o NEW_PATH]",
-        "Keep a verified module in memory. Edit only NAME's final prefix body. Send a head request on stdin for scope and revision. Save once with an owner-supplied new path after a fresh proof. See recipe.revise.",
+        "Keep a verified module in memory. Change only NAME's final expression. Use edit for prefix or formula for checked infix. Send a head request on stdin for scope and revision. Save once with an owner-supplied new path after a fresh proof. See recipe.revise.",
     ),
     "impact": (
         "BEFORE AFTER",
@@ -205,7 +209,7 @@ CLI = {
     ),
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, compose, retire, suggest or connect calls, revise, compare behavior or impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, compose, retire, suggest or connect calls, edit or revise, compare behavior or impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -740,6 +744,27 @@ def records():
         ],
     )
     yield dict(
+        id="recipe.formula",
+        summary="Save the module from recipe.retire as points.axm. Award the bonus only from 10 visits. The total routine already binds base and extra. Replace only its return expression.",
+        syntax=[
+            'axc module edit points.axm screen.total "base + extra if count >= 10 else base" -o reward.axm',
+            "axc module run reward.axm 8",
+            "axc module run reward.axm 10",
+        ],
+        expected=[24, 32],
+        protocol={"op": "formula", "base": 0, "text": "base + extra if count >= 10 else base"},
+        interpretation="Check status proved. At 8 visits the old total was 26. At 10 both versions give 32. The program still calls both routines on every input. An edit requiring a different call must use a separate operation.",
+        limits="Checked machine arithmetic. Every caller still needs to verify. No new names or calls. Unchanged means the expression has the same typed tree. An older revision number fails.",
+        aliases=["infix", "edit body", "call result", "local variable", "return expression"],
+        related=[
+            "module.edit",
+            "module.revise",
+            "recipe.retire",
+            "language.familiar",
+            "error.overflow",
+        ],
+    )
+    yield dict(
         id="recipe.revise",
         summary="Save the module from language.module as fee.axm. Start axc module revise fee.axm fee -o changed.axm. Send one JSON object per line. Only proved edits advance the revision. Any error leaves the current body available.",
         commands=[
@@ -752,7 +777,13 @@ def records():
         ],
         expected=["ready", "proved", "recorded", "proved", "proved", "saved"],
         limits="Initial verification covers the entire module. Up to 512 changes. A stale base fails. Save verifies again, writes only a new file and requires hard links. EOF drops the in-memory history.",
-        related=["language.module", "module.revise", "error.conflict"],
+        related=[
+            "language.module",
+            "module.revise",
+            "module.edit",
+            "recipe.formula",
+            "error.conflict",
+        ],
     )
     yield dict(
         id="language.tail",

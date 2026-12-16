@@ -55,6 +55,8 @@ For a complete call graph use `axc docs get language.module`. Save its `module` 
 
 For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
 
+To use existing local results in a change, get `recipe.formula`. Try `axc module edit examples/points.axm screen.total "base + extra if count >= 10 else base"`. Use the live revision operation `formula` for repeated edits with `base` and `text`. Earlier calls remain strict. See [return expressions](../../spec/modules.md#edit-a-return-expression).
+
 For a whole-library migration try `axc docs get recipe.retire`. The owner must designate a retired package, a closed replacement package and an empty destination. Preview `axc module retire examples/points.axm loyalty --using points --as bridge`. Inspect the two adapters and three redirected calls. Repeat with `-o NEW_PATH` for a fresh file. Verify the input and result snapshots and compare the modules. A failed migration produces no partial file. [Scope and limits](../../spec/modules.md#retire-a-dependency) include clients outside the entry path.
 
 For a refactor, get `recipe.equivalence` and use `axc module compare BEFORE AFTER`. Keep types and contracts unchanged. Only `proved` establishes equal entry results. Use the earlier input names when replaying a behavior change. To see which bindings changed, use `axc module impact BEFORE AFTER`. Try [two shipping calculations](../../spec/modules.md#entry-equivalence).
