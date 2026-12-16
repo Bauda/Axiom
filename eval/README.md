@@ -69,7 +69,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 
 ## Interactive API composition
 
-[Study 035](../research/035-design.md) measures six conditions on ten existing projects. Run `python -m eval.rewire.run plan` on the frozen revision. The local model can see public test and compiler feedback in between turns. A separate judge grades only after all conversations are sealed.
+[Study 035](../research/035-design.md) measures six conditions on ten existing projects. Run `python -m eval.rewire.run plan` on the frozen revision. The local model can see public test and compiler feedback in between turns. A separate judge grades only after all conversations are sealed. The [results](../research/035-results.md) include a [post-capture judge correction](../research/035-design.md#post-capture-grading-interruption) for a Python output failure. Reanalyze the public records with `python -m eval.rewire.report research/035-attempts.csv`.
 
 ## Replaying direct edits
 

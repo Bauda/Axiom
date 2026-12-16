@@ -121,3 +121,7 @@ Keep the existing call language by default. Allow an owner to explicitly request
 ## 2026-12-16 · Rare results in previous behavior
 
 On exhaustion, allow a [single quantified retry](research/051-results.md) within the same `--defaults` budget. Preserve the accounting and every verification step. It completed 48/48 new and 48/48 earlier cases per system. Directly seeking neighboring inputs with different results reduced the old evaluations but missed its primary threshold. Keep it as a benchmark control.
+
+## 2026-12-16 · Ask for fewer concrete output predictions
+
+Keep concrete [distinguishing questions](research/034-results.md) available for inspection. In [035](research/035-results.md) every constrained digit was valid, yet the reasoning agent declined 46 of 66 times with a correct option present. It solved 15/120 versus 31 with a menu. Avoid making this sequence the default. Test which names an agent can supply before asking it for an exact calculation.
