@@ -157,3 +157,7 @@ The integrated `--defaults` strategy reports `defaults/direct`. Repeated fits ca
 ## 2026-12-16 · Show the examples before a save
 
 [057](research/057-results.md) selected six Corners examples for a prospective review experiment. Keep these observations optional. Use only checked program behavior. An example generated from the old and edited programs conveys no authority to save and no knowledge of the intended result.
+
+## 2026-12-16 · Keep the top-down search experimental
+
+[059](research/059-results.md) recovered 11 attempts and lost two against the earlier large pool. The paired lower bound was zero. Keep the bounded search out of the default compiler. A maximum possible score against a draft can still favor a wrong computation. Check the source of the missing behavior before spending more compute on reordering.

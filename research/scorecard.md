@@ -118,3 +118,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [055](055-results.md) tested 30 new migrations in two layouts. Advisory neighboring-input probes with direct SMT proved all 60 on both systems versus 57 and 58. Proposal ratios were 0.350 [0.168, 0.604] and 0.345 [0.173, 0.593]. All 96 earlier layouts passed on each system. Across these checks the interpreter and native code each matched 5,005,614 results.
 
 [057](057-results.md) replayed 33 completed edits. Six simple inputs exposed 14/15 incorrect guided edits on the newer exercises. Contrast exposed all 15 versus 12 for Spread, +20 points [0, +50]. The reader must still recognize the mistake and fix it.
+
+[059](059-results.md) used the first 120 Python drafts from 035. Combining bottom-up and bounded top-down search solved 54 versus 45 for the original larger pool, +7.50 points [0, +15]. The gain over historical interactive Python was +23.33 [+8.33, +39.17]. No new inference or equal-assistance control. The primary lower bound missed the adoption rule.
