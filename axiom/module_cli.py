@@ -95,6 +95,22 @@ def command(args, argument):
                 sys.stdin.buffer,
                 sys.stdout,
             )
+        case ["retire", path, old, "--using", library, "--as", destination] | [
+            "retire",
+            path,
+            old,
+            "--using",
+            library,
+            "--as",
+            destination,
+            "-o",
+            _,
+        ]:
+            from .retire import retire
+
+            return retire(
+                document(path), old, library, destination, args[-1] if len(args) == 9 else None
+            )
         case ["compose", path, name] | ["compose", path, name, "-o", _]:
             from .compose import compose
 
@@ -147,5 +163,5 @@ def command(args, argument):
         case _:
             raise Fault(
                 "usage",
-                expected="module check, verify, run, impact, compare, revise, compose, suggest, connect, build or inspect",
+                expected="module check, verify, run, impact, compare, revise, compose, retire, suggest, connect, build or inspect",
             )

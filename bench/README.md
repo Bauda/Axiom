@@ -55,6 +55,8 @@ For [028](../research/028-design.md), run `python -m bench.batch_edges` on eithe
 
 [032](../research/032-results.md) and [033](../research/033-results.md) provide the commands for hand-authored contracts. For weak targets and one to four examples, replay the [034 study](../research/034-results.md) with `python -m bench.wiring_score research/034-menus.json research/034-native.csv`. The reported coverage measures what is present in menus before model selection.
 
+For [043](../research/043-results.md), run `python -m bench.retire replay research/043-linux.json` to recreate and compare forty saved migrations. For the full experiment use both search records and the native output table. The report rejects a missing migration, unexpected edit shape, unrecognized source or changed output digest.
+
 ## Common release benchmark
 
 [036](../research/036-design.md) specifies 56 settings, 40 paired rounds and two clean checkouts of a single commit. First run `python3 -m bench.scalars.run check --core 4 --sanitize` on Linux. For a timing run with inference stopped, use `python3 -m bench.release run ../036-a --core 4`. Choose an available core and a fresh destination outside the checkout. The command produces per-workload tables, instrumented diagnostics and an index for auditing. Run `python -m bench.release check ../036-a` to validate the evidence and recompute the combined estimates. Add `--repeat ../036-b` to check the reverse-order run against the same source revision, core, programs and toolchain and to see which suites need an extension. The process measurement uses the actual production drivers including argument parsing and output. The kernel timer excludes process startup.

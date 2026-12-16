@@ -144,6 +144,10 @@ FLOW = {
 }
 
 MODULE = {
+    "retire": (
+        "FILE OLD --using LIB --as DEST [-o NEW]",
+        "Remove OLD. Adapt incoming calls to the approved, closed LIB using a fresh DEST. Recheck every preserved routine against its previous behavior. Save a complete new module only if proved. See recipe.retire.",
+    ),
     "compare": (
         "BEFORE AFTER",
         "Prove equal entry results on all valid inputs. Verify both documents and require the same positional types and contract. A behavior_change gives an entry input replayed on both. Unknown and unsupported do not certify a replacement. See recipe.equivalence.",
@@ -201,7 +205,7 @@ CLI = {
     ),
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, compose, suggest or connect calls, revise, compare behavior or impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, compose, retire, suggest or connect calls, revise, compare behavior or impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -591,6 +595,7 @@ def records():
             "module.revise",
             "module.compare",
             "recipe.equivalence",
+            "recipe.retire",
         ],
     )
     yield dict(
@@ -619,6 +624,52 @@ def records():
         limits="Keep identical positional interfaces including contracts. Only entry behavior is covered. Expanding changed tail groups is unsupported. The relation has a five-second budget, 2048 expansions and 65536 nodes.",
         aliases=["behavior preservation", "refactor", "equivalence"],
         related=["language.module", "module.compare", "module.impact", "error.behavior_change"],
+    )
+    yield dict(
+        id="recipe.retire",
+        summary="Save module as points.axm. Replace every call to loyalty with a verified adapter built from points. Keep the screen total and the receipt calculation unchanged, including the cap at 30 visits.",
+        syntax=[
+            "axc module retire points.axm loyalty --using points --as bridge -o upgraded.axm",
+            "axc module impact points.axm upgraded.axm",
+            "axc module compare points.axm upgraded.axm",
+            "axc module run upgraded.axm 40",
+        ],
+        module={
+            "format": 1,
+            "entry": "screen.total",
+            "bindings": {
+                "loyalty.visits": "def visits count:u8 -> u8 effects pure post le result 90 body mul min count 30 3",
+                "loyalty.bonus": "def bonus count:u8 -> u8 effects pure post le result 63 body div count 4",
+                "points.limit": "def limit n:u8 -> u8 effects pure post le result 30 body min n 30",
+                "points.triple": "def triple n:u8 -> u8 effects pure pre le n 30 post le result 90 body mul 3 n",
+                "points.quarter": "def quarter n:u8 -> u8 effects pure post le result 63 body div n 4",
+                "screen.total": {
+                    "signature": "def total count:u8 -> u8 effects pure post le result 153",
+                    "let": [
+                        ["base", "loyalty.visits", "count"],
+                        ["extra", "loyalty.bonus", "count"],
+                    ],
+                    "body": "add base extra",
+                },
+                "receipt.stamp": {
+                    "signature": "def stamp count:u8 -> u8 effects pure",
+                    "let": [["value", "loyalty.visits", "count"]],
+                    "body": "value",
+                },
+            },
+        },
+        args=[40],
+        result=100,
+        interpretation="With status proved expect two adapters and three redirected calls. bridge.visits must limit the count before tripling it. Validate the output using the returned snapshot. Try removing points.triple from the original. The complete migration should now fail and publish nothing.",
+        limits="Owner chooses disjoint prefixes. No tail cycles. Only calls inside the closed replacement library. Fresh output with -o. Up to 256 bindings and five component calls per tree. A twelve-second cooperative search may report unknown.",
+        aliases=["migrate", "deprecate", "dependency", "remove library", "upgrade"],
+        related=[
+            "language.module",
+            "module.retire",
+            "module.compare",
+            "recipe.equivalence",
+            "error.search_exhausted",
+        ],
     )
     yield dict(
         id="recipe.compose",

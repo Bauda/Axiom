@@ -61,6 +61,34 @@ For other acyclic code, symbolically expand the ordered calls and compare the tw
 
 Both operands must pass ordinary modular verification first. The additional relation has a five-second cooperative budget, up to 2,048 expanded calls and 65,536 expression nodes. A solver query or a single reference evaluation can return after the budget. A changed tail group requiring symbolic expansion is unsupported. An incompatible interface, unproved operand, failed replay, resource limit or unknown solver result cannot certify a replacement. Results include work, proof keys and separate timings. See [the comparison study](../research/042-results.md).
 
+## Retire a dependency
+
+Use `axc module retire FILE OLD --using LIB --as DEST [-o NEW]` to replace the entire package under `OLD.` with adapters that use the approved package under `LIB.`. The owner chooses all three namespaces. Check the preview and retain the original. With `-o` the command repeats the work on the input it reads and creates a new file only on success. Compare `before` and `snapshot` with the preview if the files might have changed. The command never updates an existing output.
+
+```sh
+axc module retire examples/points.axm loyalty --using points --as bridge --json
+axc module retire examples/points.axm loyalty --using points --as bridge -o upgraded.axm
+axc module impact examples/points.axm upgraded.axm
+axc module compare examples/points.axm upgraded.axm
+axc module run upgraded.axm 40
+```
+
+The example keeps the maximum of 30 counted visits. The new library can triple a number only after that limit has been applied. Forty visits still earn 90 regular points and 10 bonus points. The receipt calculation still returns 90 even though it is outside the entry call tree.
+
+### Scope
+
+- Use an acyclic, verified module of at most 256 bindings. Each prefix follows the binding syntax. They must be disjoint, with no bare binding at a selected prefix, no existing descendant of the destination and no deletion of the entry point. Match complete path components. `old` never selects `older.rate`.
+- All replacement-library dependencies must be inside that library. There must be at least one incoming call to the old namespace. For each old target reached directly from outside it, generate one new routine under the destination with the same suffix, formal names, types and contracts. Its implementation can only pass input parameters and earlier call results to the replacement library and return a call result.
+- Delete the old namespace including private helpers. Retarget all matching calls throughout the document and preserve everything else in the surviving definitions. The grant does not authorize different calculations in clients, additional permissions or a change to the entry point.
+
+### Search and acceptance
+
+Treat the previous implementation as the functional specification even if the contract leaves its output open. Search the [bounded components](#component-search) within the new library. Require a call at the root and retain its first representative separately from input variables. The initial probes are legal small and extreme inputs or a solver witness for the nonempty domain. Keep calls that agree with the old program on all current probes. Verify each proposal against the new library. An insufficient contract can force more distinctions among calls sharing an interface. A replayed failed obligation or a difference from the old behavior can add a probe and restart enumeration. A small or misleading sample can prevent discovery. It never suffices for acceptance.
+
+Check the complete input, individual proposals and the rebuilt document. Re-read the emitted representation and independently check the edit scope. Apply [entry equivalence](#entry-equivalence) to every moved routine and every remaining routine, including unreachable clients, with one relation context for that final pair. Only a complete set of proofs earns `proved`. A failure in a proposed adapter can be diagnostic evidence about that adapter alone. No failed attempt creates a partial file. An unknown result is inconclusive.
+
+Use up to five call occurrences in a tree, at most three parameters and 2,048 worst-case visits for library components, 24,576 examined trees, 65,536 distinct component evaluations, 24 input examples and 48 proposals per adapter. The cooperative twelve-second budget covers the migration including checks. Parsing the input file and installing the output file are separate. A single solver call or evaluation can overrun before a timeout is reported. The result includes snapshot IDs, moved names, adapters, redirected call count, proof keys and work counters. The scope covers the closed module only. A separately deployed caller of a removed name needs an explicit migration. See [measurements and failure cases](../research/043-results.md).
+
 ## Live module revisions
 
 `axc module revise FILE NAME [-o NEW_PATH]` accepts one JSON object per line on stdin, with the [session framing limits](sessions.md). The input module must be a file. The owner selects a single editable final body, plus an optional new output path. The whole module must verify before the first request. No client-supplied paths, types, declarations, effects, references or certificates are accepted. Editing a member of a tail group only changes the base-case body.

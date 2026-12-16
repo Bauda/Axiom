@@ -97,3 +97,7 @@ In [037](research/037-results.md), recognize a checked familiar distance before 
 ## 2026-12-16 · Compare the caller before reporting a difference
 
 [042](research/042-results.md) found that checking a repeated dependency once can avoid exhausting symbolic expansion. Prove matching callers by the dependency results and preserve full entry replay for changes. A private implementation difference alone does not establish a regression. The command keeps a fixed comparison budget and refuses certificates for unresolved comparisons.
+
+## 2026-12-16 · Use verified prior behavior to retire a library
+
+[043](research/043-results.md) showed that a weak application contract need not force an author to restate a complete specification. Accept an explicit grant covering one retired package, one closed library and a fresh destination. Build adapters from calls and parameters, split on observed failures and compare every retained routine at its original interface. A migration is all or nothing. The strongest unmerged alternative failed four instances on both systems and took more time in aggregate. The effect size remains uncertain outside these examples.

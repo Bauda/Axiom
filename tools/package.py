@@ -128,6 +128,30 @@ def smoke(source, cwd, python, axc, *, minimal=False):
         return
     require(cli("docs", "check") == json.loads(source["docs/agent/coverage.json"]), "docs drift")
     require(cli("module", "run", "parcel.axm", "255")["result"] == 215, "module")
+    upgrades = cli("docs", "changes", "--since", "0.1.0.dev1", "--budget", "16384")
+    require(upgrades["version"] == v and upgrades["changes"], "upgrade history")
+    card = cli("docs", "get", "recipe.retire")
+    original = source["examples/points.axm"]
+    require(card["module"] == json.loads(original), "installed migration exercise")
+    (cwd / "points.axm").write_bytes(original)
+    migrated = cli(
+        "module",
+        "retire",
+        "points.axm",
+        "loyalty",
+        "--using",
+        "points",
+        "--as",
+        "bridge",
+        "-o",
+        "new.axm",
+    )
+    require(migrated.get("saved") and migrated["calls"] == 3, "module retirement")
+    require(
+        cli("module", "compare", "points.axm", "new.axm")["status"] == "proved",
+        "migration relation",
+    )
+    require(cli("module", "run", "new.axm", "40")["result"] == 100, "migrated output")
     for case in ("midpoint", "retry"):
         require(cli("demo", case)["status"] == "passed", "native scalar")
     for group, example, data, expected in (

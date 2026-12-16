@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "entry": "screen.total",
+  "bindings": {
+    "loyalty.visits": "def visits count:u8 -> u8 effects pure post le result 90 body mul min count 30 3",
+    "loyalty.bonus": "def bonus count:u8 -> u8 effects pure post le result 63 body div count 4",
+    "points.limit": "def limit n:u8 -> u8 effects pure post le result 30 body min n 30",
+    "points.triple": "def triple n:u8 -> u8 effects pure pre le n 30 post le result 90 body mul 3 n",
+    "points.quarter": "def quarter n:u8 -> u8 effects pure post le result 63 body div n 4",
+    "screen.total": {
+      "signature": "def total count:u8 -> u8 effects pure post le result 153",
+      "let": [
+        [
+          "base",
+          "loyalty.visits",
+          "count"
+        ],
+        [
+          "extra",
+          "loyalty.bonus",
+          "count"
+        ]
+      ],
+      "body": "add base extra"
+    },
+    "receipt.stamp": {
+      "signature": "def stamp count:u8 -> u8 effects pure",
+      "let": [
+        [
+          "value",
+          "loyalty.visits",
+          "count"
+        ]
+      ],
+      "body": "value"
+    }
+  }
+}

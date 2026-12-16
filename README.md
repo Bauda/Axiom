@@ -36,6 +36,8 @@ When the specification leaves several possibilities, try `axc module suggest exa
 
 For a refactoring, run `axc module compare examples/parcel.axm examples/parcel-refactor.axm`. The two shipping calculations have different helpers but identical entry results. [Read the evidence](research/042-results.md) or run `axc docs get recipe.equivalence` to reproduce a change that slips past both versions' individual contracts.
 
+To remove a dependency, run `axc module retire examples/points.axm loyalty --using points --as bridge`. The old program supplies the intended behavior. The compiler builds replacements, redirects all callers and verifies the entire result. Add `-o upgraded.axm` to save a new document. [The migration experiment](research/043-results.md) covers twenty examples with two library layouts each.
+
 ## Stateful streams
 
 The [running totals example](examples/flows/totals.axf) decodes UTF-8 records and updates checked per-key state. Run `axc flow build examples/flows/totals.axf -o totals.exe` once. The binary consumes tab-separated records with an LF terminator. This example is portable across PowerShell and a POSIX shell.

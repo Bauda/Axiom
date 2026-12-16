@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev24"
+PREVIOUS = "0.1.0.dev25"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -35,6 +35,7 @@ VERSIONS = (
     "0.1.0.dev21",
     "0.1.0.dev22",
     "0.1.0.dev23",
+    "0.1.0.dev24",
     PREVIOUS,
     VERSION,
 )
@@ -258,7 +259,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev24")
                 else []
             ),
-            "Use axc module compare BEFORE AFTER to verify equal entry behavior across refactorings with the same interface. Replayed differences refer to entry inputs. Unknown and unsupported do not certify a replacement.",
+            *(
+                [
+                    "Use axc module compare BEFORE AFTER to verify equal entry behavior across refactorings with the same interface. Replayed differences refer to entry inputs. Unknown and unsupported do not certify a replacement."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev25")
+                else []
+            ),
+            "Use axc module retire FILE OLD --using LIB --as DEST to replace a dependency with verified calls preserving existing results. The owner selects three disjoint namespaces. Add -o NEW for a fresh file only after review.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

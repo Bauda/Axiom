@@ -160,10 +160,10 @@ class Space:
         self.memo[key] = result
         return result
 
-    def terms(self):
+    def terms(self, depth=MAX_TREE):
         for i, (name, ty) in enumerate(self.goal.params):
             yield 0, Term(name, None, ty, tuple(x[i] for x in self.tests), (i,), False)
-        for size in range(1, MAX_TREE + 1):
+        for size in range(1, depth + 1):
             for name, d in self.api:
                 for costs in partitions(size - 1, len(d.params)):
                     pools = [self.levels[ty, c] for ty, c in zip(d.types, costs, strict=True)]
@@ -195,14 +195,16 @@ class Space:
         for term in self.matching():
             yield render(self.goal, term)
 
-    def matching(self, labels=()):
+    def matching(self, labels=(), *, calls=False, depth=MAX_TREE):
         """Only observed answers constrain the prefix. All rows constrain contracts."""
         self.stats["rounds"] += 1
         self.levels = defaultdict(list)
         seen = set()
-        for size, t in self.terms():
+        for size, t in self.terms(depth):
             extra = t.key if self.separate or t.sensitive else None
-            label = (t.ty, t.outputs, t.sensitive if self.flag else extra)
+            # If a replacement must make a call, keep the first matching call
+            # even when it behaves like an input on the initial sample.
+            label = (t.ty, t.outputs, t.sensitive if self.flag else extra, calls and t.args is None)
             if label in seen:
                 self.stats["merged"] += 1
                 continue
@@ -210,7 +212,8 @@ class Space:
             self.levels[t.ty, size].append(t)
             self.stats["retained"] += 1
             if (
-                t.ty == self.goal.ret
+                (not calls or t.args is not None)
+                and t.ty == self.goal.ret
                 and t.outputs[: len(labels)] == labels
                 and all(
                     accepts(self.goal, vs, out)
