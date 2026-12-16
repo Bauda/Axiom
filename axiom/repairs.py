@@ -74,7 +74,7 @@ RECOVERY = {
     ),
     "guide_action": (
         "Unavailable or malformed guided command",
-        "Send one listed action. Write needs a complete function body and docs needs a topic ID. Use the latest ref.",
+        "Send one listed action. Write needs a complete function body and docs needs a topic ID. Use the latest ref. To request examples, set preview on the verify request and keep text equal to verify.",
         "session.guide",
     ),
     "module_shape": (

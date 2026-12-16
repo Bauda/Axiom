@@ -6,6 +6,7 @@ import unittest
 from axiom.core import Fault
 from axiom.evaluate import run
 from axiom.parse import parse
+from axiom.preview import MAX_BYTES, outcomes
 from bench.preview_grade import count
 from bench.preview_report import contrast, recommend
 from bench.previews import METHODS, display, preview
@@ -50,6 +51,35 @@ class Selection(unittest.TestCase):
                 self.assertLessEqual(x, y)
                 self.assertEqual((a, b), (y, x))
         self.assertEqual(before, random.getstate())
+
+    def test_bounded_display_and_sparse_domain(self):
+        old = parse(
+            "def pair a:i64 b:i64 -> i64 effects pure pre and eq a 987654321 eq b 999999999 body a"
+        )
+        self.assertIn("No legal input found", outcomes(old, old.put("b")))
+        wide = parse("def wide a:u8 b:u8 c:u8 d:u8 e:u8 -> u8 effects pure body a")
+        self.assertIn("limit", outcomes(wide, wide.put("b")))
+        big = parse("def big a:i64 b:i64 c:i64 d:i64 -> i64 effects pure body -9223372036854775808")
+        nxt = big.put("9223372036854775807")
+        full = display(big.names, preview(big, nxt, "corners")["examples"])
+        short = outcomes(big, nxt)
+        self.assertGreater(len(full.encode()), MAX_BYTES)
+        self.assertLessEqual(len(short.encode()), MAX_BYTES)
+        self.assertTrue(full.startswith(short + "\n"))
+        self.assertTrue(short.endswith("-> 9223372036854775807"))
+        self.assertNotIn("unknown", short)
+        # A failed interpreter check must not become a positive comparison.
+        invalid = parse("def bad x:u8 -> u8 effects pure body x")
+        with self.assertRaises(Fault) as ctx:
+            outcomes(invalid, invalid.put("add x 1"))
+        self.assertEqual(ctx.exception.code, "overflow")
+
+    def test_documented_example(self):
+        old = parse("def f x:u8 -> u8 effects pure post le result 10 body min x 10")
+        self.assertEqual(
+            outcomes(old, old.put("min x 9")).splitlines()[2:],
+            ["(0) 0 -> 0", "(255) 10 -> 9", "(1) 1 -> 1", "(2) 2 -> 2", "(3) 3 -> 3", "(4) 4 -> 4"],
+        )
 
     def test_no_unknown_evidence(self):
         old = parse("def keep x:u8 -> u8 effects pure body x")

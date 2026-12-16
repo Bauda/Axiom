@@ -21,6 +21,7 @@ class Grammar(unittest.TestCase):
         request = next(
             x for x in protocol()["request"]["oneOf"] if x["properties"]["op"]["const"] == "guide"
         )
+        self.assertEqual(request["properties"]["preview"], {"type": "boolean"})
         self.assertNotIn("budget", request["properties"])
         self.assertEqual(request["required"], ["op", "ref"])
 
@@ -78,6 +79,41 @@ class Guide(unittest.TestCase):
         self.assertEqual(run(self.db.read(self.db.head(), "b"), (255,)), 41)
         self.assertEqual(self.db.read(self.old, "c"), self.db.read(self.db.head(), "c"))
         self.assertEqual(self.guide()["code"], "no_session")
+
+    def test_preview_uses_pinned_definition_after_rewrites(self):
+        def step(text, flag=True):
+            result = self.do({"op": "guide", "ref": self.ref, "text": text, "preview": flag})
+            self.ref = result["ref"]
+            return result
+
+        for action in ("inspect", "verify", "write return 20"):
+            self.assertNotIn("old -> edit", step(action)["display"])
+        first = step("verify")
+        self.assertIn("(255) 31 -> 20", first["display"])
+        self.assertNotIn(self.ref, first["display"])
+        self.assertNotIn("preview", first["observation"])
+        self.assertEqual(first["stage"], "ready")
+        self.assertEqual(self.db.head(), self.old)
+        self.assertEqual(step("write return 19")["stage"], "review")
+        self.assertNotIn("commit", step("commit")["actions"])
+        second = step("verify")
+        self.assertIn("(255) 31 -> 19", second["display"])
+        self.assertNotIn("20 -> 19", second["display"])
+        self.assertEqual(self.guide("write return 18")["stage"], "review")
+        self.assertNotIn("old -> edit", self.guide("verify")["display"])
+        self.assertEqual(self.guide("commit")["status"], "committed")
+        self.assertEqual(run(self.db.read(self.db.head(), "b"), (255,)), 18)
+
+    def test_preview_cannot_bypass_validation_or_expired_refs(self):
+        q = {"op": "guide", "text": "inspect", "ref": self.ref}
+        for v in (1, "true", None, [], {}):
+            self.assertEqual(self.do({**q, "preview": v})["code"], "request")
+        self.assertEqual(self.do({**q, "ref": self.initial, "preview": True})["code"], "stale_ref")
+        self.assertEqual(
+            self.do({"op": "verify", "ref": self.ref, "preview": True})["code"], "request"
+        )
+        self.assertEqual(self.guide()["stage"], "read")
+        self.assertEqual(self.db.head(), self.old)
 
     def test_denials(self):
         self.assertEqual(self.do({"op": "guide", "ref": self.other})["code"], "permission")

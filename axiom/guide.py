@@ -131,6 +131,10 @@ def guide(service, name, request):
         else:
             phase = "edit"
         info = encoded(result)
+        if phase == "ready" and request.get("preview"):
+            from .preview import outcomes
+
+            info += "\n" + outcomes(service.pinned[name], d)
     else:
         text = textwrap.dedent(payload)
         result = service.request({"op": "patch", "ref": ref, "mode": "function", "text": text})

@@ -53,7 +53,7 @@ See `axc docs get language.familiar` for local rebinding, finite literal members
 
 For a complete call graph use `axc docs get language.module`. Save its `module` object as JSON, then use `axc module verify FILE` and `axc module run FILE 6`. The output is 6. See `language.tail` for bounded recursion and [module rules](../../spec/modules.md) for proof scope.
 
-For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
+For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response. When verifying an edit, ask for a preview with `{"op":"guide","ref":"CURRENT","text":"verify","preview":true}`. Check the original and new outputs against the task before deciding to commit.
 
 To use existing local results in a change, get `recipe.formula`. Try `axc module edit examples/points.axm screen.total "base + extra if count >= 10 else base"`. Use the live revision operation `formula` for repeated edits with `base` and `text`. Earlier calls remain strict. See [return expressions](../../spec/modules.md#edit-a-return-expression).
 

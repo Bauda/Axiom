@@ -19,7 +19,7 @@ WRITES = frozenset(("begin", "commit", "patch", "abort", "guide"))
 # Required and optional fields. Shared by validation and documentation.
 OPERATIONS = {
     "hello": ((), ()),
-    "guide": (("ref",), ("text",)),
+    "guide": (("ref",), ("text", "preview")),
     "docs": ((), ("action", "query", "since", "type", "offset", "limit", "version")),
     "begin": ((), ("revision",)),
     "abort": ((), ()),
@@ -42,6 +42,7 @@ KINDS = {
     "offset": int,
     "limit": int,
     "full": bool,
+    "preview": bool,
     "args": list,
     "types": list,
 }

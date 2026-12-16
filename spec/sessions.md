@@ -34,7 +34,7 @@ The test returns true. The comparison proves unchanged behavior outside nationwi
 | --- | --- |
 | `docs` | Read the [offline reference](../docs/agent/start.md). Optional `action` defaults to `start`. The positional lookup argument is `query`. CLI options become plain fields such as `since`. Like `hello`, this operation also works outside a transaction. |
 | `hello` | Protocol and compiler versions, operation names and edit modes. |
-| `guide` | Use one editable `ref` and optional command `text`. Retrieve a state-specific menu and grammar as described below. Can write and takes no budget. |
+| `guide` | Use one editable `ref` and optional command `text`. Set `preview` on a guided verify to see examples. Retrieve a state-specific menu and grammar as described below. Can write and takes no budget. |
 | `begin` | Pin a snapshot and get names, current refs, result types and edit permissions. Optional integer `revision` rejects a different head. |
 | `search` | Filter granted bindings by case-insensitive name or parameter substring `query`, exact result `returns` or parameter `types`. Page with `offset` and `limit` (1–32). |
 | `context`, `source` | Use `ref`. Return the complete current scalar context or normalized projection. Contracts are immutable. |
@@ -69,3 +69,22 @@ Send one command as a string in `text` with the latest ref. Example exchange for
 The guide keeps track of which operations have been completed. An inspection shows the original requirements and the current body. Verify returns the real proof status. Write uses the complete [function edit](edits.md) with its normal safety and contract checks. The right to publish through the guide requires a changed body followed by a fresh explicit verification. Commit reproves in the transaction. Unchanged drafts and failed writes stay editable. Use `docs TOPIC_ID` for one complete installed record. Use `abort` to drop all changes.
 
 The response includes the underlying operation in `action` and its result in `observation`. A terminal response has an empty list of actions. A conflicting commit drops the transaction. An ordinary patch through the lower-level protocol expires the guided ref. This convenience interface does not add permissions or change the lower-level proof requirements. It cannot certify requirements absent from the contract.
+
+### Preview a proved edit
+
+On a guided `verify` call, set the optional Boolean `preview` to true. For example, after a write, use `{"op":"guide","ref":"NEW","text":"verify","preview":true}`. The flag applies only to that request. It adds text to `display` when verification advances a changed draft from review to ready. The proof in `observation`, menu, ref and saved definition are unchanged.
+
+```text
+Checked outcomes. Compare with the request.
+(x) old -> edit
+(0) 0 -> 0
+(255) 10 -> 9
+(1) 1 -> 1
+(2) 2 -> 2
+(3) 3 -> 3
+(4) 4 -> 4
+```
+
+The left value is from the binding at begin, even after several writes. The right is the current checked draft. No requested answer is supplied. Inspect both preserved and changed behavior. Issue another write followed by verify if an outcome contradicts the request.
+
+Up to six distinct inputs satisfying the precondition run in the interpreter. Try zero, extremes, single-argument changes and small values first. Fill from a bounded search over the typed domain. Limit the search to 2,048 proposals, four arguments and 512 nodes across the shared contracts and both bodies. Stop at 512 UTF-8 bytes of preview text, keeping complete rows. A limit message or empty search supplies no evidence of equivalence.

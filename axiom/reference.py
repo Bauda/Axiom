@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev33"
+PREVIOUS = "0.1.0.dev34"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -44,6 +44,7 @@ VERSIONS = (
     "0.1.0.dev30",
     "0.1.0.dev31",
     "0.1.0.dev32",
+    "0.1.0.dev33",
     PREVIOUS,
     VERSION,
 )
@@ -330,7 +331,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev33")
                 else []
             ),
-            "In module retire --defaults, expect defaults/direct. If initial outputs agree, the fitter can ask for changing neighbors before proposing settings. Inspect probe_queries, probe_unknown and restarted. Verification remains mandatory. See recipe.defaults.",
+            *(
+                [
+                    "In module retire --defaults, expect defaults/direct. If initial outputs agree, the fitter can ask for changing neighbors before proposing settings. Inspect probe_queries, probe_unknown and restarted. Verification remains mandatory. See recipe.defaults."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev34")
+                else []
+            ),
+            "On a guided verify, add preview=true to see up to six legal inputs with original and edited results after a successful change. The display is advisory. See session.guide.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

@@ -65,3 +65,5 @@ Familiar [function edits](edits.md) may use simultaneous bindings, numeric tests
 [Flow builds](flows.md) also use exact operation paths for proof-guided arithmetic. A guarded audit build retains all checks. Flow entry, prior state and key bounds remain checked in both modes.
 
 [Bounded sequences](batches.md) reuse the checked expression language on u32 elements and accumulators. The element and accumulator scopes are separate from scalar definitions. Binary programs require declared temporary storage and an explicit stream grant.
+
+A [guided preview](sessions.md#preview-a-proved-edit) runs the original and edited bodies through this interpreter. It only includes legal inputs. It supplies neither an expected value nor a proof that the edit matches the request.
