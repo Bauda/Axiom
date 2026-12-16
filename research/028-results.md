@@ -40,3 +40,7 @@ python -m bench.tables research/028-replica --check
 ```
 
 These figures cover five binary programs. A combined release comparison across scalar, service and collection workloads still requires a common frozen revision.
+
+## Assembly and timing follow-up
+
+Inspection with `objdump -M intel -d` of the pinned order kernel shows only constant shift amounts in `ax_radix`. Its single call goes to the stack-check handler. The route kernel's `ax_ranks` calls `calloc` once and releases that buffer with `free` on success or error. The [longer clock windows](028-window.md) left the repeated-value timing unresolved.
