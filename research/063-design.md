@@ -23,3 +23,11 @@ Freeze a public challenge of 24 intended rewrites with a paired faulty alternati
 ## Adoption
 
 Primary measure is the number of positive rewrites proved by Together beyond State. Require at least four more on each host with no lost proof. Require at least 22 of 24 faulty alternatives refuted and p95 under two seconds per comparison on the development host. Reject on **any** false proof, false refutation, replay disagreement or native divergence. Report unsolved cases, solver calls, timing and the contribution of the two additions. Treat the cases as a fixed engineering suite. Inference about a broader population would need independent projects. The first release, if the gate passes, must expose uncertainty and the proof boundary to installed agents. It must not change existing native lowering.
+
+## Fixed challenge
+
+[Programs and independent references](../bench/sequence_cases.py) · [Admitted identities](063-admission.csv)
+
+Each case declares three programs with a u8 input, a u32 little-endian output and a maximum length of 1,048,576 records. The two positive programs must both agree with an independent Python calculation on the empty sequence, all 256 single bytes, all two- through four-byte words over 0, 1, 2 and 255, four seeded longer words and the negative trigger. The trigger may duplicate another test. Every faulty variant must disagree on that explicit input. All three programs must be well typed and independently verified. These checks are finite evidence about the fixtures. They cannot establish all-length equivalence.
+
+Run `python -m bench.sequence_cases research/063-admission.csv --check`. Windows and Linux reproduced the same 24 identity triples and 14,352 sequence checks, with two positive executions per check and 24 negative controls. Freeze this version before measuring proof outcomes.
