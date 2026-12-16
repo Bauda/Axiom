@@ -152,7 +152,7 @@ class Engine:
         self.timeout_ms = timeout_ms
         self._proved = frozenset()
 
-    def verify(self, module):
+    def verify(self, module, *, deadline=None):
         start = time.monotonic()
         checks = hits = calls = 0
         complete = set()
@@ -181,7 +181,12 @@ class Engine:
             if key in self._proved or key in complete:
                 hits += 1
             else:
-                result = obligations(module, name, self.timeout_ms)
+                timeout = self.timeout_ms
+                if deadline is not None:
+                    timeout = min(timeout, int((deadline - time.monotonic()) * 1000))
+                    if timeout <= 0:
+                        return report("unknown", code="timeout", binding=name)
+                result = obligations(module, name, timeout)
                 calls += result.get("solver_calls", 0)
                 checks += 1
                 if result["status"] != "proved":

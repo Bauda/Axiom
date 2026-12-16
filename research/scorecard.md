@@ -74,3 +74,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [029 path-based guard repair](029-results.md) put correct edits first on 26 of the same 40 requests, up from 18. Six choices covered 38. The paired first-choice change was +20.0 percentage points [7.5, 35.0]. On the larger service examples coverage fell from 10/10 to 6/10, so `--local` remains available. These are compiler results without model selection.
 
 [030 Marv](030-marv.md) matched all 102,520 independently specified transitions in the 020 corpus, including the original versions. This covers the control adapter only.
+
+[032 module assembly](032-results.md) solved 48/48 engineered compositions with targeted proof feedback, 24/48 with output-only merging and 47/48 with a simple equation preference. Two other controls also got all 48. All 17,340 native cases matched. This measures a compiler using supplied contracts.
