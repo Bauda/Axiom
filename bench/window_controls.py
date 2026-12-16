@@ -17,8 +17,10 @@ PROBE_MS = 250
 class Seek(Configured):
     """Ask the verified old graph about an output without seeing any new call."""
 
+    probe_budget = Budget
+
     def ask(self, obs, enc, *conditions):
-        budget = Budget(min(PROBE_MS, self.remaining()))
+        budget = self.probe_budget(min(PROBE_MS, self.remaining()))
         try:
             model = budget.query(*conditions)
             if model is not None:

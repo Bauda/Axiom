@@ -9,7 +9,7 @@ import re
 import statistics
 import tempfile
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from axiom.core import digest
@@ -66,6 +66,12 @@ def windows():
         "d65969c6aca8e86f4edea8e84a4dcb65925a2de13d2f040de9ee7b5b56b4788b",
         (*WORK, "probe_queries", "probe_unknown", "restarted"),
     )
+
+
+def shortcuts():
+    from .shortcuts import METHODS
+
+    return replace(windows(), methods=METHODS, seed=520701, resampling=520709)
 
 
 def prior():
@@ -181,7 +187,11 @@ def validate(rows, study=INITIAL):
             or r["proposals"] > 48
             or r["examples"] > 24
             or r["probes"] > 256
-            or (m not in ("edges", "boundary", "fallback", "adjacent", "missing") and r["probes"])
+            or (m in ("fit", "quantified", "mined") and r["probes"])
+            or r.get("restarted", 0) > int(m in ("fallback", "early", "default", "direct"))
+            or r.get("probe_queries", 0)
+            > {"adjacent": 4, "missing": 1, "default": 4, "direct": 4}.get(m, 0)
+            or r.get("probe_queries", 0) > r["queries"]
             or (m not in ("edges", "mined") and r["examined"])
         ):
             raise ValueError("snapshot or work")
@@ -326,7 +336,7 @@ def pair(rows, a, b, study=INITIAL):
 def report(runs, records, study=INITIAL):
     if list(evidence(runs, False, study)) != records:
         raise ValueError("execution record mismatch")
-    return dict(
+    result = dict(
         native=len(records),
         snapshots=len({r["snapshot"] for r in records}),
         inputs=sum(int(r["inputs"]) for r in records),
@@ -344,6 +354,18 @@ def report(runs, records, study=INITIAL):
             for rows in runs
         ],
     )
+    if set(study.methods) == {"early", "direct", "default", "fallback"}:
+        from .shortcuts import decision
+
+        result["without_archive"] = [
+            {
+                m: summary([r for r in rows if r["method"] == m and r["case"] != "archive"], study)
+                for m in study.methods
+            }
+            for rows in runs
+        ]
+        result["follow_up"] = decision(result["results"])
+    return result
 
 
 def replay(path, study=INITIAL):
@@ -379,11 +401,11 @@ def replay(path, study=INITIAL):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=("046", "051", "051-prior"), default="046")
+    parser.add_argument("--study", choices=("046", "051", "051-prior", "052"), default="046")
     parser.add_argument("op", choices=("collect", "native", "report", "replay"))
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
-    study = {"046": INITIAL, "051": windows(), "051-prior": prior()}[args.study]
+    study = {"046": INITIAL, "051": windows(), "051-prior": prior(), "052": shortcuts()}[args.study]
     preflight(study)
     if args.op == "replay":
         if len(args.paths) != 1:
