@@ -1,0 +1,15 @@
+# 049 · Prove an outer operation without repeating the inner search
+
+**16 December 2026 · Compiler development protocol.** [Original failures](048-results.md#wider-check-before-publication) · [Generator](../bench/differential.py)
+
+Two signed programs timed out in a 256-definition native check at seed 480529. The outer sum of two halves is safe for any two signed machine values. A product of remainders modulo three has magnitude at most four. The hard part of these queries is the expression supplying the numerators. Its own overflow guards have already been checked before the outer guard.
+
+For addition, subtraction and multiplication of quotients or remainders by nonzero literals, predict the factor ranges and compute the extreme results with mathematical integers. Retain the original query if this rectangle is insufficient. Otherwise compare three ways of checking the guard.
+
+* **Direct** uses the complete dev28 policy, including product bounds and endpoint testing.
+* **Exact ranges** requires both real operands to lie within their predicted intervals under the exact branch and precondition.
+* **Independent** demands the same intervals for the exact operations on two arbitrary typed numerators. The source expressions are used in all previous obligations, the result itself and later contracts. Any satisfiable interval violation can only trigger the dev28 check. Require the previous child checks and ordinary counterexample replay. Disallow this abstraction for conversions, unbounded specifications and division by zero.
+
+Generate 48 additional definitions, keeping four related formulas per group. Include signed quotients in both directions, nested remainders, sums and differences, products, conditional branches and deliberately unsafe formulas. Run the three methods in randomized order with seed 490503 and a 500 ms per-definition limit on Windows and Linux under WSL2. Use 10,000 paired group resamples with seed 490509. Retain all timeouts and false decisions. For each expected failure require a replayed input before counting a correct decision. Also replay the two original failures at the ordinary three-second limit. Compare ordinary checked and optimized native outputs with the interpreter on 256 generated definitions at seed 480529 and a new 512-definition run at seed 490511, 512 random inputs plus boundaries, using the existing differential test. The two regression programs count separately from new cases.
+
+Predict that independence will remove timeouts introduced by non-linear numerators. Require no lost correct direct decision or misclassification, resolution of both original cases and a gain of at least five correct decisions or 25% less total time versus direct on each host. Prefer the simpler exact alternative if it satisfies those conditions and independence cannot increase coverage or save another 20% aggregate time. A remaining unresolved native case must be disclosed and investigated. No ability to weaken preconditions, trust assumed intervals or approve unknown results is introduced.
