@@ -1,0 +1,7 @@
+alphabet,limit,programs,sequences,classes,equal,status,pairs
+256,2,24,65793,14,0,refuted,262
+256,2,24,65793,14,1,proved,5
+256,2,24,65793,14,1,unknown,9
+4,6,24,5461,17,0,refuted,268
+4,6,24,5461,17,1,proved,6
+4,6,24,5461,17,1,unknown,2

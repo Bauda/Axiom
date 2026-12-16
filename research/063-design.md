@@ -31,3 +31,23 @@ Primary measure is the number of positive rewrites proved by Together beyond Sta
 Each case declares three programs with a u8 input, a u32 little-endian output and a maximum length of 1,048,576 records. The two positive programs must both agree with an independent Python calculation on the empty sequence, all 256 single bytes, all two- through four-byte words over 0, 1, 2 and 255, four seeded longer words and the negative trigger. The trigger may duplicate another test. Every faulty variant must disagree on that explicit input. All three programs must be well typed and independently verified. These checks are finite evidence about the fixtures. They cannot establish all-length equivalence.
 
 Run `python -m bench.sequence_cases research/063-admission.csv --check`. Windows and Linux reproduced the same 24 identity triples and 14,352 sequence checks, with two positive executions per check and 24 negative controls. Freeze this version before measuring proof outcomes.
+
+## Implementation and reproduction
+
+[Paired execution](../axiom/batch_state.py) · [Induction and replay](../axiom/batch_relation.py) · [Finite-domain control](../bench/sequence_small.py) · [Measurement and native checks](../bench/sequence_study.py)
+
+First run both existing safety proofs. The paired checker accepts at most 16 stages per program with at most eight stateful stages. It checks the empty input separately. For nonempty inputs the state contains counts, the last word plus its presence flag, and accumulator values. The proof uses the verified element semantics over reachable states. Symbolic values outside that set can make a proposed relation fail. A safety failure, unknown entailment, unestablished induction or input outside the checker scope gives no equivalence claim.
+
+State proposes equality and affine links from the empty prefix, three singletons and both program samples. Projection can additionally carry a stored value through adjacent maps or relate take counters clipped to the smaller quota. Future tries the continuation zero and then inputs from failed step obligations. A failed continuation can be extended by prepending the symbol that led to it. Try at most six continuations of length at most four, with at most 48 induction steps. Drop failed candidates. Each surviving predicate must hold initially and the entire conjunction must survive an arbitrary legal input while observations match. A concrete difference must replay from initialization. The timing budget is 5,000 ms shared by safety and comparison queries. Record full elapsed time.
+
+```sh
+python -m unittest discover -s tests -p test_batch_relation.py
+python -m bench.sequence_small "$finite"
+python -m bench.sequence_study measure "$results"
+python -m bench.sequence_study native "$results" --out "$native"
+python -m bench.sequence_study report "$results"
+```
+
+Use new paths per host. The measurement order shuffles the 48 pairs with seed 631199 and rotates the four methods. The native run builds both guarded and optimized binaries, then checks every reported witness plus the independent trigger, empty input, an edge sequence and four cycles through the byte alphabet. The finite control compares every unordered pair of 24 programs in two settings. In the first it partitions all byte sequences through length two by their exact outputs. In the second the shared first operation takes the remainder modulo four. Its entire image through length six is enumerated. The proof code sees neither partition.
+
+Before the 48 challenge pairs, [finite checks](063-small.csv) on Windows and Linux returned byte-identical aggregate CSVs. On each host there were 1,710,096 independent materializing executions across 24 programs in two settings. Among 552 comparisons, 530 concrete differences replayed, 11 equalities were proved, 11 equalities remained unresolved and no decisive answer contradicted the exhaustive partition. The two-record setting includes a case where “take two” and “take three” are equal by the input limit. The current unbounded induction is deliberately incomplete there.
