@@ -32,3 +32,48 @@ Use three complete passes per condition with seeds 350519, 350527 and 350537. Sh
 Seal all attempts before evaluating private outcomes. Grade the single final candidate over all admitted inputs in isolated processes, requiring the right output type and exact result. Include the same initial and target transition labels when counting missed changes and regressions. Publish first attempt and final success, budget curves, failures, retries, model calls, wall seconds and tokens per success. Report unmeasured labor, electricity and money as such. Show per-application, family and seed counts. Average seeds and changes within application. Use 10,000 paired bootstrap resamples of the ten applications with seed 350543 and show a stratified sensitivity check with both applications per family resampled. Treat other contrasts as exploratory.
 
 The specific risk from 034 is that choices can cover every displayed result and still omit the intended program. Measure coverage only after sealing. Disclose how often a successful change required leaving the choices and how often selected proposals matched examples but failed other inputs. Compare correctness with the simplest automatic choice before interpreting the contribution of the model.
+
+## Frozen implementation
+
+[Public projects](035-public.json) · [Admission](035-admission.csv) · [Proposals](035-menus.json) · [Dialogue](../eval/rewire/dialogue.py) · [Execution](../eval/rewire/tools.py) · [Analysis](../eval/rewire/report.py)
+
+The 10 original functions and 40 updates agreed at all 15,940 original and 63,760 revised inputs across the four execution paths. The revisions change 56,253 and retain 7,507 outcomes. Generation uses no target implementation or future answer. The compiler sees only the original module and two example pairs. The model sees API descriptions with types and any assigned assistance. The controller handles bookkeeping. The menus take 19.572 seconds to prepare on Windows and 15.252 in Linux, under concurrent load. Use the former in all charges. Both generated the same proposals and questions. Digests below come from `python -m eval.rewire.run plan` in the revision adding these measurements.
+
+| Artifact | SHA-256 or tagged digest |
+| --- | --- |
+| Schedule | `92ee8db48791be73c04522004064b2acfe76a5bbc33ff268de98887e54d8f464` |
+| Assistance without time or query counts | `1fb37663fe82111ef3c06c557665054a809fe5dcf5f5ef2445a2ccf8674b18a5` |
+| Public task file | `fb7252eb1a7876021eaf277a5425bab71054705323c248bb42948e9c9f77bc4c` |
+| Menus with Windows times | `579605d56ad889e79416df9fb0eeb5cb902f3bde02afee8d6ab9c62a1f13c0b5` |
+| Admission file | `cddb04d9a45612963e61d8223dc00a99b240324768d7866c30d7fb5bd2d0ed35` |
+| Public feedback and trial sources | `652432178ea81b725c859b2812acf8b1a0751f8978a0e0ce829c8884f994a1bf` |
+
+The maximum is 2,880 requests and 2,211,840 output tokens. Expect roughly 9,216 s before final grading at 1.6 calls per attempt and eight seconds per call. Allow 512 MiB for private logs and receipts. The only approved billing cap for this study is zero.
+
+### Counting rules
+
+Use the identical template and rendered APIs across arms apart from language spelling, available actions and public feedback. For subsequent calls increment the initial sampling seed by the turn index. The questions profile uses constrained digits with the reasoning profile requested, and quick requests the same digits without thinking. Inspect actual token counts and reasoning behavior before inferring an effect from that setting. If a final turn still requires multiple questions, fall back to writing an expression. A digit can decline a one-question choice on the final turn, leaving no further budget. If a singleton is submitted automatically, count zero model calls. The menu arm always asks for review when choices exist.
+
+Scope allows ASCII expressions up to 2,048 characters and optional return, fence and final semicolon. Conventional submissions support arithmetic beyond API calls in the [checked editing subset](../eval/rewire/tools.py). Rust uses its real compiler, including checked arithmetic and diagnostics. Python uses the standard interpreter. Axiom checks the whole module and runs public tests in the interpreter. Linux executes conventional edits in isolated processes, with separate Rust compilation. Stop on the first public pass. A failure at the last public check is already a disqualifying failure and receives no private test. The complete comparison includes all attempts in the denominator. Grade every public pass in a new process. Verify Axiom transfers via Python separately, outside the primary cost. For a transfer charge the same preparation, dialogue and public Axiom feedback, substituting the recorded Python grade time.
+
+The first-edit count includes earlier behavioral questions. A separate curve uses model calls including questions. Use time for menu preparation when applicable, the active attempt from rendering through final feedback including intermediate receipt writes, and the final mandatory grade. Charge failed runs at their observed cost, also showing the mean with each failure assigned the full deadline. Worker startup, hardware samples and session elapsed time are reported separately. Shared task authoring, validation, judge initialization, the initial claim and final archive writes and the diagnostic census of all menu options are outside the attempt time. The owner-side consuming client can reconstruct each dialogue exactly before the judge reads any grading oracle.
+
+### Replication
+
+Use the [judge prerequisites](../eval/README.md), pinned 1.90.0 Rust and the [local sampler](018-cache.md). Run from the revision containing the digests. The feedback process and final judge must use the same Linux toolchain. On Linux the checker runs in a local subprocess. A Windows model host can use `--feedback FILE` with an owner-supplied JSON command vector launching `python3 -u -m eval.rewire.feedback` via WSL in the same source revision, with the Linux environment configured. Only JSON requests cross stdin. No model output enters the command line. Supply this option on capture and resumption. Keep the trial directory private and outside the checkout.
+
+```sh
+python3 -m eval.rewire.admission ../public.json ../admit.csv
+cmp ../admit.csv research/035-admission.csv
+cmp ../public.json research/035-public.json
+python -m eval.rewire.materials ../menus.json
+python -m eval.rewire.run plan
+python -m eval.rewire.run run SERVER MODEL ../rewire
+# Resume only if interrupted between fully sealed attempts
+python -m eval.rewire.run resume SERVER MODEL ../rewire
+python3 -m eval.rewire.grade ../rewire
+python3 -m eval.rewire.report ../attempts.csv --trial ../rewire
+python -m eval.rewire.report ../attempts.csv
+```
+
+All planned jobs must have intact claims and receipts, matched manifests and the exact schedule. Claim an entire conversation once. Never rerun an interrupted claimed conversation. Any infrastructure failure leaves the complete study ineligible. A fresh capture uses a new directory. No retrospective replacement of attempts is permitted.

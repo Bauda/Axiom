@@ -66,3 +66,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 ## Review of ranked proposals
 
 [Study 031](../research/031-design.md) compares ranked, shuffled and constrained choice on ten new applications with located Python, Rust and Marv. Run `python -m eval.trial --study review plan`. Native grading uses the pinned [Marv release](marv/README.md) in addition to the conventional judge.
+
+## Interactive API composition
+
+[Study 035](../research/035-design.md) measures six conditions on ten existing projects. Run `python -m eval.rewire.run plan` on the frozen revision. The local model can see public test and compiler feedback in between turns. A separate judge grades only after all conversations are sealed.
