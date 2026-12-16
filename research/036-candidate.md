@@ -6,6 +6,10 @@ This is a research preview for x86-64 Windows and Linux. It predates the develop
 
 ## Package
 
+[GitHub prerelease](https://github.com/Bauda/Axiom/releases/tag/v0.1.0.dev31) · [Wheel](https://github.com/Bauda/Axiom/releases/download/v0.1.0.dev31/axiom_axc-0.1.0.dev31-py3-none-any.whl) · [Checksums](https://github.com/Bauda/Axiom/releases/download/v0.1.0.dev31/SHA256SUMS)
+
+The remote tag resolves to `d1eea9868fb241defff6c021389dc38c1e939666`. Both public downloads matched the local artifacts byte for byte. The [evidence checks](https://github.com/Bauda/Axiom/actions/runs/49737537552) ran on both platforms.
+
 Two independent fresh builds of the committed source produced the same 192,451-byte file, `axiom_axc-0.1.0.dev31-py3-none-any.whl`, SHA-256 `c3616084ec6208f8016dc0ea677d8526aa82f95773978be5d0208a8228366160`. The build environment used CPython 3.13.7 on Windows, uv 0.12.5 and setuptools 84.2.1. The checks compared the Git archive and wheel file list, entry point, source bytes, package version, file sizes and RECORD hashes. See [the build steps](../CHECKS.md#candidate-wheel) for the repeated offline build with a primed dependency cache.
 
 A clean minimal install exercised the interpreter and missing solver path. A separate install with the verification and native dependencies exercised the [installed examples](../tools/package.py). A third isolated environment also ran the examples from the verified wheel and checked all 253 reference records. The installed reference digest was `7e7ff4a3750baac1f6a9015e1b15a8b00f7b521dccf863220f98d81e3dee62fa`. The cold study used that wheel. The 12 new repairs exposed remaining interface and semantic failures. Review published changes independently.

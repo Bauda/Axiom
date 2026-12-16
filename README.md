@@ -6,6 +6,8 @@ Axiom is an experimental language and native compiler for coding agents. Give it
 
 [Agent entry point](docs/agent/start.md) · [Examples](examples/) · [Evaluation](eval/README.md) · [Benchmarks](bench/README.md) · [Roadmap](ROADMAP.md) · [History](CHANGELOG.md)
 
+**[Download the dev31 research preview](https://github.com/Bauda/Axiom/releases/tag/v0.1.0.dev31)** · [Build and correctness checks](research/036-candidate.md) · [Installed repair study](research/054-results.md). The preview pins the measured compiler. The commands below use the checked-out revision.
+
 ## Start
 
 Use CPython 3.13 in a virtual environment on x86-64 Windows or Linux. For native builds use MSVC x64 C++ build tools with a Windows SDK or a Linux C toolchain with `cc`. From the repository root run
