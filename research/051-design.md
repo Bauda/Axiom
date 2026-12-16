@@ -26,3 +26,9 @@ Interleave methods in a random order with seed 510607. Collect on Windows and Li
 ## Decision
 
 Predict that asking directly for changing neighbors will solve sparse windows on which ordinary probing takes no steps. Primary comparison is adjacent against boundary. Require an increase of at least five observed points with a positive lower bound for a quality claim. Compare with missing, quantified, fallback and edges regardless of the result. For integration require at least 90% on each host and no lost previously successful 046 boundary result. To replace a control with equal or higher quality, require at least 25% less total time or at least 30% fewer full proposals without increasing time by more than 20% on both hosts. Favor the simpler method if tied. A win at finding constants in these projects would be evidence about the compiler. Model capability requires a separate study.
+
+## Programs frozen before search
+
+The [24 projects](../bench/window_cases.py) include new windows as short as a single tick. The `badge` domain has an illegal interval. The `archive` inputs are near the signed minimum. `alignment` and `batching` each cover all 65,536 byte pairs. The `drift` rule uses every integer between −500 and 500 inclusive. In total there are 203,481 distinct project and input pairs per layout. Before search both systems verified the old and reference graphs in both layouts and compared the two endpoints. Their results matched the independent formulas over all these inputs in the reversed layout.
+
+The ordered 48 pairs of original and reference snapshots have digest `d65969c6aca8e86f4edea8e84a4dcb65925a2de13d2f040de9ee7b5b56b4788b` under `051-admission`. As in 046, the search receives only the original document and the owner's selected namespaces.
