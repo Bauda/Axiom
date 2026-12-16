@@ -82,3 +82,25 @@ python -m bench.defaults --study 055 collect ../local.json
 python3 -m bench.defaults --study 055 native ../windows.json ../linux.json ../native.csv
 python3 -m bench.defaults --study 055 report ../windows.json ../linux.json ../native.csv
 ```
+
+## Integration and the exact replay failure
+
+Development version 0.1.0.dev34 uses Direct when `module retire --defaults` is requested. The ordinary retirement strategy is unchanged. See [the example](../examples/window.axm) and [the semantics](../spec/modules.md#infer-new-settings).
+
+**Byte-identical replay failed on the even-slot example.** The first integration replay stopped at `pairs/reversed` on Linux. Subsequent diagnostics showed the solver can choose a lower bound of 111 as well as 112, and an upper bound of 118 or 119. In the first diagnostic pass the Windows reversed case produced 111 through 118. That snapshot had not occurred in the original comparison. This changes neither the original timings nor the reported status of any trial.
+
+Check every lower bound from 110 to 113 and every upper bound from 117 to 120 in both layouts. The [interval census](055-intervals.csv) contains all 32 distinct source snapshots. Eight are equivalent and 24 are refuted, with every refutation replayed. Exactly 112, 114, 116 and 118 must match when the flag is true. The same four legal slots remain inside all four valid intervals. The interpreter and native code agreed on each of 24,576 additional results across the selected operation and both clients. This includes the actual 111 through 118 snapshot, `0d8de23aa1e83743a655ef63c26b415c34160f0f10e7a4b2234aac247a268e1a`.
+
+In a separate run of the published diagnostic the shipped path proved 156/156 settings per system. On Windows 155 identities matched the measured trial. On Linux 154 matched. The remaining three were `pairs` variants. The diagnostic proved the recorded and produced graphs equivalent on **every binding** and checked 768 outputs per difference against the oracle. The earlier 046 and 051 replays had identical snapshots throughout.
+
+The strict `replay` command still fails on any changed snapshot. The separate `diagnose` command reports both identities and reruns the proofs and oracle comparisons for changes. Preserve the actual output file to recover its precise identity. Searching again can produce another program.
+
+```sh
+python -m bench.probe_aliases research/055-intervals.csv
+python3 -m bench.probe_aliases ../intervals.csv --collect
+cmp ../intervals.csv research/055-intervals.csv
+# On Linux use the Linux records. On Windows use the corresponding windows files.
+for id in 055 055-046 055-051; do
+    python -m bench.defaults --study "$id" diagnose "research/$id-linux.json"
+done
+```

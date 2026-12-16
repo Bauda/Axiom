@@ -149,3 +149,7 @@ Offer `module suggest --hint` as a read-only comparison. Preserve choice numberi
 ## 2026-12-16 · Use direct SMT to find rare transitions
 
 [055](research/055-results.md) met the proposal, latency, coverage and leave-one-project-out requirements on both systems. The early universal fit used fewer proposals but took longer. Choose direct SMT for optional adjacent-input questions when all initial answers agree. Replay the witnesses. Preserve verification, fallback and the shared deadline. Keep the two alternatives as research controls.
+
+## 2026-12-16 · Separate source replay from migration correctness
+
+The integrated `--defaults` strategy reports `defaults/direct`. Repeated fits can choose different equally legal settings. [All 32 nearby interval choices](research/055-results.md#integration-and-the-exact-replay-failure) were checked after an exact replay stopped. Preserve the artifact and its identity. Keep strict replay and report any equivalences separately. Never let a probe authorize a change.

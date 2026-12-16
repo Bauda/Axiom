@@ -380,10 +380,10 @@ def retire(
     if type(defaults) is not bool or (defaults and method != "adaptive"):
         raise Fault("usage", expected="one migration strategy")
     if defaults:
-        from .defaults import Fallback
+        from .neighbors import Direct
 
         return publish(
-            Fallback(doc, old, library, destination, "defaults/fallback", timeout_ms), output
+            Direct(doc, old, library, destination, "defaults/direct", timeout_ms), output
         )
     if method not in METHODS:
         raise Fault("usage", expected="migration strategy")

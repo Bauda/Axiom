@@ -39,7 +39,7 @@ Try these commands from the repository root. Add `--json` last for structured ou
 | [Resolve an ambiguity](spec/modules.md#choose-between-calls) | `axc module suggest examples/rows.axm view.limit examples/rows.json` lists verified calls that pass the examples and inputs that tell them apart. |
 | [Check a refactor](research/042-results.md) | `axc module compare examples/parcel.axm examples/parcel-refactor.axm` proves that two shipping calculations with different helpers produce the same entry results. |
 | [Remove a dependency](research/043-results.md) | `axc module retire examples/points.axm loyalty --using points --as bridge` constructs replacements and checks every surviving routine. |
-| [Supply new settings](research/051-results.md) | `axc module retire examples/timer.axm old --using new --as bridge --defaults` infers the cutoff of 900,000 milliseconds from the old duration check. |
+| [Supply new settings](research/055-results.md) | `axc module retire examples/timer.axm old --using new --as bridge --defaults` infers the cutoff of 900,000 milliseconds from the old duration check. |
 
 The [scalar language](spec/scalars.md) checks fixed-width arithmetic and explicit contracts. [Modules](spec/modules.md) add typed calls and bounded tail recursion. [Workspaces](spec/workspaces.md) keep immutable definitions, audited revisions and rollback. [Editing sessions](spec/sessions.md) expose scoped operations to an agent. A proved change can still miss a requirement that was never specified.
 

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "entry": "client.pause",
+  "bindings": {
+    "old.quiet": "def quiet second:u32 -> bool effects pure body and gt second 47699 lt second 48600",
+    "new.inside": "def inside left:u32 value:u32 right:u32 -> bool effects pure pre le left right body and le left value le value right",
+    "client.pause": {
+      "signature": "def pause second:u32 -> bool effects pure",
+      "let": [["answer", "old.quiet", "second"]],
+      "body": "answer"
+    }
+  }
+}

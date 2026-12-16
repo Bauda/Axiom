@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev32"
+PREVIOUS = "0.1.0.dev33"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -43,6 +43,7 @@ VERSIONS = (
     "0.1.0.dev29",
     "0.1.0.dev30",
     "0.1.0.dev31",
+    "0.1.0.dev32",
     PREVIOUS,
     VERSION,
 )
@@ -317,12 +318,19 @@ def migration(since):
             ),
             *(
                 [
-                    "Module retirement with --defaults tries universal settings on exhaustion within the same budget. Expect strategy defaults/fallback and read restarted in each endpoint's search counters. See recipe.defaults."
+                    "Module retirement with --defaults tries universal settings on exhaustion within the same budget. Read restarted in each endpoint's search counters. See recipe.defaults."
                 ]
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev32")
                 else []
             ),
-            "Module suggest accepts optional --hint TEXT to score existing verified choices by name and call overlap. Read advice.best and check the behavior before connecting. Hints never write or run. See recipe.wiring.",
+            *(
+                [
+                    "Module suggest accepts optional --hint TEXT to score existing verified choices by name and call overlap. Read advice.best and check the behavior before connecting. Hints never write or run. See recipe.wiring."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev33")
+                else []
+            ),
+            "In module retire --defaults, expect defaults/direct. If initial outputs agree, the fitter can ask for changing neighbors before proposing settings. Inspect probe_queries, probe_unknown and restarted. Verification remains mandatory. See recipe.defaults.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

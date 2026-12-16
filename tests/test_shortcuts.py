@@ -6,11 +6,12 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from axiom.neighbors import Advisory, Conditional, Direct
 from axiom.retire import publish
 from axiom.verify import z
 from bench.default_cases import API, NEW, OLD
 from bench.defaults import preflight, schedule, shortcuts
-from bench.shortcuts import Advisory, Conditional, Direct, Early, decision
+from bench.shortcuts import Early, decision
 
 
 def project(name):
@@ -77,7 +78,7 @@ class Advice(unittest.TestCase):
     def test_early_and_direct_timeout(self):
         c = project("calendar")
         for method in (Early, Direct):
-            with patch("bench.window_controls.PROBE_MS", 0):
+            with patch("axiom.neighbors.PROBE_MS", 0):
                 result = migrate(c, method)
                 self.assertEqual(result["status"], "proved", result)
                 stats = result["search"][c.old_name]

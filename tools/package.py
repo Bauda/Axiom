@@ -169,6 +169,19 @@ def smoke(source, cwd, python, axc, *, minimal=False):
         "new-timer.axm",
     )
     require(saved.get("saved") and saved["verified"] == 3, "settings migration")
+    require(saved.get("strategy") == "defaults/direct", "settings strategy")
+    (cwd / "window.axm").write_bytes(source["examples/window.axm"])
+    quiet = cli(
+        "module", "retire", "window.axm", "old", "--using", "new", "--as", "bridge", "--defaults"
+    )
+    require(
+        quiet["status"] == "proved" and quiet["search"]["old.quiet"]["probe_queries"] == 2,
+        "neighboring results",
+    )
+    require(
+        quiet["adapters"]["bridge.quiet"]["let"][0][2:] == ["47700", "second", "48599"],
+        "quiet interval",
+    )
     require(
         cli("module", "compare", "timer.axm", "new-timer.axm")["status"] == "proved",
         "timer comparison",

@@ -391,31 +391,64 @@ def report(runs, records, study=INITIAL):
     return result
 
 
-def replay(path, study=INITIAL):
+def compare_settings(case, layout, recorded, actual):
+    """Diagnose a different snapshot. A changed identity always remains visible."""
+    from axiom.modules import execute
+
+    old, new = (resolve(reviewed(case, layout, value["adapters"])) for value in (recorded, actual))
+    if old.snapshot != recorded["after"] or new.snapshot != actual["snapshot"]:
+        raise ValueError("unreproducible change")
+    if set(old.order) != set(new.order):
+        raise ValueError("changed bindings")
+    for item in (old, new):
+        if Engine().verify(item)["status"] != "proved":
+            raise ValueError("unverified change")
+    relation = Relation(old, new, 12000, "callers")
+    for name in old.order:
+        if relation.run(name, name)["status"] != "proved":
+            raise ValueError("different results")
+    checks = 0
+    for name, tests in case.tables(NEW).items():
+        for xs, y in tests:
+            v = execute(new, xs, name)
+            if type(v) is not type(y) or v != y:
+                raise ValueError("oracle mismatch")
+            checks += 1
+    return dict(
+        case=case.name, layout=layout, recorded=old.snapshot, actual=new.snapshot, checks=checks
+    )
+
+
+def replay(path, study=INITIAL, *, diagnose=False):
     """Check the shipped path against the selected trial, including failures."""
     rows = json.loads(path.read_bytes())
     validate(rows, study)
     after = []
-    selected = "boundary" if study is INITIAL else "fallback"
+    differences = []
+    current = study.label == "055" or set(study.methods) == {"direct"}
+    selected = "direct" if current else "boundary" if study is INITIAL else "fallback"
     for (case, layout, method), row in zip(schedule(study), rows, strict=True):
         if method != selected:
             continue
-        if study is INITIAL:
-            # Preserve the dev31 control for reproduction of the earlier evidence.
+        if current:
+            outcome = retire(case.document(layout), OLD, API, NEW, defaults=True)
+            if outcome.get("strategy") != "defaults/direct":
+                raise ValueError("unexpected strategy")
+        else:
+            # Keep dev31 and dev32 strategies available for historical replays.
             job = study.methods[method](
-                case.document(layout), OLD, API, NEW, "defaults/boundary", TIMEOUT
+                case.document(layout), OLD, API, NEW, "defaults/" + method, TIMEOUT
             )
             outcome = publish(job, None)
-        else:
-            outcome = retire(case.document(layout), OLD, API, NEW, defaults=True)
-        if (row["status"], row["code"], row["after"]) != (
-            outcome["status"],
-            outcome.get("code", ""),
-            outcome.get("snapshot"),
-        ):
-            raise ValueError(f"{case.name}/{layout} changed")
-        after.append(row["after"])
+        if (row["status"], row["code"]) != (outcome["status"], outcome.get("code", "")):
+            raise ValueError(f"{case.name}/{layout} outcome changed")
+        if row["after"] != outcome.get("snapshot"):
+            if not diagnose or row["status"] != "proved":
+                raise ValueError(f"{case.name}/{layout} identity changed")
+            differences.append(compare_settings(case, layout, row, outcome))
+        after.append(outcome.get("snapshot"))
     return dict(
+        **(dict(identical=not differences, differences=differences) if diagnose else {}),
         replayed=len(after),
         completed=sum(k is not None for k in after),
         digest=digest(study.label + "-replay", after),
@@ -429,7 +462,7 @@ def main():
         choices=("046", "051", "051-prior", "052", "055", "055-046", "055-051"),
         default="046",
     )
-    parser.add_argument("op", choices=("collect", "native", "report", "replay"))
+    parser.add_argument("op", choices=("collect", "native", "report", "replay", "diagnose"))
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
     study = {
@@ -442,10 +475,10 @@ def main():
         "055-051": confirm(windows()),
     }[args.study]
     preflight(study)
-    if args.op == "replay":
+    if args.op in ("replay", "diagnose"):
         if len(args.paths) != 1:
             parser.error("supply one capture")
-        print(json.dumps(replay(args.paths[0], study)))
+        print(json.dumps(replay(args.paths[0], study, diagnose=args.op == "diagnose")))
         return
     if args.op == "collect":
         if len(args.paths) != 1:

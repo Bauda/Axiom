@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from axiom.defaults import Fallback
-from axiom.retire import publish, retire
+from axiom.retire import publish
 from axiom.verify import z
 from bench.default_cases import API, NEW, OLD
 from bench.defaults import preflight, schedule, windows
@@ -36,7 +36,7 @@ class Witnesses(unittest.TestCase):
     def test_retry_after_exhausting_samples(self):
         c = project("calendar")
         path = c.document("reversed")
-        proof = retire(path, OLD, API, NEW, defaults=True)
+        proof = publish(Fallback(path, OLD, API, NEW, "defaults/fallback", 12000), None)
         self.assertEqual(proof["status"], "proved", proof)
         self.assertEqual(proof["strategy"], "defaults/fallback")
         stats = proof["search"][c.old_name]
@@ -124,7 +124,7 @@ class Witnesses(unittest.TestCase):
                 normal = migrate(c, method)
                 self.assertEqual(normal["status"], "proved", normal)
                 self.assertEqual(normal["search"][c.old_name]["probe_queries"], 1)
-                with patch("bench.window_controls.PROBE_MS", 0):
+                with patch("axiom.neighbors.PROBE_MS", 0):
                     result = migrate(c, method)
                 self.assertEqual(result["status"], "proved", result)
                 stats = result["search"][c.old_name]
@@ -142,7 +142,7 @@ class Witnesses(unittest.TestCase):
         # formula. A timeout need not imply there is no changing neighbor.
         trial = Record(c.document("reversed"), OLD, API, NEW, "test", 12000)
         with (
-            patch("bench.window_controls.PROBE_MS", 0),
+            patch("axiom.neighbors.PROBE_MS", 0),
             patch("axiom.defaults.shapes", return_value=[]),
         ):
             result = publish(trial, None)

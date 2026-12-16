@@ -192,5 +192,17 @@ class Settings(unittest.TestCase):
         )
         result = change(doc)
         self.assertEqual(result["status"], "proved", result)
-        self.assertGreater(result["search"]["old.overdue"]["differences"], 0)
-        self.assertEqual(result["adapters"]["bridge.overdue"]["let"][0][2:], ["n", "1199", "4299"])
+        stats = result["search"]["old.overdue"]
+        self.assertEqual(stats["probe_queries"], 2)
+        self.assertEqual(stats["differences"], 0)
+        expected = ["n", "1199", "4299"]
+        self.assertEqual(result["adapters"]["bridge.overdue"]["let"][0][2:], expected)
+        # With no time to ask for a neighbor the original path must still refine
+        # rejected proposals and independently find both bounds.
+        with patch("axiom.neighbors.PROBE_MS", 0):
+            fallback = change(doc)
+        self.assertEqual(fallback["status"], "proved", fallback)
+        stats = fallback["search"]["old.overdue"]
+        self.assertEqual(stats["probe_unknown"], 1)
+        self.assertGreater(stats["differences"], 0)
+        self.assertEqual(fallback["adapters"]["bridge.overdue"]["let"][0][2:], expected)
