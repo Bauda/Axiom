@@ -40,3 +40,16 @@ Grade in a separate process after validating the complete manifest, event histor
 The **primary comparison is Guided minus ordinary Rust**, the stronger direct conventional arm in 035. Compare all arms on the same 40 requests, retaining all seeds, both changes and all arms within each project. Resample four projects with replacement per family, 10,000 paired draws with seed 560921. Report percentile 95% intervals for differences in success rates and ratios of tokens and active seconds per success. Report per-family rates, median, p95, failure stages, regressions, successes at each achieved budget and how frequently a correct answer was available. Treat a zero-success denominator as unbounded.
 
 Require a lead of at least five observed percentage points with a positive lower bound over Rust and no observed increase in tokens or active seconds per success to advance this policy. Also compare to ordinary Python, menu, calls, first, literal, expanded, Axiom draft and dynamic. If Dynamic is competitive, attribute the improvement to transferable search assistance. Require a positive lower bound over both ordinary Python and Dynamic before attributing an advantage specifically to the Axiom implementation. Report any tradeoff even if the primary test passes. No secondary result can rescue a failed primary test. This pilot cannot establish general language superiority or an advantage over a hosted frontier model.
+
+## Admission and reproduction
+
+The [40 requests](056-public.json) and [admission table](056-admission.csv) are fixed before generating assistance. The 20 initial programs and 40 revisions agreed with the independent formulas on all 90,570 inputs in each of four execution paths. The revisions require 29,780 changed and 30,600 preserved results. The [40 deliberate errors](../eval/sketches/mutations.py) also executed consistently across all four paths. They disagreed with the target on 13,526 of 60,380 inputs. All 40 would fail complete grading, but **26 passed both examples**. The admission checks use the entire domain, including the two public cases.
+
+Use the [Linux evaluator](../eval/README.md) with the pinned tools. Choose new output paths. The first command is independent of candidate generation. The second uses only public project materials. The Python enumerator samples without replacement using seed 560929 after placing the two public inputs first.
+
+```sh
+python3 -m eval.sketches.admission ../requests.json ../admission.csv
+cmp ../requests.json research/056-public.json
+cmp ../admission.csv research/056-admission.csv
+python3 -m eval.sketches.prepare ../menus.json
+```
