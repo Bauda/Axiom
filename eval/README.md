@@ -58,3 +58,7 @@ The [014 diagnostic replay](../research/021-replay.md) checks all original recei
 ## Hosted comparisons
 
 [Provider adapters and spend controls](frontier/README.md) include an offline [power and price scenario](../research/025-planning.md). Use `python -m eval.frontier.plan power` and `python -m eval.frontier.plan plan`. Neither command can transmit a task. Live billing and frontier outcomes are unmeasured.
+
+## Independent agent language
+
+The [Marv control](marv/README.md) builds a pure policy transition in a separate Linux namespace. Its [equivalence gate](../research/030-marv.md) covers the initial 020 applications and all 40 reference changes.

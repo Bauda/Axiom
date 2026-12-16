@@ -72,3 +72,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [028 binary performance](028-results.md) reduced large repeated sort time from 2.708× to 0.409× and 0.375× idiomatic Rust. Large wide grouping RSS fell from 1.397× to 0.795×. Both 40-round runs met aggregate targets on this host. One workload remained noisy.
 
 [029 path-based guard repair](029-results.md) put correct edits first on 26 of the same 40 requests, up from 18. Six choices covered 38. The paired first-choice change was +20.0 percentage points [7.5, 35.0]. On the larger service examples coverage fell from 10/10 to 6/10, so `--local` remains available. These are compiler results without model selection.
+
+[030 Marv](030-marv.md) matched all 102,520 independently specified transitions in the 020 corpus, including the original versions. This covers the control adapter only.
