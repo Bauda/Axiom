@@ -114,3 +114,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [052](052-results.md) tested sparse migrations on known projects. Advisory SMT probes used 64 versus 281 proposals on Windows and 63 versus 257 on Linux. All 48 attempts completed on each system. Fallback timed out once on Linux. The full-sample times depend heavily on one difficult project.
 
 [053](053-results.md) reuses the known 035 tasks. Primary Axiom call hints solved 33/120 versus 31 with review, +1.67 points [−11.67, +13.33]. Secondary Python hints solved 45 for 2,592 tokens and 21.36 reconstructed seconds per pass. The difference from review was +11.67 [−7.50, +28.33]. The smaller search tied the total and the larger pool reached seven otherwise inaccessible passes. Fresh replication pending.
+
+[055](055-results.md) tested 30 new migrations in two layouts. Advisory neighboring-input probes with direct SMT proved all 60 on both systems versus 57 and 58. Proposal ratios were 0.350 [0.168, 0.604] and 0.345 [0.173, 0.593]. All 96 earlier layouts passed on each system. Across these checks the interpreter and native code each matched 5,005,614 results.

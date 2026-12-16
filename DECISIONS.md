@@ -145,3 +145,7 @@ Replaying first visible answers in [053](research/053-results.md) gave 33/120 wi
 ## 2026-12-16 · Keep the short menu intact
 
 Offer `module suggest --hint` as a read-only comparison. Preserve choice numbering and behavior questions. Show ties and abstain on zero overlap. All [360 earlier decisions](research/053-results.md#installed-integration-check) reproduced with the original first-option fallback. A higher score cannot approve or save a change.
+
+## 2026-12-16 · Use direct SMT to find rare transitions
+
+[055](research/055-results.md) met the proposal, latency, coverage and leave-one-project-out requirements on both systems. The early universal fit used fewer proposals but took longer. Choose direct SMT for optional adjacent-input questions when all initial answers agree. Replay the witnesses. Preserve verification, fallback and the shared deadline. Keep the two alternatives as research controls.

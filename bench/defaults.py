@@ -82,6 +82,17 @@ def probes():
     return Study("055", new, METHODS, 550809, 550811, frozen, windows().work)
 
 
+def confirm(study):
+    """Run the 055 choice on an older inventory without sampling or changing admissions."""
+    selected = probes()
+    return replace(
+        study,
+        methods={"direct": selected.methods["direct"]},
+        seed=selected.seed,
+        work=selected.work,
+    )
+
+
 def prior():
     """Recheck the 051 quality leader on all earlier tasks with the original identity."""
     study = windows()
@@ -413,7 +424,11 @@ def replay(path, study=INITIAL):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=("046", "051", "051-prior", "052", "055"), default="046")
+    parser.add_argument(
+        "--study",
+        choices=("046", "051", "051-prior", "052", "055", "055-046", "055-051"),
+        default="046",
+    )
     parser.add_argument("op", choices=("collect", "native", "report", "replay"))
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
@@ -423,6 +438,8 @@ def main():
         "051-prior": prior(),
         "052": shortcuts(),
         "055": probes(),
+        "055-046": confirm(INITIAL),
+        "055-051": confirm(windows()),
     }[args.study]
     preflight(study)
     if args.op == "replay":

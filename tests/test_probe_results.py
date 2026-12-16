@@ -3,7 +3,7 @@
 import unittest
 from dataclasses import replace
 
-from bench.defaults import preflight, probes, schedule
+from bench.defaults import INITIAL, confirm, preflight, probes, schedule, windows
 from bench.probe_admission import admitted
 from bench.probe_cases import CASES, GROUPS
 from bench.probe_results import conditions, preferred
@@ -22,6 +22,18 @@ def accept(rows, *, lost=(), high=0.90):
 
 
 class RareCases(unittest.TestCase):
+    def test_confirmation_retains_entire_earlier_inventory(self):
+        for study in (INITIAL, windows()):
+            rerun = confirm(study)
+            preflight(rerun)
+            self.assertEqual(list(rerun.methods), ["direct"])
+            self.assertIs(rerun.methods["direct"], probes().methods["direct"])
+            self.assertEqual(len(schedule(rerun)), 48)
+            self.assertEqual(
+                {(c.name, k) for c, k, _ in schedule(rerun)},
+                {(c.name, k) for c, k, _ in schedule(study)},
+            )
+
     def test_inventory_and_freeze(self):
         spec = probes()
         self.assertEqual(len(schedule(spec)), 240)
