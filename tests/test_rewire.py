@@ -153,8 +153,8 @@ class Interaction(unittest.TestCase):
 
         with (
             tempfile.TemporaryDirectory() as work,
-            patch("eval.rewire.run.model_action", ask),
-            patch("eval.rewire.run.peak_rss", return_value=None),
+            patch("eval.interactive.model_action", ask),
+            patch("eval.interactive.peak_rss", return_value=None),
         ):
             path = Path(work)
             client = type("TestClient", (), dict(pid=1))()

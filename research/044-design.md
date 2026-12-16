@@ -61,3 +61,37 @@ cmp ../admit.csv research/044-admission.csv
 ```
 
 The public task file SHA-256 is `1090521af70c59729259e9e0fd1ddc7e5ab1c4fa91d355e2adb070364ecb59be`. The admission file SHA-256 is `c680d5894ceea366646d2cc1700120cc4510f7e8b741cbb18dc069ebe81f340a`.
+
+## Migration results before the agent trial
+
+We published the [eligible projects at 0626757](https://github.com/Bauda/Axiom/commit/0626757426a6f47340c7c063e0c8a3675e518166) before running either search. Both approaches solved 40/40 and produced identical pairs of adapter expressions in all 40 cases. Each pair of changes to a project reuses the same old program. The result represents 20 different migration problems.
+
+| Linux under WSL2 | Total terms | Median terms per task | Total time | Median time | Solver calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Direct Python tables](../eval/upgrade/dynamic.py) | 1,818 | 31 | 1.607 s | 40.1 ms | 0 |
+| [Verified Axiom migration](../axiom/retire.py) | 2,373 | 36.5 | 11.073 s | 271.7 ms | 5,178 |
+
+The direct Python method was faster on this small domain. The Axiom method spent 8.185 s in solver queries and repeated the same choices and term counts on Windows. The measurements include program setup for each search. We alternated search order and used the compiler from [dev27](https://github.com/Bauda/Axiom/commit/33ed58c4259fc317bf56b2630683ce6ab1eb153d). The Linux capture ran during an independent model experiment, so these are the charges for this study, with no isolated timing claim. Both methods have access to the full old behavior. Any additional quality difference between compact and dynamic must arise after adapter selection.
+
+[Per-task assistance](044-automation.json) · [Generation](../eval/upgrade/prepare.py) · [Model controller](../eval/upgrade/dialogue.py) · [Checker](../eval/upgrade/tools.py) · [Analysis](../eval/upgrade/report.py)
+
+## Scoring and replication
+
+A model reply can fill or replace any subset of the editable slots. Each expression is a single ASCII line up to 1,024 characters. Retain the latest values for unchanged slots. Require one to 32 library calls for each adapter. Give all editors up to four turns with the next integer seed on each retry. Count a malformed submission as an edit. When a reply is malformed the public check fails, the previous editable values survive for repair, and the final failed submission cannot be replaced with an earlier one. We use the same local sampler profile and 768-token combined generation cap for every call. The reasoning budget is 512 within that cap. Visible tokens are retokenized separately.
+
+Charge each attempt its full recorded assistance time where applicable, the active dialogue including intermediate receipts and public feedback, and the mandatory grade on any public success. The session startup, claim, final archive write, judge startup and one-time fixture construction are outside that duration. Record all rejections and actual time spent on failures. Also show the average with each failure assigned the full 90 seconds. Time spent in solver calls is a subset of other stages. Text byte totals count UTF-8 message bodies, final answer bodies and checker details separately. A prompt includes any repeated public feedback. For transfers use the original preparation and dialogue, substituting the Python check time for the Axiom grade. No transfer can change a primary outcome. A transfer match requires the same archive and all 512 client outputs. Report transfers that would pass even though Axiom rejected the code. A missed change is a wrong result on a required change. A regression is a wrong result where the original should still work. Count those outputs only for full executions.
+
+The checked order digest is `ac85482f67f94eada44020fd502347a70f9c377fc7199acf599a9916cdfc52b5`. The source digest is `5e05b5d880db6b2aa3da70b2facc8825fd7905d585873c066515dc7d16753bf0`. Both hosts reproduced them. Search decisions have digest `3caa57ea49106f67c68f253390540830cc6155cc6a100d19d06ee53d72a100bd`. Use the first revision containing these digests and run from its root. Generating new assistance checks the decisions. A replication of the agent comparison uses the committed assistance including timing charges.
+
+```sh
+python3 -m eval.upgrade.prepare ../help.json
+python -m eval.upgrade.run plan
+python -m eval.upgrade.run run SERVER MODEL ../upgrade
+# Only after interruption between sealed attempts
+python -m eval.upgrade.run resume SERVER MODEL ../upgrade
+python3 -m eval.upgrade.grade ../upgrade
+python3 -m eval.upgrade.report ../attempts.csv --trial ../upgrade
+python -m eval.upgrade.report ../attempts.csv
+```
+
+Use the [Linux judge prerequisites](../eval/README.md), Rust 1.90.0 and b13335. The public feedback subprocess and the final judge must report the same environment. To serve a Windows worker, pass `--feedback FILE` to capture or resume with an owner-supplied JSON argument vector launching `python3 -u -m eval.upgrade.feedback` via WSL at the same revision. The model has no access to the command line. Keep all raw trial data in a new private sibling directory. Never retry a claimed attempt. The grader replays every public action and checks the sealed schedule before loading any revised behavior.

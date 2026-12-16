@@ -34,11 +34,11 @@ def contract(path):
     return digest("public-feedback", [sha(path), {p.as_posix(): sha(p) for p in sorted(files)}])
 
 
-def serve(path):
+def serve(path, *, lookup=rows, verify=check, identity=contract):
     if sys.platform != "linux":
         raise RuntimeError("Linux isolation required")
-    tasks = rows(path)
-    send({"handshake": contract(path), "environment": grade_environment()})
+    tasks = lookup(path)
+    send({"handshake": identity(path), "environment": grade_environment()})
     for i, line in enumerate(sys.stdin.buffer):
         if len(line) > MAX_MESSAGE:
             raise ValueError("request size")
@@ -49,19 +49,19 @@ def serve(path):
             or data["lang"] not in LANGS
         ):
             raise ValueError("invalid public request")
-        reply = check(tasks[data["task"]], data["lang"], data["text"])
+        reply = verify(tasks[data["task"]], data["lang"], data["text"])
         send(dict(serial=i, reply=reply))
 
 
 class Client:
-    def __init__(self, process, path):
+    def __init__(self, process, path, identity=contract):
         self.process = process
         self.serial = 0
         self.messages = queue.Queue()
         self.thread = threading.Thread(target=self.pump, daemon=True)
         self.thread.start()
         self.hello = self.receive(40)
-        if self.hello["handshake"] != contract(path):
+        if self.hello["handshake"] != identity(path):
             raise ValueError("public tool version mismatch")
 
     def pump(self):
@@ -95,9 +95,9 @@ class Client:
         return {**result["reply"], "wall": time.monotonic() - started}
 
 
-def launch(config):
+def launch(config, module="eval.rewire.feedback"):
     if config is None:
-        return [sys.executable, "-u", "-m", "eval.rewire.feedback"]
+        return [sys.executable, "-u", "-m", module]
     command = json.loads(config.read_bytes())
     if (
         not isinstance(command, list)
@@ -109,16 +109,16 @@ def launch(config):
 
 
 @contextlib.contextmanager
-def bridge(config=None, path=PUBLIC):
+def bridge(config=None, path=PUBLIC, *, identity=contract, module="eval.rewire.feedback"):
     """The owner supplies a fixed command. No model input can reach its arguments."""
     with subprocess.Popen(
-        launch(config),
+        launch(config, module),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as proc:
         try:
-            yield Client(proc, path)
+            yield Client(proc, path, identity)
         finally:
             proc.stdin.close()
             try:

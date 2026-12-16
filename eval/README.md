@@ -74,3 +74,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 ## Replaying direct edits
 
 [037](../research/037-results.md) checks absolute distances on 360 archived responses with a new compiler. [038](../research/038-results.md) tests whether an unverified expression can predict which of several safe edits was intended. Run `python -m eval.drafts.report research/038-scores.csv` to audit the fixed decisions. Both are known-answer diagnostics.
+
+## Feature changes during migration
+
+[Study 044](../research/044-design.md) compares preparing two adapters automatically with asking the same local model to edit all three functions. Run `python -m eval.upgrade.run plan` from the frozen source tree. Public feedback includes compatibility checks and two feature examples. Each full grade requires both the old interface and the new behavior. Exhaustive Python search is a separate control.
