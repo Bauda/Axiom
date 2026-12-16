@@ -213,10 +213,20 @@ class Wiring(Search):
         return result
 
 
-def suggest(doc, name, examples, *, method="mixed", timeout_ms=6000):
+def suggest(doc, name, examples, *, method="mixed", timeout_ms=6000, hint=None):
     if examples is None:
         raise Fault("example_conflict", expected="examples")
-    result = Wiring(doc, name, examples, None, method, timeout_ms).run()
+    if hint is not None:
+        from .hints import validate
+
+        validate(hint)
+    work = Wiring(doc, name, examples, None, method, timeout_ms)
+    result = work.run()
+    if hint is not None and result["status"] == "suggested":
+        from .hints import advice
+
+        names = [k for k in work.module.units if k not in work.excluded]
+        result["advice"] = advice(work.goal.names, names, result["options"], hint)
     return {**result, "method": method}
 
 

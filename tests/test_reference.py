@@ -231,6 +231,10 @@ class Reference(unittest.TestCase):
         self.assertEqual(set(answers), {4, min(20, tree["args"][0])})
         selected = result["options"][answers[4] - 1]
         self.assertEqual(selected["expression"], card["expression"])
+        guided = dispatch(["module", "suggest", src, name, cases, "--hint", card["hint"]])
+        self.assertEqual(guided["options"], result["options"])
+        self.assertEqual(guided["advice"]["best"], [selected["choice"]])
+        self.assertEqual(guided["advice"]["preferred"], selected["choice"])
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "new.axm"
             saved = dispatch(

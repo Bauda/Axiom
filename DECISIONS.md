@@ -141,3 +141,7 @@ The [candidate installation study](research/054-results.md) found 15 wrong guide
 ## 2026-12-16 · Treat a draft as evidence of intended calls
 
 Replaying first visible answers in [053](research/053-results.md) gave 33/120 with Axiom call hints, below the registered threshold. Python and Rust hints met the development criteria for a fresh test. The shorter Python menu tied the expanded search at 45, losing seven and gaining seven. Keep hint use explicit, verify the returned expression independently and test equivalent conventional help before attributing any gain to the language.
+
+## 2026-12-16 · Keep the short menu intact
+
+Offer `module suggest --hint` as a read-only comparison. Preserve choice numbering and behavior questions. Show ties and abstain on zero overlap. All [360 earlier decisions](research/053-results.md#installed-integration-check) reproduced with the original first-option fallback. A higher score cannot approve or save a change.

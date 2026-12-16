@@ -118,11 +118,11 @@ def command(args, argument):
             from .compose import compose
 
             return compose(document(path), name, args[-1] if len(args) == 5 else None)
-        case ["suggest", path, name, examples]:
+        case ["suggest", path, name, examples] | ["suggest", path, name, examples, "--hint", _]:
             from .wiring import suggest
 
             rows = read_examples(examples, path)
-            return suggest(document(path), name, rows)
+            return suggest(document(path), name, rows, hint=args[-1] if len(args) == 6 else None)
         case ["connect", path, name, expression, *rest]:
             from .wiring import connect
 

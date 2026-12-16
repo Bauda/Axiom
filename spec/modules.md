@@ -193,6 +193,20 @@ Start at `decision.tree`. A `choice` refers to the same numbered option. Otherwi
 
 Only real inputs and real execution results can become questions. For each group of options the planner evaluates every input partition with at least two different results. Its cost is the group size plus the sum of child costs. Singletons cost zero. Choose the smallest cost, breaking ties by maximum depth, sum of absolute input values and argument order. This minimizes expected questions under a uniform prior over the menu. `sum_depth` gives the total over all choices and `max_depth` the worst case.
 
+### Read a rough draft
+
+```sh
+axc module suggest examples/rows.axm view.limit examples/rows.json --hint "return compact(n" --json
+```
+
+A hint supplies text for comparison **after** the ordinary menu has been verified. This example favors `size.compact(n)` even with the missing closing parenthesis. The output retains the original option numbers and decision tree. A hint cannot introduce a choice, validate an input, alter a binding, grant access or apply an edit. The tool never executes or imports the text. Leave it out to get the existing response without the `advice` field. Limit the hint to 4,096 characters. As with other command arguments, avoid passing private content on shared systems.
+
+A bounded reader recognizes target input names and eligible library names. A function can be qualified with dots or double colons, or shortened to a unique last component. A call spelling takes function precedence over a similarly named input. Parentheses provide evidence for an apparent connection from a call to a nested call or input. Unrecognized calls interrupt that association. The scan stops at 256 recognized names or a nesting attempt beyond 64. Unknown text may still contain recognized names. Argument positions and repeated occurrences are ignored. There is no claim of equivalence or confidence.
+
+The comparison uses a set of names and directed pairs for each expression. `advice.weights` reports the intersection size `matched` and sum of set sizes `combined` for each choice. Order by descending `2 × matched / combined` with zero for empty sets and original order on ties. Read `advice.order` for that ranking, `best` for all choices at the highest positive score and `preferred` for the first of them. With no overlap `best` is empty and `preferred` is null. A match can involve just an input parameter. Check behavior even for a unique match.
+
+This ships the [short menu rule](../research/053-results.md). It can rank only choices in the menu. A separate experimental search explored more expressions. Both lost working solutions on some tasks.
+
 ### Explicit selection
 
 `axc module connect FILE NAME EXPR [--examples CASES] [-o NEW_PATH]` accepts a parameter or a named call on zero or more such expressions. Use parentheses for calls, commas for separators and exact parameter types. Example expressions are `n`, `palette.default_color()` and `tiles.pixels(tiles.pad(n))`. The limit is 4,096 characters and 32 call occurrences. No literals, operators, arbitrary code, extra bindings or external names are allowed. Repeated subtrees are bound once. The caller can supply its own expression.

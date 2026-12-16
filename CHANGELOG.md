@@ -1,5 +1,9 @@
 # History
 
+## 0.1.0.dev33 · Development · 16 December 2026
+
+- `axc module suggest ... --hint TEXT` adds [read-only advice](spec/modules.md#read-a-rough-draft) to the existing list. The hint is never executed. Review the decision tree and call `module connect` explicitly. Omitting the flag preserves the earlier output. The [evaluation](research/053-results.md) reused tasks, with mixed results.
+
 ## 0.1.0.dev32 · Development · 16 December 2026
 
 - `axc module retire ... --defaults` can [retry with a quantified search](spec/modules.md#infer-new-settings) within its existing budget. The strategy label changes from `defaults/boundary` to `defaults/fallback`. Existing source remains valid. Revalidate before publishing and rebuild native objects.

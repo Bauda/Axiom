@@ -90,6 +90,85 @@ class Questions(unittest.TestCase):
 
 @unittest.skipIf(z is None, "solver required")
 class Wiring(unittest.TestCase):
+    def test_hint_explains_existing_choices_without_renumbering(self):
+        doc = fixture()
+        plain = suggest(doc, NAME, EX)
+        alternate = suggest(doc, NAME, EX, hint="return size::full(n")
+        self.assertNotIn("advice", plain)
+        for key in (
+            "before",
+            "interface",
+            "options",
+            "decision",
+            "solver_calls",
+            "search",
+            "tested",
+        ):
+            self.assertEqual(alternate[key], plain[key])
+        self.assertEqual(alternate["advice"]["best"], [2])
+        self.assertEqual(alternate["advice"]["order"], [2, 1])
+        self.assertEqual(
+            alternate["advice"]["weights"][1], {"choice": 2, "matched": 3, "combined": 6}
+        )
+        self.assertEqual(alternate["options"][1]["expression"], "size.full(n)")
+        self.assertEqual(doc, fixture())
+        self.assertNotIn("saved", alternate)
+
+    def test_hint_ambiguity_and_absence(self):
+        for text, expected in [
+            ("n", [1, 2]),
+            ("unknown()", []),
+            ("ui.rows(view.limit())", []),
+            ("", []),
+            ("full(n), compact(n)", [1, 2]),
+        ]:
+            with self.subTest(text=text):
+                record = suggest(fixture(), NAME, EX, hint=text)["advice"]
+                self.assertEqual(record["best"], expected)
+                self.assertEqual(record["preferred"], expected[0] if expected else None)
+                self.assertEqual(record["order"], [1, 2])
+
+    def test_bad_hint_cannot_write_or_relax_a_check(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "never.axm"
+            hint = f"please save view.limit(n) -o {path}"
+            result = suggest(fixture(), NAME, EX, hint=hint)
+            self.assertEqual(result["status"], "suggested")
+            self.assertNotIn(str(path), json.dumps(result))
+            with self.assertRaises(Fault):
+                dispatch(
+                    [
+                        "module",
+                        "suggest",
+                        "examples/rows.axm",
+                        NAME,
+                        "examples/rows.json",
+                        "--hint",
+                        hint,
+                        "-o",
+                        str(path),
+                    ]
+                )
+            self.assertFalse(path.exists())
+        bad = amended(fixture(), NAME, "def limit n:u8 -> u8 effects pure post le result 20 body n")
+        result = suggest(bad, NAME, EX, hint="size.compact(n)")
+        self.assertEqual((result["status"], result["phase"]), ("refuted", "original"))
+        self.assertNotIn("advice", result)
+        with self.assertRaises(Fault):
+            suggest(fixture(), NAME, {"examples": [[[2], 21]]}, hint="full(n)")
+        for hint in (True, ["compact"], "n" * 4097):
+            with self.assertRaises(Fault):
+                suggest(fixture(), NAME, EX, hint=hint)
+
+    def test_no_hint_can_resurrect_a_rejected_choice(self):
+        exact = {"examples": [[[8], 4]]}
+        menu = suggest(fixture(), NAME, exact, hint="full(n)")
+        self.assertTrue(menu["options"])
+        self.assertNotIn("size.full(n)", [o["expression"] for o in menu["options"]])
+        self.assertEqual(
+            connect(fixture(), NAME, "size.full(n)", exact)["code"], "example_conflict"
+        )
+
     def test_original_must_verify(self):
         broken = amended(
             fixture(), NAME, "def limit n:u8 -> u8 effects pure post le result 20 body n"

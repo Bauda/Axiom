@@ -86,3 +86,11 @@ python3 -m eval.hints.grade "$DECISIONS" "$CSV"
 ```
 
 The original 035 order and recorded receipt chain were checked before selection. The new study should give ordinary Python the same ranking assistance as a separate arm. If it gets the same results, the intervention may transfer across languages. No language or frontier advantage follows from this replay.
+
+## Installed integration check
+
+Development version 0.1.0.dev33 adds [optional hint advice](../spec/modules.md#read-a-rough-draft) over the existing menu. No default changes. The compiler returns the original option IDs, behavior tree, all best matches and a preference for the first positive match in a tie. A command with no recognized overlap returns no preference. The replay control uses its original first option fallback in that case.
+
+The Windows wheel installed in an isolated CPython 3.13 environment reproduced **360/360** short-menu selections from the frozen first replies. There were 310 unique preferences, 46 ties and four no-overlap cases. The checker used the installed dispatcher in-process, keeping private drafts off the command line. In a separate Linux run, every one of the 218 original options was among its own highest matches. All 40 menus and behavior trees stayed identical. These checks establish implementation agreement. They add no new model observations.
+
+Run `python -m eval.hints.recheck` for the public check. With the original private first replies, the optional `--guides FILE` mode also verifies every first-reply selection against the sealed short-menu results.
