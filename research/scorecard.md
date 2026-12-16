@@ -96,3 +96,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [043](043-results.md) used the previous implementation to replace two APIs together across 20 projects with two layouts each. Adaptive search solved 40/40 on each system. Enumerating all trees solved 35 on Windows and 36 on Linux. Both paired intervals against this stronger control include zero. All 3,543,056 results per execution path matched the independent formulas. This comparison involved no model.
 
 [044](044-design.md) migrated both dependencies in all 20 new projects. The conventional exhaustive control chose the same adapters as Axiom and was faster on these byte inputs. The agent comparison includes both methods.
+
+[045](045-hosted.md) adds a budgeted hosted development comparison on the same public migration tasks. Offline checks cover paired allocation, metering, interruption and replay. No hosted request was made. Both the frontier score and the all-in cost ratio remain unmeasured.

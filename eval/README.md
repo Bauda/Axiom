@@ -57,7 +57,7 @@ The [014 diagnostic replay](../research/021-replay.md) checks all original recei
 
 ## Hosted comparisons
 
-[Provider adapters and spend controls](frontier/README.md) include an offline [power and price scenario](../research/025-planning.md). Use `python -m eval.frontier.plan power` and `python -m eval.frontier.plan plan`. Neither command can transmit a task. Live billing and frontier outcomes are unmeasured.
+[Provider adapters and spend controls](frontier/README.md) include an offline [power and price scenario](../research/025-planning.md). Use `python -m eval.frontier.plan power` and `python -m eval.frontier.plan plan`. Neither command can transmit a task. The [044 hosted comparison](../research/045-hosted.md) has its own offline planning command `python -m eval.frontier.campaign plan` and a separate operator-gated runner. Live billing and frontier outcomes are unmeasured.
 
 ## Independent agent language
 

@@ -166,7 +166,19 @@ def reserve(path, budget, slot, request):
     return None
 
 
-def dispatch(path, budget, slot, request, *, approval=None):
+def receipt(path, budget, slot, request):
+    """Recover an existing receipt only. Never reserve or dispatch a new request."""
+    with transaction(path, budget) as db:
+        data = db.execute(
+            "SELECT request,reserved,document,seal,cost FROM claims LEFT JOIN receipts USING(id) WHERE claims.id=?",
+            (slot,),
+        ).fetchone()
+        if data is None or data[:2] != (request.identity, request.reserve) or data[2] is None:
+            raise Blocked("missing or inconsistent paid receipt")
+        return checked_receipt(data[2:], slot, request)
+
+
+def dispatch(path, budget, slot, request, *, approval=None, hard_deadline=False):
     """Trusted owner process only. Neither a prompt nor an environment key authorizes spending."""
     if not budget.ceiling_nanousd or approval != budget.permit(slot, request):
         raise Blocked("explicit paid approval required")
@@ -176,7 +188,12 @@ def dispatch(path, budget, slot, request, *, approval=None):
     # The reservation is already durable. A timeout, malformed meter, lost response,
     # interruption or failed commit leaves it pending. No implicit retry can spend twice.
     start = time.monotonic()
-    answer = providers._post_once(request)
+    if hard_deadline:
+        from .broker import bounded
+
+        answer = bounded(request)
+    else:
+        answer = providers._post_once(request)
     elapsed = time.monotonic() - start
     if elapsed > request.timeout:
         answer.update(status="late", answer="")
