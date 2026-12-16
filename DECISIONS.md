@@ -153,3 +153,7 @@ Offer `module suggest --hint` as a read-only comparison. Preserve choice numberi
 ## 2026-12-16 · Separate source replay from migration correctness
 
 The integrated `--defaults` strategy reports `defaults/direct`. Repeated fits can choose different equally legal settings. [All 32 nearby interval choices](research/055-results.md#integration-and-the-exact-replay-failure) were checked after an exact replay stopped. Preserve the artifact and its identity. Keep strict replay and report any equivalences separately. Never let a probe authorize a change.
+
+## 2026-12-16 · Show the examples before a save
+
+[057](research/057-results.md) selected six Corners examples for a prospective review experiment. Keep these observations optional. Use only checked program behavior. An example generated from the old and edited programs conveys no authority to save and no knowledge of the intended result.
