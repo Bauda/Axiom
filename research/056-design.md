@@ -53,3 +53,26 @@ cmp ../requests.json research/056-public.json
 cmp ../admission.csv research/056-admission.csv
 python3 -m eval.sketches.prepare ../menus.json
 ```
+
+## Frozen assistance and capture
+
+Build assistance from the [admission revision](https://github.com/Bauda/Axiom/tree/2e8549656537896aa50647fc2d1cb606be40c951). The [public menus](056-menus.json) contain 226 expressions per method. There are 213 exact overlaps by task and expression, including 32 identically ordered menus when counting the one jointly empty menu. The nonempty menus agree on their first option in all 39 cases. This makes the independent language control especially important. A gain over editing alone would be consistent with a general search aid.
+
+Preparation on Linux took 9.786 s for Axiom including 3,547 solver queries, and 3.754 s for Python including isolated process startup. A second Linux build reproduced all lists. The Python suggestions passed 226 independent public checks. A Windows build reproduced every Axiom menu. No complete-domain scores for suggestions enter preparation. The text scorer uses the installed dev33 implementation. The menus, including timings, are fixed for the campaign. The public, admission and menu digests are part of the [plan](../eval/sketches/study.py).
+
+Use the frozen runner revision with the [local worker and Linux evaluator](../eval/README.md). Place the trial directory and output outside the checkout. The capture process may run on Windows with `--feedback FILE`, where FILE is a trusted JSON command vector that starts `python3 -u -m eval.sketches.feedback` on Linux in the same revision. Run selection and grading on Linux in that revision.
+
+```sh
+python -m eval.sketches.run plan
+python -m eval.sketches.run run "$SERVER" "$MODEL" "$RUN"
+python3 -m eval.sketches.choose "$RUN"
+python3 -m eval.sketches.grade "$RUN"
+python3 -m eval.sketches.report ../outcomes.csv --trial "$RUN"
+python3 -m eval.sketches.report ../outcomes.csv
+```
+
+Use `resume` in place of the second `run` only for unclaimed attempts. Each physical and derived decision has a stable ID and a first-writer claim. Selection seals the complete roster before the grader may open the target tables. Explicit candidate arithmetic exceptions count against submissions, and an unexplained runner failure or failing control aborts the comparison. The coverage audit grades every option after committing all decisions. It cannot change a choice.
+
+The active timer for a one-turn branch charges through receipt of the original first answer, then includes the new ranking and public check. Shortlist preparation is additional. Expanded search runs afresh within its active time. The grade includes mandatory execution and excludes the additional Python transfer check, which is timed separately. The solver timing breakdown covers live checks, expanded search and final grading. The short menus have total preparation time and query counts only. Capture and grading totals are not estimates of operator labor or wall energy.
+
+Order digest `978dbd3d0baee3a251a6df6ce28249d6e36203f209393e30f6457a355f97b9f8`. Branch digest `c795d8a0271e13fdc475549e6de15155e4eb4f978d089a4fadd55eb8b9052b23`. Source digest `b03cb2e2ff480421c5220a6559a7a43a09457039badaccc188424043f2a86218`.
