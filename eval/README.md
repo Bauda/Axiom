@@ -80,3 +80,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 [Study 044](../research/044-design.md) compares preparing two adapters automatically with asking the same local model to edit all three functions. Run `python -m eval.upgrade.run plan` from the frozen source tree. Public feedback includes compatibility checks and two feature examples. Each full grade requires both the old interface and the new behavior. Exhaustive Python search is a separate control.
 
 [Study 056](../research/056-design.md) pairs each ordinary editor's first visible reply with predetermined assisted edits. An independent Python enumerator gets the same public signatures and examples. Use `python -m eval.sketches.run plan` in the frozen checkout. Run `eval.sketches.choose` after generation and before `eval.sketches.grade`. A partial set of decisions cannot be scored.
+
+## Scoring requests given edits
+
+[Study 061](../research/061-design.md) compares a compiler ranking with the likelihood a local model assigns to the original request given each edit. [Reproduction steps](reader/README.md) cover the offline scorer, the numerical checks and the separate grade process.

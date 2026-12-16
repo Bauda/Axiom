@@ -1,6 +1,6 @@
 # 061 · Ask the local model to read the change backwards
 
-**16 December 2026** · Development design · [Review failures](031-results.md) · [Relative guards](039-results.md) · [Limits of structural scores](059-results.md)
+**16 December 2026** · Development design · [Review failures](031-results.md) · [Relative guards](039-results.md) · [Limits of structural scores](059-results.md) · [Local procedure](../eval/reader/README.md)
 
 The best edit is often in the list. Direct selection lost correct answers in 031. In 039 the compiler's first choice solved 47 of 80 historical policy changes and the correct edit appeared in 76 lists. A better reader could reach some of those other 29. What if the model never had to emit a decision?
 
