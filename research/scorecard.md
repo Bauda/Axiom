@@ -90,3 +90,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [039](039-results.md) evaluated the compiler alone on 80 known changes. Relative comparisons raised six-choice coverage from 63 to 76 (+16.25 points [6.25, 26.25]). First choices rose from 41 to 47 (+7.50 [−1.25, 17.50]). The service test lost a success. The new strategy is opt-in. No model or frontier advantage follows from menu coverage.
 
 [041](041-results.md) resolved 137/137 complete flow proof jobs on Windows and on Linux under WSL2. Direct queries resolved 124 and 130 respectively. Alert verification times were 0.382× [0.348, 0.415] and 0.468× [0.427, 0.514] direct. The 24 rare failures across hosts still required unrestricted queries. The earlier [040](040-results.md) variant failed a diagnostic criterion.
+
+[042](042-results.md) compared 108 verified module refactorings, hidden helper differences and visible changes. Caller reasoning resolved 108 on both hosts, versus 68 on Linux and 67 on Windows with bounded symbolic expansion. The interpreter and isolated native entry points agreed with all 2,592 external table entries.

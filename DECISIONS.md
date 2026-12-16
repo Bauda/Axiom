@@ -93,3 +93,7 @@ In [037](research/037-results.md), recognize a checked familiar distance before 
 ## 2026-12-16 · Keep the most recent rule witness through the postcondition
 
 [040](research/040-results.md) found a feasible input quickly but lost one diagnosis under the simpler control. In [041](research/041-results.md) retain the current assignment for a possible concrete refutation. Check all conditions on the full symbolic query and replay any claimed failure at the identical interpreter location. No successful guarantee can be derived from an example. Restrict preliminary substitutions to the existential part of flow verification and count all query attempts against the original budget.
+
+## 2026-12-16 · Compare the caller before reporting a difference
+
+[042](research/042-results.md) found that checking a repeated dependency once can avoid exhausting symbolic expansion. Prove matching callers by the dependency results and preserve full entry replay for changes. A private implementation difference alone does not establish a regression. The command keeps a fixed comparison budget and refuses certificates for unresolved comparisons.

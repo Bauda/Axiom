@@ -34,6 +34,8 @@ In [the layout draft](examples/layout-gap.axm), a missing function has to provid
 
 When the specification leaves several possibilities, try `axc module suggest examples/rows.axm view.limit examples/rows.json --json`. A view with three rows fits either limit. Should a view with five show four or five? [Choose a result](spec/modules.md#choose-between-calls) and check an explicit edit with `axc module connect`. The [experiment](research/034-results.md) found more correct options without improving the first choice.
 
+For a refactoring, run `axc module compare examples/parcel.axm examples/parcel-refactor.axm`. The two shipping calculations have different helpers but identical entry results. [Read the evidence](research/042-results.md) or run `axc docs get recipe.equivalence` to reproduce a change that slips past both versions' individual contracts.
+
 ## Stateful streams
 
 The [running totals example](examples/flows/totals.axf) decodes UTF-8 records and updates checked per-key state. Run `axc flow build examples/flows/totals.axf -o totals.exe` once. The binary consumes tab-separated records with an LF terminator. This example is portable across PowerShell and a POSIX shell.

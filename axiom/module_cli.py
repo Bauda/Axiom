@@ -118,6 +118,10 @@ def command(args, argument):
                     "usage", expected="module connect FILE NAME EXPR [--examples CASES] [-o NEW]"
                 )
             return connect(document(path), name, expression, rows, output)
+        case ["compare", before, after] if not (before == after == "-"):
+            from .module_relation import compare_modules
+
+            return compare_modules(read(before), read(after))
         case ["verify", path]:
             return report(Engine().verify(read(path)))
         case ["run", path, *values]:
@@ -143,5 +147,5 @@ def command(args, argument):
         case _:
             raise Fault(
                 "usage",
-                expected="module check, verify, run, impact, revise, compose, suggest, connect, build or inspect",
+                expected="module check, verify, run, impact, compare, revise, compose, suggest, connect, build or inspect",
             )

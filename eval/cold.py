@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from axiom.core import Fault, digest
-from axiom.session import decode, encoded
+from axiom.session import MAX_REPLY, decode, encoded
 
 from .installed import Installation, begin, reopen, seed
 from .ledger import claim, get, put, writer
@@ -126,17 +126,31 @@ def prompt_size(client, messages):
     return tokens(client, data["prompt"], True)
 
 
+def installed_doc(ask, **args):
+    """Retry a read once at the exact declared size. Never truncate the reference."""
+    request = {"op": "docs", **args}
+    reply = ask(request)
+    if reply.get("code") == "context_overflow":
+        size = reply.get("required_bytes")
+        if type(size) is not int or not 4096 < size <= MAX_REPLY:
+            raise ValueError("invalid bootstrap size")
+        reply = ask({**request, "budget": size})
+    if "code" in reply:
+        raise ValueError("invalid bootstrap")
+    return reply
+
+
 def packet(ask, arm, upgrade):
     intro = [ask({"op": "hello"})]
     if arm != "help":
-        intro.append(ask({"op": "docs"}))
+        intro.append(installed_doc(ask))
         if upgrade:
-            intro.append(ask({"op": "docs", "action": "changes", "since": OLD}))
+            intro.append(installed_doc(ask, action="changes", since=OLD))
     if arm == "packet":
         ids = ["session." + key for key in intro[0]["operations"]] + [
             "edit." + key for key in intro[0]["modes"]
         ]
-        intro.extend(ask({"op": "docs", "action": "get", "query": key}) for key in ids)
+        intro.extend(installed_doc(ask, action="get", query=key) for key in ids)
     if any("code" in item for item in intro):
         raise ValueError("invalid bootstrap")
     return encoded(intro)
@@ -188,7 +202,7 @@ def converse(client, ask, lesson, arm, state, clock, design=BASELINE):
         screen = ask({"op": "guide", "ref": ref})
         intro = screen["display"]
         if lesson.upgrade:
-            migration = ask({"op": "docs", "action": "changes", "since": OLD})
+            migration = installed_doc(ask, action="changes", since=OLD)
             intro = encoded(migration) + "\n" + intro
         messages = [
             {

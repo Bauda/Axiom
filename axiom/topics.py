@@ -144,6 +144,10 @@ FLOW = {
 }
 
 MODULE = {
+    "compare": (
+        "BEFORE AFTER",
+        "Prove equal entry results on all valid inputs. Verify both documents and require the same positional types and contract. A behavior_change gives an entry input replayed on both. Unknown and unsupported do not certify a replacement. See recipe.equivalence.",
+    ),
     "suggest": (
         "FILE NAME EXAMPLES",
         "List checked calls that agree with the examples. Follow decision.tree with intended results. Missing branch means abstain. Review the expression and use module.connect. See recipe.wiring.",
@@ -197,7 +201,7 @@ CLI = {
     ),
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, compose, suggest or connect calls, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, compose, suggest or connect calls, revise, compare behavior or impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -580,7 +584,41 @@ def records():
         },
         args=[6],
         result=6,
-        related=["module.verify", "module.build", "language.tail", "module.revise"],
+        related=[
+            "module.verify",
+            "module.build",
+            "language.tail",
+            "module.revise",
+            "module.compare",
+            "recipe.equivalence",
+        ],
+    )
+    yield dict(
+        id="recipe.equivalence",
+        summary="Save the module from language.module as old.axm. Save this record's module as new.axm. Both calculate a fee and add one. Compare the full entries before using a refactoring.",
+        syntax=[
+            "axc module impact old.axm new.axm",
+            "axc module compare old.axm new.axm",
+            "axc module run new.axm 6",
+        ],
+        module={
+            "format": 1,
+            "entry": "total",
+            "bindings": {
+                "caps.fee": "def fee size:u8 -> u8 effects pure post le result 5 body if le size 5 size 5",
+                "total": {
+                    "signature": "def total size:u8 -> u8 effects pure",
+                    "let": [["value", "caps.fee", "size"]],
+                    "body": "add value 1",
+                },
+            },
+        },
+        args=[6],
+        result=6,
+        interpretation="Expect proved, even with new names. Change the last literal 5 in caps.fee to 4. Both modules still verify, but compare reports behavior_change. Reproduce the input with both entries.",
+        limits="Keep identical positional interfaces including contracts. Only entry behavior is covered. Expanding changed tail groups is unsupported. The relation has a five-second budget, 2048 expansions and 65536 nodes.",
+        aliases=["behavior preservation", "refactor", "equivalence"],
+        related=["language.module", "module.compare", "module.impact", "error.behavior_change"],
     )
     yield dict(
         id="recipe.compose",

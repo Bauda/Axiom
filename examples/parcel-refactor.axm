@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "entry": "shipping.total",
+  "bindings": {
+    "rates.base": "def base count:u8 -> u8 effects pure post le result 200 body if gt count 195 195 count",
+    "rates.handling": "def handling charge:u8 -> u8 effects pure pre le charge 200 post eq int result add int charge 20 body add 20 charge",
+    "shipping.total": {
+      "signature": "def total pieces:u8 -> u8 effects pure post le result 220",
+      "let": [
+        ["subtotal", "rates.base", "pieces"],
+        ["invoice", "rates.handling", "subtotal"]
+      ],
+      "body": "invoice"
+    }
+  }
+}

@@ -43,6 +43,24 @@ axc module build examples/parcel.axm -o parcel.exe --json
 
 The parcel result is 215. Impact verifies both inputs and reports changes to interfaces, local proofs and linked dependencies. Module documents and [scalar workspace transactions](sessions.md) are separate interfaces in this version. Module commands do not update a workspace.
 
+## Entry equivalence
+
+Use `axc module compare BEFORE AFTER` when a change is meant to preserve what callers observe. At most one input may be `-` for stdin. There is no write. The checker verifies **both entire documents afresh** and requires equal positional parameter types, return type, precondition and postcondition at the entry point. Spelling can differ. This is a structural interface check, so a logically equivalent but differently expressed precondition can be rejected.
+
+```sh
+axc module impact examples/parcel.axm examples/parcel-refactor.axm
+axc module compare examples/parcel.axm examples/parcel-refactor.axm --json
+axc module run examples/parcel-refactor.axm 255
+```
+
+The implementation, local names and calls changed. The entries still return the same amount, including 215 for 255 pieces. The identity of a proof covers both verified snapshots in order, the policy, method and bounds. A `proved` result covers the returned value on every admitted input. It says nothing about internal values, cost, native lowering, different interfaces or external code.
+
+**Reasoning across calls.** Equal linked IDs give identical rooted implementations under the content-hash assumption. For matching local routines, pair their calls by position. If the callees agree over their whole admitted domains, induction over the call sequence gives identical argument environments and results. In a tail group match all members in successor order. Equal ordinary calls give equal guards, transfers and exit values. Both programs already proved strict decrease. Check each paired dependency at most once.
+
+For other acyclic code, symbolically expand the ordered calls and compare the two entry expressions under their common domain and precondition. Memoize exact linked applications with equal symbolic inputs. An internal difference may be invisible at the entry. Try its input on the caller only if parameter types and precondition allow it. If that fails to show a change, compare the caller itself. Only a disagreement replayed on both original entry points earns `refuted` with `behavior_change`. The witness uses the earlier entry's parameter names.
+
+Both operands must pass ordinary modular verification first. The additional relation has a five-second cooperative budget, up to 2,048 expanded calls and 65,536 expression nodes. A solver query or a single reference evaluation can return after the budget. A changed tail group requiring symbolic expansion is unsupported. An incompatible interface, unproved operand, failed replay, resource limit or unknown solver result cannot certify a replacement. Results include work, proof keys and separate timings. See [the comparison study](../research/042-results.md).
+
 ## Live module revisions
 
 `axc module revise FILE NAME [-o NEW_PATH]` accepts one JSON object per line on stdin, with the [session framing limits](sessions.md). The input module must be a file. The owner selects a single editable final body, plus an optional new output path. The whole module must verify before the first request. No client-supplied paths, types, declarations, effects, references or certificates are accepted. Editing a member of a tail group only changes the base-case body.

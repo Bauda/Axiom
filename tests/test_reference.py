@@ -114,7 +114,10 @@ class Reference(unittest.TestCase):
             [sys.executable, "-m", "axiom", "docs", "check", "--json"], timeout=20
         )
         self.assertEqual(json.loads(cli), info)
-        self.assertTrue(lookup("changes", since=PREVIOUS)["changes"])
+        full = dispatch(["docs", "changes", "--since", "0.1.0.dev1", "--budget", "16384"])
+        recent = lookup("changes", since=PREVIOUS)["changes"]
+        self.assertTrue(recent)
+        self.assertEqual(full["changes"][-len(recent) :], recent)
         self.assertEqual(lookup("changes", since=VERSION)["changes"], [])
         with self.assertRaisesRegex(Fault, "doc_version"):
             lookup("get", query="session.begin", version="unknown")

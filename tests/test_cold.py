@@ -7,7 +7,7 @@ from axiom.parse import parse
 from axiom.session import Session
 from axiom.store import Store
 from axiom.verify import z
-from eval.cold import ARMS, dispatch, indicators, jobs, packet, plan
+from eval.cold import ARMS, dispatch, indicators, installed_doc, jobs, packet, plan
 from eval.installed import begin
 from eval.onboarding import LESSONS, READ_NAME, READ_SOURCE
 
@@ -20,6 +20,27 @@ class ColdDesign(unittest.TestCase):
         self.assertEqual(jobs(), rows)
         for t in LESSONS:
             self.assertCountEqual([j["arm"] for j in rows if j["task"] == t.name], ARMS)
+
+    def test_migration_reply_size(self):
+        requests = []
+        size = 4300
+
+        def ask(req):
+            requests.append(req)
+            if "budget" in req and req["budget"] == size:
+                return {"changes": ["complete"]}
+            return {"code": "context_overflow", "required_bytes": size}
+
+        self.assertEqual(installed_doc(ask, action="changes", since="a")["changes"], ["complete"])
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(requests[1], {**requests[0], "budget": size})
+        for size in (1, 4096, 262145, "4300", None):
+            requests.clear()
+            with self.subTest(required=size), self.assertRaisesRegex(ValueError, "bootstrap size"):
+                installed_doc(ask, action="changes", since="a")
+            self.assertEqual(len(requests), 1)
+        with self.assertRaisesRegex(ValueError, "invalid bootstrap"):
+            installed_doc(lambda req: {"code": "context_overflow", "required_bytes": 4352})
 
     def test_isolated_tool(self):
         do = Session(None).request

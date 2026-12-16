@@ -9,13 +9,13 @@ axc docs search "safe integer arithmetic" --type u32 --json
 axc docs get arithmetic.add --budget 400 --json
 axc docs error overflow --json
 axc docs index --limit 4 --offset 0 --json
-axc docs changes --since 0.1.0.dev1 --json
+axc docs changes --since 0.1.0.dev1 --budget 16384 --json
 axc docs check --json
 ```
 
 Place the optional `--json` flag last. These documentation commands return schema 1 with the exact compiler version. Optional `--version VERSION` rejects a mismatch. Follow `next` with `--offset` until null. The index includes availability, summaries, links and per-record digests. A missing ID returns `topic`. For compact views use search. Request one exact ID with get.
 
-The budget is 256 to 262144 ASCII bytes of compact JSON, default 4096. This conservatively bounds byte-based tokenization of the message content. Account separately for wrappers and conversation history. Lookups that cannot fit even one complete record report `context_overflow` with `required_bytes`. The current [coverage and digest](coverage.json) count records, examples and illustrated repairs. CI checks the inventory and exercises these examples. An inventory check alone cannot establish that an agent learned the language.
+The budget is 256 to 262144 ASCII bytes of compact JSON, default 4096. This conservatively bounds byte-based tokenization of the message content. Account separately for wrappers and conversation history. Lookups that cannot fit even one complete record report `context_overflow` with `required_bytes`. For a long upgrade history retry the read with that byte budget if it fits your context and the maximum. The current [coverage and digest](coverage.json) count records, examples and illustrated repairs. CI checks the inventory and exercises these examples. An inventory check alone cannot establish that an agent learned the language.
 
 In a session, `{"op":"docs","action":"get","query":"recipe.change"}` retrieves a complete edit sequence. Use `{"op":"docs","action":"error","query":"overflow"}` for the same repair as the CLI. Replace `REF` placeholders with current session refs. The compiler version is part of the proof policy. Have the owner audit and revalidate workspaces created by an earlier build.
 
@@ -54,6 +54,8 @@ See `axc docs get language.familiar` for local rebinding, finite literal members
 For a complete call graph use `axc docs get language.module`. Save its `module` object as JSON, then use `axc module verify FILE` and `axc module run FILE 6`. The output is 6. See `language.tail` for bounded recursion and [module rules](../../spec/modules.md) for proof scope.
 
 For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
+
+For a refactor, get `recipe.equivalence` and use `axc module compare BEFORE AFTER`. Keep types and contracts unchanged. Only `proved` establishes equal entry results. Use the earlier input names when replaying a behavior change. To see which bindings changed, use `axc module impact BEFORE AFTER`. Try [two shipping calculations](../../spec/modules.md#entry-equivalence).
 
 To fill one missing function with existing calls, get `recipe.compose`. Save its `draft_module` as JSON or use [the layout draft](../../examples/layout-gap.axm). Run `axc module compose examples/layout-gap.axm layout.border -o layout.axm`. Inspect the replacement, verify the whole file and run `axc module run layout.axm 4`. Expect 40. See [component search](../../spec/modules.md#component-search).
 

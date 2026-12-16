@@ -9,7 +9,7 @@ EXAMPLE = "def clamp x:u32 -> u32 effects pure post le result 10 body min x 10"
 def start():
     return {
         "version": VERSION,
-        "docs": 'axc docs search "safe integer arithmetic", get arithmetic.add, error overflow, index --type u32, changes --since 0.1.0.dev1 or check. Use --budget N for ASCII bytes. Follow next with --offset. Sessions accept {"op":"docs","action":"get","query":"recipe.change"}.',
+        "docs": 'axc docs search "safe integer arithmetic", get arithmetic.add, error overflow, index --type u32, changes --since 0.1.0.dev1 --budget 16384 or check. Use --budget N for ASCII bytes. Follow next with --offset. Sessions accept {"op":"docs","action":"get","query":"recipe.change"}.',
         "example": EXAMPLE,
         "commands": [
             "Save example as clamp.ax",
