@@ -54,12 +54,12 @@ SEQUENCE = {
     ),
     "sort": (
         'sort = "asc"',
-        "Order unsigned values by increasing asc or decreasing desc. Four stable counting passes on bytes with two scratch word spans. The verifier assumes a permutation. Test order independently.",
+        "Order unsigned values by increasing asc or decreasing desc. Use bounded frequencies for few distinct words and four stable byte passes otherwise. Reserve two scratch word spans. The verifier assumes a permutation. Test order independently.",
         "01020303",
     ),
     "group": (
         'group = "x % 2"\ngroups = 2',
-        "Stable partition by ascending u32 key. Supply 1 to 65536 groups. Prove key below groups. Two word spans and growable vectors. Time and storage linear in records plus groups. Allocation may fail.",
+        "Stable partition by ascending u32 key. Supply 1 to 65536 groups. Prove key below groups. A final group can scatter directly by stable rank. Other groups use growable vectors. Time and storage linear in records plus groups. Allocation may fail.",
         "02030301",
     ),
     "unique": (
@@ -628,7 +628,7 @@ def records():
     yield dict(
         id="language.batchabi",
         summary="Use private binary input and output until success. Only --stdio grants streams. Each item occupies 1, 2 or 4 bytes in the selected byte order. No header or padding. Verify the input bound before allocation.",
-        limits="Output capacity is the input count times output width, or one output item for reduce. Permutations require two extra u32 spans. Group vectors allocate at most four words per key plus twice the incoming count and a temporary old vector during growth.",
+        limits="Output capacity is the input count times output width, or one output item for reduce. Permutations require two extra u32 spans. Optimized final grouping adds one counter per key. Earlier or guarded groups use a directory plus up to four vector words per key, twice the incoming count and one old vector during growth.",
         errors="Native status 0 succeeds. 2 means invalid length, 18 insufficient buffers, 20 allocation failed, 21 I/O failed, 64 missing --stdio. Any other status needs investigation. A physical output error can leave a written prefix.",
         related=["language.batch", "batch.check", "batch.run", "batch.inspect"],
     )

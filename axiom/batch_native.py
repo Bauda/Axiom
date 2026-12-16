@@ -73,7 +73,17 @@ class Pipeline(Lower):
         parts = []
         for i, stage in enumerate(batch.stages):
             if stage.op in GLOBAL:
-                count = self.segment(count, parts, (i, stage))
+                final_group = (
+                    stage.op == "group" and i + 1 == len(batch.stages) and not self.guarded
+                )
+                from_input = final_group and i == 0
+                count = self.segment(count, parts, (i, stage), keep_values=not from_input)
+                if final_group:
+                    self.first = from_input
+                    self.scatter(stage, count)
+                    b.store(b.mul(count, size(FORMATS[batch.output])), written, align=8)
+                    b.ret(word(0))
+                    return
                 self.reorder(stage, count)
                 self.first = False
                 parts = []
@@ -95,14 +105,37 @@ class Pipeline(Lower):
         return self.expr(expr, path)
 
     def reorder(self, stage, count):
-        b = self.builder
         if stage.op == "sort":
             helper = "ax_radix"
             flag = int(stage.value == "desc")
         else:
             helper = "ax_groups"
             flag = stage.argument
-        args = [self.values, self.temp, count, word(flag)]
+        self.invoke(helper, [self.values, self.temp, count, word(flag)])
+
+    def scatter(self, stage, count):
+        """For a final grouping, emit each value directly at its stable rank."""
+        b = self.builder
+        self.invoke("ax_ranks", [self.temp, count, word(stage.argument)])
+        start = b.block
+        loop = self.fn.append_basic_block("scatter")
+        body = self.fn.append_basic_block("copy")
+        done = self.fn.append_basic_block("finish")
+        b.branch(loop)
+        b.position_at_end(loop)
+        index = b.phi(ir.IntType(64))
+        index.add_incoming(size(0), start)
+        b.cbranch(b.icmp_unsigned("<", index, count), body, done)
+        b.position_at_end(body)
+        offset = self.extend(b.load(b.gep(self.temp, [index]), align=4))
+        self.guard(b.icmp_unsigned("<", offset, count), 18)
+        self.write(offset, self.read(index))
+        index.add_incoming(b.add(index, size(1)), b.block)
+        b.branch(loop)
+        b.position_at_end(done)
+
+    def invoke(self, helper, args):
+        b = self.builder
         if helper not in self.helpers:
             fn = ir.FunctionType(ir.IntType(32), [arg.type for arg in args])
             self.helpers[helper] = ir.Function(self.module, fn, helper)
@@ -154,7 +187,7 @@ class Pipeline(Lower):
         b.cbranch(ok, yes, skip)
         b.position_at_end(yes)
 
-    def segment(self, count, parts, barrier):
+    def segment(self, count, parts, barrier, *, keep_values=True):
         """Fuse element-local producers and consumers up to the next permutation."""
         b = self.builder
         src = self.slot(size(0))
@@ -215,7 +248,8 @@ class Pipeline(Lower):
                     key = self.evaluate(step.value, f"stage/{j}", x)
                     self.guard(b.icmp_unsigned("<", key, word(step.argument)), 19)
                     b.store(key, b.gep(self.temp, [pos]), align=4)
-                b.store(x, b.gep(self.values, [pos]), align=4)
+                if keep_values:
+                    b.store(x, b.gep(self.values, [pos]), align=4)
             else:
                 self.write(pos, x)
             b.store(b.add(pos, size(1)), dst)

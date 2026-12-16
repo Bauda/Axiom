@@ -31,5 +31,6 @@
 - Added bounded binary pipelines, checked integer codecs, per-element proofs, ordered grouping and native sequence programs in 0.1.0.dev15.
 - Standalone flows own their state in 0.1.0.dev16. Fresh initialization and preservation proofs discharge repeated invariant checks. The external-state ABI keeps those checks. Strict UTF-8 decoding now processes one scalar per iteration.
 - Added `axc flow locate` in 0.1.0.dev17 to report first wrong replies and possible guard locations, including earlier silent state changes.
+- In 0.1.0.dev18, sorting can use bounded frequency counting and a final grouping can write directly to stable positions. The guarded grouping path still uses growable vectors.
 
 After an upgrade audit and revalidate older scalar workspaces. There is no stable release yet.

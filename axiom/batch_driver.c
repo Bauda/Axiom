@@ -11,16 +11,71 @@
 enum { AX_BAD = 2, AX_SPACE = 18, AX_KEY = 19, AX_MEMORY = 20, AX_IO = 21 };
 
 #if defined(AX_SORT)
+/* At most four probes per integer. Never write items until every key fits.
+   Counts and indices refer to exact u32 values, not just their hash slots. */
+typedef struct { uint32_t value, count; } frequency;
+
+static int few_words(uint32_t *items, uint64_t n, uint32_t mask) {
+    enum { SLOTS = 512, LIMIT = 128 };
+    uint16_t index[SLOTS] = {0};
+    frequency keys[LIMIT];
+    unsigned used = 0;
+    for (uint64_t i = 0; i < n; ++i) {
+        uint32_t value = items[i];
+        unsigned slot = (value * 0x9e3779b1u) >> 23;
+        unsigned distance = 0;
+        for (;;) {
+            unsigned location = index[slot];
+            if (location == 0) {
+                if (used == LIMIT) return 0;
+                keys[used].value = value;
+                keys[used].count = 1;
+                index[slot] = (uint16_t)++used;
+                break;
+            }
+            frequency *key = keys + (location - 1);
+            if (key->value == value) {
+                ++key->count;
+                break;
+            }
+            if (++distance == 4) return 0;
+            slot = (slot + 1) & (SLOTS - 1);
+        }
+    }
+    for (unsigned i = 1; i < used; ++i) {
+        frequency key = keys[i];
+        unsigned j = i;
+        while (j > 0 && (keys[j-1].value ^ mask) > (key.value ^ mask)) {
+            keys[j] = keys[j-1];
+            --j;
+        }
+        keys[j] = key;
+    }
+    uint64_t pos = 0;
+    for (unsigned i = 0; i < used; ++i) {
+        if (keys[i].count > n - pos) return -1;
+        uint64_t next = pos + keys[i].count;
+        while (pos < next) items[pos++] = keys[i].value;
+    }
+    return pos == n ? 1 : -1;
+}
+
 /* Four stable passes. Each histogram describes the same multiset after permutation. */
 uint32_t ax_radix(uint32_t *items, uint32_t *temp, uint64_t n, uint32_t descending) {
     if (n > 1048576u || descending > 1u) return AX_BAD;
     if (n < 2) return 0;
+    const uint32_t mask = descending ? UINT32_MAX : 0u;
+    if (n >= 256) {
+        int result = few_words(items,n,mask);
+        if (result != 0) return result > 0 ? 0u : AX_SPACE;
+    }
     uint32_t offsets[4][256] = {{0}};
-    uint32_t mask = descending ? UINT32_MAX : 0u;
     for (uint64_t i = 0; i < n; ++i) {
         uint32_t x = items[i] ^ mask;
-        for (unsigned k = 0; k < 4; ++k)
-            ++offsets[k][(x >> (8 * k)) & 255u];
+        ++offsets[0][x & 255u];
+        ++offsets[1][(x >> 8) & 255u];
+        ++offsets[2][(x >> 16) & 255u];
+        ++offsets[3][x >> 24];
     }
     for (unsigned k = 0; k < 4; ++k) {
         uint32_t sum = 0;
@@ -30,22 +85,57 @@ uint32_t ax_radix(uint32_t *items, uint32_t *temp, uint64_t n, uint32_t descendi
             sum += count;
         }
         if (sum != n) return AX_BAD;
-        for (uint64_t i = 0; i < n; ++i) {
-            uint32_t x = items[i];
-            unsigned digit = ((x ^ mask) >> (8 * k)) & 255u;
-            uint32_t to = offsets[k][digit]++;
-            if (to >= n) return AX_SPACE;
-            temp[to] = x;
-        }
-        uint32_t *swap = temp;
-        temp = items;
-        items = swap;
     }
+#define AX_SCATTER(K, IN, OUT) do {                                      \
+        for (uint64_t i = 0; i < n; ++i) {                               \
+            uint32_t x = (IN)[i];                                        \
+            unsigned digit = ((x ^ mask) >> (8u * (K))) & 255u;         \
+            uint32_t to = offsets[K][digit]++;                           \
+            if (to >= n) return AX_SPACE;                                \
+            (OUT)[to] = x;                                               \
+        }                                                                \
+    } while (0)
+    AX_SCATTER(0, items, temp);
+    AX_SCATTER(1, temp, items);
+    AX_SCATTER(2, items, temp);
+    AX_SCATTER(3, temp, items);
+#undef AX_SCATTER
     return 0;
 }
 #endif
 
 #if defined(AX_GROUP)
+#ifndef AX_CALLOC
+#define AX_CALLOC calloc
+#endif
+
+/* Replace each validated key by its stable destination. The ith member of
+   bucket k goes to the first slot of k plus i. Each slot is visited once. */
+uint32_t ax_ranks(uint32_t *keys, uint64_t n, uint32_t groups) {
+    if (groups == 0 || groups > 65536u || n > 1048576u) return AX_BAD;
+    if (n == 0) return 0;
+    uint32_t *next = (uint32_t *)AX_CALLOC(groups,sizeof(uint32_t));
+    if (next == NULL) return AX_MEMORY;
+    for (uint64_t i = 0; i < n; ++i) {
+        if (keys[i] >= groups) { free(next); return AX_KEY; }
+        ++next[keys[i]];
+    }
+    uint32_t sum = 0;
+    for (uint32_t k = 0; k < groups; ++k) {
+        uint32_t total = next[k];
+        next[k] = sum;
+        sum += total;
+    }
+    if (sum != n) { free(next); return AX_BAD; }
+    for (uint64_t i = 0; i < n; ++i) {
+        uint32_t at = next[keys[i]]++;
+        if (at >= n) { free(next); return AX_SPACE; }
+        keys[i] = at;
+    }
+    free(next);
+    return 0;
+}
+
 typedef struct {
     uint32_t *data;
     uint32_t len, cap;
@@ -59,7 +149,7 @@ typedef struct {
 uint32_t ax_groups(uint32_t *items, uint32_t *keys, uint64_t n, uint32_t groups) {
     if (groups == 0 || groups > 65536u || n > 1048576u) return AX_BAD;
     if (n == 0) return 0;
-    bucket *b = (bucket *)calloc(groups, sizeof(bucket));
+    bucket *b = (bucket *)AX_CALLOC(groups, sizeof(bucket));
     if (b == NULL) return AX_MEMORY;
     uint32_t status = 0;
     uint64_t start = 0;

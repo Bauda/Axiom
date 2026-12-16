@@ -105,6 +105,52 @@ fn initialize<F: FnMut(usize) -> u32>(slots: &mut [Arena], mut f: F) -> &mut [u3
 }
 
 #[cfg(all(order, matched))]
+fn few_words(items: &mut [u32]) -> bool {
+    if items.len() < 256 {
+        return false;
+    }
+    let mut index = [0u16; 512];
+    let mut keys = [(0u32, 0u32); 128];
+    let mut used = 0;
+    for &word in items.iter() {
+        let mut slot = (word.wrapping_mul(0x9e37_79b1) >> 23) as usize;
+        let mut distance = 0;
+        loop {
+            let at = usize::from(index[slot]);
+            if at == 0 {
+                if used == keys.len() {
+                    return false;
+                }
+                keys[used] = (word, 1);
+                used += 1;
+                index[slot] = used as u16;
+                break;
+            }
+            let entry = &mut keys[at - 1];
+            if entry.0 == word {
+                entry.1 += 1;
+                break;
+            }
+            distance += 1;
+            if distance == 4 {
+                return false;
+            }
+            slot = (slot + 1) & 511;
+        }
+    }
+    let distinct = &mut keys[..used];
+    distinct.sort_unstable_by_key(|pair| pair.0);
+    let mut cursor = 0;
+    for &(word, count) in distinct.iter() {
+        let end = cursor + count as usize;
+        items[cursor..end].fill(word);
+        cursor = end;
+    }
+    assert_eq!(cursor, items.len());
+    true
+}
+
+#[cfg(all(order, matched))]
 fn radix(items: &mut [u32], temp: &mut [u32]) {
     if items.len() < 2 {
         return;
@@ -115,7 +161,7 @@ fn radix(items: &mut [u32], temp: &mut [u32]) {
             row[usize::from(digit)] += 1;
         }
     }
-    for (k, row) in hist.iter_mut().enumerate() {
+    for row in &mut hist {
         let mut sum = 0;
         for val in row.iter_mut() {
             let count = *val;
@@ -123,17 +169,19 @@ fn radix(items: &mut [u32], temp: &mut [u32]) {
             sum += count;
         }
         assert_eq!(sum as usize, items.len());
-        let (from, to) = if k % 2 == 0 {
-            (&items[..], &mut temp[..])
-        } else {
-            (&temp[..], &mut items[..])
-        };
+    }
+    #[inline(always)]
+    fn scatter<const K: usize>(from: &[u32], to: &mut [u32], row: &mut [u32; 256]) {
         for &x in from {
-            let index = &mut row[usize::from(x.to_le_bytes()[k])];
+            let index = &mut row[usize::from(x.to_le_bytes()[K])];
             to[*index as usize] = x;
             *index += 1;
         }
     }
+    scatter::<0>(items, temp, &mut hist[0]);
+    scatter::<1>(temp, items, &mut hist[1]);
+    scatter::<2>(items, temp, &mut hist[2]);
+    scatter::<3>(temp, items, &mut hist[3]);
 }
 
 #[cfg(order)]
@@ -141,7 +189,9 @@ fn transform(src: &[Item], out: &mut [Target], arena: &mut [Arena]) -> Result<us
     let (a, _b) = arena.split_at_mut(src.len());
     let xs = initialize(a, |i| u32::from_le_bytes(src[i]));
     #[cfg(matched)]
-    radix(xs, initialize(_b, |_| 0));
+    if !few_words(xs) {
+        radix(xs, initialize(_b, |_| 0));
+    }
     #[cfg(idiomatic)]
     xs.sort_unstable();
     for (&x, slot) in xs.iter().zip(out) {
@@ -155,7 +205,7 @@ fn bucket(x: u32) -> u32 {
     x & 4095
 }
 
-#[cfg(routes)]
+#[cfg(all(routes, idiomatic))]
 fn partition(stream: impl Iterator<Item = (u32, u32)>) -> Result<Vec<Vec<u32>>, u32> {
     let mut bins = Vec::new();
     bins.try_reserve_exact(4096).map_err(|_| 20u32)?;
@@ -172,19 +222,38 @@ fn partition(stream: impl Iterator<Item = (u32, u32)>) -> Result<Vec<Vec<u32>>, 
 
 #[cfg(all(routes, matched))]
 fn transform(src: &[Item], out: &mut [Target], arena: &mut [Arena]) -> Result<usize, u32> {
-    let (a, b) = arena.split_at_mut(src.len());
-    let xs = initialize(a, |i| u32::from_le_bytes(src[i]));
-    let keys = initialize(b, |i| bucket(xs[i]));
-    let bins = partition(xs.iter().copied().zip(keys.iter().copied()))?;
-    let mut n = 0;
-    for v in &bins {
-        xs[n..n + v.len()].copy_from_slice(v);
-        n += v.len();
+    if src.is_empty() {
+        return Ok(0);
     }
-    for (&x, slot) in xs.iter().zip(out) {
-        slot.write(x.to_le_bytes());
+    let (_, scratch) = arena.split_at_mut(src.len());
+    let keys = initialize(scratch, |i| bucket(u32::from_le_bytes(src[i])));
+    let mut next = Vec::<u32>::new();
+    next.try_reserve_exact(4096).map_err(|_| 20u32)?;
+    next.resize(4096, 0);
+    for &key in keys.iter() {
+        *next.get_mut(key as usize).ok_or(19u32)? += 1;
     }
-    Ok(n)
+    let mut position = 0;
+    for count in &mut next {
+        let entries = *count;
+        *count = position;
+        position += entries;
+    }
+    if position as usize != src.len() {
+        return Err(2);
+    }
+    for key in keys.iter_mut() {
+        let slot = &mut next[*key as usize];
+        if *slot >= position {
+            return Err(18);
+        }
+        *key = *slot;
+        *slot += 1;
+    }
+    for (&word, &rank) in src.iter().zip(keys.iter()) {
+        out.get_mut(rank as usize).ok_or(18u32)?.write(word);
+    }
+    Ok(src.len())
 }
 
 #[cfg(all(routes, idiomatic))]
