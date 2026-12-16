@@ -213,6 +213,30 @@ class Reference(unittest.TestCase):
                     self.assertEqual(Engine().verify(module)["status"], "proved")
 
     @unittest.skipIf(z is None, "solver optional")
+    def test_composition_recipe(self):
+        from axiom.cli import dispatch
+        from axiom.module_cli import document
+        from axiom.modules import execute, resolve
+
+        example = lookup("get", query="recipe.compose")
+        original = Path("examples/layout-gap.axm")
+        self.assertEqual(document(original), example["draft_module"])
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "layout.axm"
+            result = dispatch(
+                ["module", "compose", str(original), example["target"], "-o", str(output)]
+            )
+            self.assertEqual(result["status"], "proved")
+            self.assertTrue(result["saved"])
+            self.assertEqual(dispatch(["module", "verify", str(output)])["status"], "proved")
+            module = resolve(document(output))
+            self.assertEqual(execute(module, tuple(example["args"])), example["result"])
+            self.assertEqual(module.snapshot, result["snapshot"])
+            for n in range(31):
+                self.assertEqual(execute(module, (n,)), (n + 1) * 8)
+            self.assertEqual(result["search"]["filtered"], 2)
+
+    @unittest.skipIf(z is None, "solver optional")
     def test_module_recipe(self):
         from axiom.modules import execute, resolve
         from axiom.revision import Editor

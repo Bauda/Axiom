@@ -7,6 +7,7 @@ import random
 import statistics
 import tempfile
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from axiom.compose import STRATEGIES, amended, compose
@@ -20,14 +21,35 @@ from eval.analysis import percentile
 from eval.sandbox import execute as isolated
 
 from .assembly_cases import CASES, CONDITIONS, TARGET
+from .assembly_partial import PARTIAL
 
-METHODS = (*STRATEGIES, "scalar")
+
+@dataclass(frozen=True)
+class Matrix:
+    cases: tuple
+    methods: tuple
+    reference: str
+    seed: int
 
 
-def schedule():
-    jobs = [(c, mode, m) for c in CASES for mode in CONDITIONS for m in STRATEGIES]
-    jobs.extend((c, "plain", "scalar") for c in CASES)
-    random.Random(320403).shuffle(jobs)
+INITIAL = Matrix(CASES, (*STRATEGIES, "scalar"), "adaptive", 320403)
+FOLLOWUP = Matrix(
+    CASES + PARTIAL, ("equations", "adaptive", "exact", "flag", "probe", "hybrid"), "hybrid", 330409
+)
+STUDIES = {"032": INITIAL, "033": FOLLOWUP}
+
+
+def schedule(matrix=INITIAL):
+    jobs = [
+        (c, mode, m)
+        for c in matrix.cases
+        for mode in CONDITIONS
+        for m in matrix.methods
+        if m != "scalar"
+    ]
+    if "scalar" in matrix.methods:
+        jobs.extend((c, "plain", "scalar") for c in matrix.cases)
+    random.Random(matrix.seed).shuffle(jobs)
     return jobs
 
 
@@ -55,11 +77,11 @@ def attempt(c, mode, method):
     )
 
 
-def collect(path):
+def collect(path, matrix):
     if path.exists():
         raise ValueError("use a new path")
     records = []
-    for i, job in enumerate(schedule(), 1):
+    for i, job in enumerate(schedule(matrix), 1):
         records.append(attempt(*job))
         if i % 12 == 0:
             print(i, flush=True)
@@ -68,8 +90,8 @@ def collect(path):
         f.write("\n")
 
 
-def validate(rows):
-    for (c, mode, method), row in zip(schedule(), rows, strict=True):
+def validate(rows, matrix):
+    for (c, mode, method), row in zip(schedule(matrix), rows, strict=True):
         if (row["case"], row["mode"], row["method"]) != (c.name, mode, method):
             raise ValueError("changed schedule")
         if row["status"] not in ("proved", "refuted", "unsupported", "unknown"):
@@ -123,8 +145,8 @@ def scope(goal, candidate, method):
     return candidate["body"] in names
 
 
-def successful(rows):
-    for (c, mode, method), row in zip(schedule(), rows, strict=True):
+def successful(rows, matrix):
+    for (c, mode, method), row in zip(schedule(matrix), rows, strict=True):
         candidate = row["candidate"]
         if candidate is None:
             continue
@@ -135,12 +157,12 @@ def successful(rows):
         yield c, program
 
 
-def native(rows, path):
+def native(rows, path, matrix):
     if path.exists():
         raise ValueError("use a fresh path")
     seen = set()
     results = []
-    for c, m in successful(rows):
+    for c, m in successful(rows, matrix):
         if m.snapshot not in seen:
             seen.add(m.snapshot)
             table = c.table()
@@ -152,7 +174,7 @@ def native(rows, path):
                     outputs=check_native(m, table),
                 )
             )
-    for c in CASES:
+    for c in matrix.cases:
         doc = c.draft("plain")
         bad = parse(doc["bindings"][TARGET]).put("false" if c.ret == "bool" else "0")
         program = resolve(amended(doc, TARGET, bad.source()))
@@ -163,12 +185,12 @@ def native(rows, path):
         out = csv.DictWriter(f, fieldnames=results[0], lineterminator="\n")
         out.writeheader()
         out.writerows(results)
-    print("mutations rejected", len(CASES))
+    print("mutations rejected", len(matrix.cases))
 
 
-def compare(rows, a, b):
+def compare(rows, a, b, matrix):
     pairs = []
-    for c in CASES:
+    for c in matrix.cases:
 
         def count(method, name=c.name):
             return sum(
@@ -185,10 +207,10 @@ def compare(rows, a, b):
     ]
 
 
-def summary(rows, path=None):
-    validate(rows)
+def summary(rows, path=None, matrix=INITIAL):
+    validate(rows, matrix)
     results = {}
-    for method in METHODS:
+    for method in matrix.methods:
         selected = [r for r in rows if r["method"] == method]
         passed = [r for r in selected if r["status"] == "proved"]
         times = [r["ms"] for r in selected]
@@ -200,6 +222,8 @@ def summary(rows, path=None):
             "proposals",
             "merged",
             "evaluations",
+            "hypothetical",
+            "substitutions",
         )
         results[method] = dict(
             passed=len(passed),
@@ -212,13 +236,14 @@ def summary(rows, path=None):
             queries=sum(r["queries"] for r in selected),
             **{k: sum(r["work"].get(k, 0) for r in selected) for k in fields},
         )
-    results["adaptive_minus"] = {
-        m: compare(rows, "adaptive", m) for m in STRATEGIES if m != "adaptive"
+    ref = matrix.reference
+    results[ref + "_minus"] = {
+        m: compare(rows, ref, m, matrix) for m in matrix.methods if m not in (ref, "scalar")
     }
     if path:
         with path.open(encoding="ascii") as f:
             grades = list(csv.DictReader(f))
-        unique = {m.snapshot: c for c, m in successful(rows)}
+        unique = {m.snapshot: c for c, m in successful(rows, matrix)}
         if [r["snapshot"] for r in grades] != list(unique):
             raise ValueError("native coverage")
         for r, c in zip(grades, unique.values(), strict=True):
@@ -238,16 +263,18 @@ def main():
     parser.add_argument("action", choices=("collect", "native", "report"))
     parser.add_argument("data", type=Path)
     parser.add_argument("grades", type=Path, nargs="?")
+    parser.add_argument("--matrix", choices=STUDIES, default="032")
     args = parser.parse_args()
+    matrix = STUDIES[args.matrix]
     if args.action == "collect":
-        collect(args.data)
+        collect(args.data, matrix)
     rows = json.loads(args.data.read_bytes())
-    validate(rows)
+    validate(rows, matrix)
     if args.action == "native":
         if not args.grades:
             parser.error("provide a fresh file for grades")
-        native(rows, args.grades)
-    print(json.dumps(summary(rows, args.grades), indent=2))
+        native(rows, args.grades, matrix)
+    print(json.dumps(summary(rows, args.grades, matrix), indent=2))
 
 
 if __name__ == "__main__":

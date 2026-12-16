@@ -97,10 +97,16 @@ class Space:
         self.remaining = remaining
         self.tests = []
         self.distinguish = set()
-        self.api = library(module, excluded, goal, exact_first=strategy == "equations")
+        self.api = library(
+            module, excluded, goal, exact_first=strategy in ("equations", "hybrid", "flag")
+        )
+        if strategy == "exact":
+            self.api = [(n, d) for n, d in self.api if equation_shape(d.post, len(d.params))]
+        self.flag = strategy == "flag"
+        self.overrides = {}
         self.memo = {}
         self.separate = strategy == "trees"
-        if strategy == "static":
+        if strategy in ("static", "flag"):
             self.distinguish.update(
                 d.interface for _, d in self.api if not equation_shape(d.post, len(d.params))
             )
@@ -114,10 +120,29 @@ class Space:
             evaluations=0,
             hits=0,
             rounds=0,
+            hypothetical=0,
+            substitutions=0,
         )
 
-    def apply(self, n, vs):
+    def add_world(self, xs, table):
+        """Another sample of the same root inputs under a permitted call model."""
+        if (
+            not table
+            or len(self.tests) >= MAX_TESTS
+            or any(self.tests[i] == xs and old == table for i, old in self.overrides.items())
+        ):
+            return False
+        self.overrides[len(self.tests)] = table
+        self.tests.append(xs)
+        self.stats["hypothetical"] += 1
+        return True
+
+    def apply(self, n, vs, row):
         key = n, vs
+        table = self.overrides.get(row)
+        if table and key in table:
+            self.stats["substitutions"] += 1
+            return table[key]
         if key in self.memo:
             self.stats["hits"] += 1
             return self.memo[key]
@@ -152,7 +177,9 @@ class Space:
                             self.remaining()
                         results = []
                         for i in range(len(self.tests)):
-                            value = self.apply(name, tuple(child.outputs[i] for child in children))
+                            value = self.apply(
+                                name, tuple(child.outputs[i] for child in children), i
+                            )
                             if value is None:
                                 self.stats["blocked"] += 1
                                 break
@@ -169,7 +196,8 @@ class Space:
         self.levels = defaultdict(list)
         seen = set()
         for size, t in self.terms():
-            label = (t.ty, t.outputs, t.key if self.separate or t.sensitive else None)
+            extra = t.key if self.separate or t.sensitive else None
+            label = (t.ty, t.outputs, t.sensitive if self.flag else extra)
             if label in seen:
                 self.stats["merged"] += 1
                 continue

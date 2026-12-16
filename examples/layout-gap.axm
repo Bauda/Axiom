@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "entry": "display.width",
+  "bindings": {
+    "layout.border": "def border columns:u8 -> u8 effects pure pre le columns 30 post eq int result mul 8 add int columns 1 body ?",
+    "tiles.pad": "def pad n:u8 -> u8 effects pure pre lt n 255 post eq int result add int n 1 body add n 1",
+    "tiles.pixels": "def pixels count:u8 -> u8 effects pure pre le count 31 post eq int result mul 8 int count body mul count 8",
+    "display.width": {
+      "signature": "def width columns:u8 -> u8 effects pure pre le columns 30 post le result 248",
+      "let": [
+        [
+          "measured",
+          "layout.border",
+          "columns"
+        ]
+      ],
+      "body": "measured"
+    }
+  }
+}

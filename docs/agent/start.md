@@ -53,6 +53,8 @@ For a complete call graph use `axc docs get language.module`. Save its `module` 
 
 For a small client repairing one editable binding, start with [guided edits](../../spec/sessions.md#guided-single-binding-edits). Call `begin`, then `{"op":"guide","ref":"CURRENT"}`. Keep each returned ref and show the model only the display. Send its next command in `text`. Optional GBNF is valid for one response.
 
+To fill one missing function with existing calls, get `recipe.compose`. Save its `draft_module` as JSON or use [the layout draft](../../examples/layout-gap.axm). Run `axc module compose examples/layout-gap.axm layout.border -o layout.axm`. Inspect the replacement, verify the whole file and run `axc module run layout.axm 4`. Expect 40. See [component search](../../spec/modules.md#component-search).
+
 To change a shared rule with an unchanged signature, use `axc module revise examples/parcel.axm rules.base -o changed.axm`. Send `{"op":"head"}` then `{"op":"edit","base":0,"body":"min units 175"}`. After a proved reply save with `{"op":"save","base":1}`. Persist the replies for review. The previous file is untouched. Get `recipe.revise` for rollback or see [live module revisions](../../spec/modules.md#live-module-revisions).
 
 For an independent check on a small input space run `axc verify FILE --enumerate --json`. Use `axc docs get recipe.enumerate` for the expected counts. An input product above 65,536 returns unsupported. In familiar edits, literal membership accepts tuples, sets and lists. Use `a ^ b` on booleans to require exactly one.

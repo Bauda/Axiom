@@ -14,6 +14,7 @@ axc check examples/midpoint.ax --json
 axc run examples/midpoint.ax 0 4294967295 --json
 axc verify examples/midpoint.ax --json
 axc module run examples/parcel.axm 255 --json
+axc module compose examples/layout-gap.axm layout.border --json
 axc flow sample examples/flows/totals.axf --json
 axc batch sample examples/batches/readings.axb --json
 axc demo midpoint --json
@@ -26,6 +27,10 @@ python -m unittest discover -s tests -v
 The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md) adds an eligibility rule while keeping every old decision that still satisfies it. The standalone retry program prints `20`. Use a fresh output name on subsequent builds. After installation these commands work offline. The interpreter and type checker also run from source with `python -m axiom` and no dependencies.
 
 [Agent entry point](docs/agent/start.md) · [Semantics](spec/scalars.md) · [Modules](spec/modules.md) · [Stateful streams](spec/flows.md) · [Binary sequences](spec/batches.md) · [Workspaces](spec/workspaces.md) · [Edit sessions](spec/sessions.md) · [Evidence](research/scorecard.md) · [Evaluation](eval/README.md) · [Native benchmarks](bench/README.md) · [Decisions](DECISIONS.md) · [History](CHANGELOG.md)
+
+## Using existing functions
+
+In [the layout draft](examples/layout-gap.axm), a missing function has to provide eight pixels per column plus one column of padding. `axc module compose` finds two library calls and verifies every caller. Add `-o layout.axm` to save a new document and run `axc module run layout.axm 4` to get 40. [The study](research/033-results.md) covers 80 variations of 20 supplied contracts. See [component search](spec/modules.md#component-search) for limits.
 
 ## Stateful streams
 

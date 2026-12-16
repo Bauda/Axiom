@@ -79,6 +79,10 @@ def command(args, argument):
                 sys.stdin.buffer,
                 sys.stdout,
             )
+        case ["compose", path, name] | ["compose", path, name, "-o", _]:
+            from .compose import compose
+
+            return compose(document(path), name, args[-1] if len(args) == 5 else None)
         case ["verify", path]:
             return report(Engine().verify(read(path)))
         case ["run", path, *values]:
@@ -103,5 +107,6 @@ def command(args, argument):
             }
         case _:
             raise Fault(
-                "usage", expected="module check, verify, run, impact, revise, build or inspect"
+                "usage",
+                expected="module check, verify, run, impact, revise, compose, build or inspect",
             )

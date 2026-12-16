@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev18"
+PREVIOUS = "0.1.0.dev19"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -29,6 +29,7 @@ VERSIONS = (
     "0.1.0.dev15",
     "0.1.0.dev16",
     "0.1.0.dev17",
+    "0.1.0.dev18",
     PREVIOUS,
     VERSION,
 )
@@ -69,7 +70,9 @@ def coverage():
         sequence_operations=len(SEQUENCE),
         batch_examples=sum("batch" in item for item in _content.values()),
         flow_examples=sum("flow" in item for item in _content.values()),
-        module_examples=sum("module" in item for item in _content.values()),
+        module_examples=sum(
+            "module" in item or "draft_module" in item for item in _content.values()
+        ),
         administration=len(STORE),
         operations=len(OPERATIONS),
         edits=len(MODES),
@@ -208,7 +211,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev18")
                 else []
             ),
-            "Regenerate policy menus for path-based exception ranking. Inspect every changed condition, including the first choice, and run independent behavior checks.",
+            *(
+                [
+                    "Regenerate policy menus for path-based exception ranking. Inspect every changed condition, including the first choice, and run independent behavior checks."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev19")
+                else []
+            ),
+            "Use module.compose to fill one function body from existing components. Review the proposed calls. The compiler checks the complete graph, including every caller. Only compose accepts this draft form.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

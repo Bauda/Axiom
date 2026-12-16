@@ -1,0 +1,136 @@
+"""Eight calculations requiring a component whose exact output is unspecified."""
+
+from .assembly_cases import Case, api, unary
+
+PARTIAL = (
+    Case(
+        "blocks",
+        "x:u8",
+        "u8",
+        "le x 60",
+        "eq result add x 2",
+        (
+            unary("encode", "add mul x 4 1", "le x 60", "eq div result 4 x"),
+            unary("strip", "add div x 4 2"),
+        ),
+        (range(61),),
+        lambda x: x + 2,
+    ),
+    Case(
+        "tickets",
+        "x:u8 extra:u8",
+        "u8",
+        "and le x 31 le extra 15",
+        "eq result add x extra",
+        (
+            unary("scale", "add mul x 5 2", "le x 31", "eq div result 5 x"),
+            api("total", "x:u8 y:u8", "u8", "add div x 5 y", "le y 15"),
+        ),
+        (range(32), range(16)),
+        lambda x, y: x + y,
+    ),
+    Case(
+        "volume",
+        "x:u8",
+        "bool",
+        "le x 63",
+        "eq result lt x 17",
+        (
+            unary(
+                "range_code",
+                "if lt x 17 x add x 64",
+                "le x 63",
+                "if lt x 17 lt result 64 ge result 64",
+            ),
+            api("quiet", "x:u8", "bool", "lt x 64"),
+        ),
+        (range(64),),
+        lambda x: x < 17,
+    ),
+    Case(
+        "offset",
+        "x:i64",
+        "i64",
+        "and ge x -24 le x 24",
+        "eq result max 0 sub x 11",
+        (
+            api(
+                "gauge",
+                "x:i64",
+                "i64",
+                "add mul add x 24 5 1",
+                "and ge x -24 le x 24",
+                "and ge result 0 eq div result 5 add x 24",
+            ),
+            api("surplus", "x:i64", "i64", "max 0 sub div x 5 35", "ge x 0"),
+        ),
+        (range(-24, 25),),
+        lambda x: max(0, x - 11),
+    ),
+    Case(
+        "packing_bits",
+        "x:u8",
+        "u8",
+        "le x 31",
+        "eq result sub 3 div x 8",
+        (
+            unary("header", "add 24 div x 8", "le x 31", "eq mod result 4 div x 8"),
+            unary("decode", "sub 3 mod x 4"),
+        ),
+        (range(32),),
+        lambda x: 3 - x // 8,
+    ),
+    Case(
+        "volume_order",
+        "x:u8 y:u8",
+        "bool",
+        "and le x 15 le y 15",
+        "eq result lt x y",
+        (
+            unary("range_code", "add mul x 3 2", "le x 15", "eq div result 3 x"),
+            api("smaller", "x:u8 y:u8", "bool", "lt div x 3 div y 3"),
+        ),
+        (range(16), range(16)),
+        lambda x, y: x < y,
+    ),
+    Case(
+        "all_seats",
+        "a:u8 b:u8",
+        "u8",
+        "and le a 15 le b 15",
+        "eq result add a b",
+        (
+            api(
+                "row_code",
+                "x:u8 y:u8",
+                "u8",
+                "add mul add x y 4 1",
+                "and le x 15 le y 15",
+                "eq div result 4 add x y",
+            ),
+            unary("quantity", "div x 4"),
+        ),
+        (range(16), range(16)),
+        lambda x, y: x + y,
+    ),
+    Case(
+        "direction",
+        "x:u8 backwards:bool",
+        "u8",
+        "le x 31",
+        "eq result max 5 if backwards sub 31 x x",
+        (
+            api(
+                "travel",
+                "x:u8 b:bool",
+                "u8",
+                "mul 2 if b sub 31 x x",
+                "le x 31",
+                "eq div result 2 if b sub 31 x x",
+            ),
+            unary("guarantee", "max 5 div x 2"),
+        ),
+        (range(32), (False, True)),
+        lambda n, b: max(5, 31 - n if b else n),
+    ),
+)

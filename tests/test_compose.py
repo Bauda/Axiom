@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from axiom.compose import amended, compose
+from axiom.compose import amended, compose, interpretation
 from axiom.core import Fault
 from axiom.modular import Engine
 from axiom.modules import execute, resolve
@@ -176,3 +176,83 @@ class Assembly(unittest.TestCase):
             self.assertGreaterEqual(len(m.units[TARGET].steps), 2)
             for args, val in case.table():
                 self.assertEqual(execute(m, args), val)
+
+
+@unittest.skipIf(z is None, "solver required")
+class Counterfactuals(unittest.TestCase):
+    def test_partition_by_a_permitted_result(self):
+        doc = fixture()
+        r = compose(doc, "price", strategy="probe")
+        self.assertEqual(r["status"], "proved")
+        self.assertEqual(r["search"]["hypothetical"], 1)
+        self.assertGreater(r["search"]["substitutions"], 0)
+        self.assertEqual(r["events"][0]["overrides"], 1)
+        self.assertEqual(r["replacement"]["let"][0][1], "b.exact")
+        program = resolve(amended(doc, "price", r["replacement"]))
+        xs = r["events"][0]["probe"]
+        self.assertEqual(execute(program, xs, "a.broad"), xs[0] + 1)
+        self.assertEqual(execute(program, xs, "b.exact"), xs[0] + 1)
+
+    def test_quotient_helper_does_not_need_a_unique_output(self):
+        from bench.assembly_partial import PARTIAL
+
+        case = PARTIAL[0]
+        doc = case.draft("partial")
+        self.assertEqual(compose(doc, TARGET, strategy="exact")["status"], "unknown")
+        solved = compose(doc, TARGET, strategy="hybrid")
+        self.assertEqual(solved["status"], "proved")
+        program = resolve(amended(doc, TARGET, solved["replacement"]))
+        for xs, y in case.table():
+            self.assertEqual(execute(program, xs), y)
+
+    def test_no_fabricated_world(self):
+        m = resolve(
+            amended(
+                fixture(),
+                "price",
+                {
+                    "signature": GAP.rsplit("body", 1)[0],
+                    "let": [["n", "b.exact", "x"]],
+                    "body": "n",
+                },
+            )
+        )
+        for bad in (True, 2, -1, 256):
+            trace = {"witness": {"x": 2}, "abstract_results": {"let/0": bad}}
+            with self.assertRaisesRegex(Fault, "replay_mismatch"):
+                interpretation(m, "price", trace)
+        bad = {"witness": {"x": 255}, "abstract_results": {"let/0": 0}}
+        with self.assertRaisesRegex(Fault, "replay_mismatch"):
+            interpretation(m, "price", bad)
+
+    def test_hypothetical_arguments_flow_to_later_calls(self):
+        m = resolve(
+            amended(
+                fixture(),
+                "price",
+                {
+                    "signature": GAP.rsplit("body", 1)[0],
+                    "let": [["n", "a.broad", "x"], ["k", "b.exact", "n"]],
+                    "body": "k",
+                },
+            )
+        )
+        trace = {"witness": {"x": 3}, "abstract_results": {"let/0": 7, "let/1": 8}}
+        xs, world = interpretation(m, "price", trace)
+        self.assertEqual(xs, (3,))
+        self.assertEqual(world, {("a.broad", (3,)): 7, ("b.exact", (7,)): 8})
+
+    def test_disagreeing_calls_cannot_define_a_function(self):
+        m = resolve(
+            amended(
+                fixture(),
+                "price",
+                {
+                    "signature": GAP.rsplit("body", 1)[0],
+                    "let": [["n", "a.broad", "x"], ["k", "a.broad", "x"]],
+                    "body": "k",
+                },
+            )
+        )
+        trace = {"witness": {"x": 3}, "abstract_results": {"let/0": 7, "let/1": 8}}
+        self.assertEqual(interpretation(m, "price", trace), ((3,), None))

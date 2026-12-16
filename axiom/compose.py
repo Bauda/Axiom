@@ -16,6 +16,7 @@ from .verify import Budget, Encoder, variable, verify, z
 MAX_PROPOSALS = 48
 MAX_BINDINGS = 256
 STRATEGIES = ("trees", "observed", "equations", "static", "adaptive")
+EXPERIMENTS = ("exact", "flag", "probe", "hybrid")
 
 
 def amended(doc, name, value):
@@ -90,6 +91,45 @@ def first_difference(module, name, proof):
     raise Fault("replay_mismatch", "abstract_trace")
 
 
+def interpretation(module, name, proof):
+    """Build a finite alternative implementation at the generated call edges only."""
+    routine = module.units[name]
+    d = routine.signature
+    xs = tuple(proof["witness"][n] for n in d.names)
+    inputs(d, xs)
+    if not evaluate(d.pre, xs, "pre"):
+        raise Fault("replay_mismatch", "hypothetical input")
+    values = xs
+    choices = {}
+    conflict = False
+    abstract = proof["abstract_results"]
+    for i, step in enumerate(routine.steps):
+        where = f"let/{i}"
+        if i >= len(abstract):
+            break
+        if where not in abstract:
+            raise Fault("replay_mismatch", where)
+        args = tuple(evaluate(expr, values) for expr in step.args)
+        sig = module.units[step.target].signature
+        inputs(sig, args)
+        result = abstract[where]
+        typed = (
+            type(result) is bool
+            if sig.ret == "bool"
+            else type(result) is int and BOUNDS[sig.ret][0] <= result <= BOUNDS[sig.ret][1]
+        )
+        if not typed or not evaluate(sig.pre, args, "pre") or not accepts(sig, args, result):
+            raise Fault("replay_mismatch", where)
+        key = step.target, args
+        if key in choices and choices[key] != result:
+            conflict = True
+        choices[key] = result
+        values = (*values, result)
+    if len(abstract) != len(values) - len(xs):
+        raise Fault("replay_mismatch", "trace length")
+    return xs, None if conflict else choices
+
+
 def public(proof):
     return {k: v for k, v in proof.items() if k != "proofs"}
 
@@ -156,14 +196,29 @@ class Search:
         if proof.get("code") == "insufficient_contract":
             interface, detail = first_difference(module, self.name, proof)
             self.stats["abstract"] += 1
-            added = self.strategy == "adaptive" and interface not in self.space.distinguish
+            if self.strategy in ("probe", "hybrid"):
+                xs, table = interpretation(module, self.name, proof)
+                if self.space.add_world(xs, table):
+                    self.events.append(
+                        dict(
+                            kind="abstract", refined=True, probe=xs, overrides=len(table), **detail
+                        )
+                    )
+                    return True
+            added = (
+                self.strategy in ("adaptive", "probe", "hybrid")
+                and interface not in self.space.distinguish
+            )
             self.events.append(dict(kind="abstract", refined=added, **detail))
             if added:
                 self.space.distinguish.add(interface)
             return added
         if proof["status"] == "refuted" and proof.get("replayed"):
             xs = tuple(proof["witness"][n] for n in self.goal.names)
-            if xs in self.space.tests:
+            if any(
+                xs == point and i not in self.space.overrides
+                for i, point in enumerate(self.space.tests)
+            ):
                 raise Fault("replay_mismatch", "sample")
             if len(self.space.tests) >= MAX_TESTS:
                 raise Fault("limit", resource="composition examples")
@@ -247,8 +302,8 @@ class Search:
         }
 
 
-def compose(doc, name, output=None, *, timeout_ms=6000, strategy="adaptive"):
-    if strategy not in STRATEGIES:
+def compose(doc, name, output=None, *, timeout_ms=6000, strategy="hybrid"):
+    if strategy not in STRATEGIES + EXPERIMENTS:
         raise Fault("usage", expected="supported component search")
     result = Search(doc, name, timeout_ms, strategy).run()
     if output is not None and result["status"] == "proved":

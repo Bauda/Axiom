@@ -144,6 +144,10 @@ FLOW = {
 }
 
 MODULE = {
+    "compose": (
+        "FILE NAME [-o NEW_PATH]",
+        "Fill one whole body ? with verified calls to existing functions. Keep the signature and all other bindings. Return a replacement and proof, or report ambiguity or a bounded search failure. See recipe.compose.",
+    ),
     "check": (
         "FILE",
         "Resolve typed calls and compute snapshot identity, linked entry and worst-case function visits.",
@@ -185,7 +189,7 @@ CLI = {
     ),
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, compose, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -559,6 +563,36 @@ def records():
         related=["module.verify", "module.build", "language.tail", "module.revise"],
     )
     yield dict(
+        id="recipe.compose",
+        summary="Save draft_module as layout-gap.axm. Call axc module compose layout-gap.axm layout.border -o layout.axm. Review replacement. Run axc module verify layout.axm and axc module run layout.axm 4. Expect 40.",
+        draft_module={
+            "format": 1,
+            "entry": "display.width",
+            "bindings": {
+                "layout.border": "def border columns:u8 -> u8 effects pure pre le columns 30 post eq int result mul 8 add int columns 1 body ?",
+                "tiles.pad": "def pad n:u8 -> u8 effects pure pre lt n 255 post eq int result add int n 1 body add n 1",
+                "tiles.pixels": "def pixels count:u8 -> u8 effects pure pre le count 31 post eq int result mul 8 int count body mul count 8",
+                "display.width": {
+                    "signature": "def width columns:u8 -> u8 effects pure pre le columns 30 post le result 248",
+                    "let": [["measured", "layout.border", "columns"]],
+                    "body": "measured",
+                },
+            },
+        },
+        target="layout.border",
+        args=[4],
+        result=40,
+        limits="Only one missing pure scalar binding. No let or tail in the gap. A solution must have a unique result per admitted input. Use existing functions of at most three parameters. Search tries up to five calls in a tree. The entire module is checked again. Unknown means no certified replacement.",
+        aliases=["components", "call tree", "assemble", "existing functions", "wiring"],
+        related=[
+            "module.compose",
+            "language.module",
+            "cli.solve",
+            "error.ambiguous",
+            "error.insufficient_contract",
+        ],
+    )
+    yield dict(
         id="recipe.revise",
         summary="Save the module from language.module as fee.axm. Start axc module revise fee.axm fee -o changed.axm. Send one JSON object per line. Only proved edits advance the revision. Any error leaves the current body available.",
         commands=[
@@ -776,7 +810,7 @@ def records():
             summary=summary,
             syntax=f"axc module {name} {args}",
             related=["language.module", "cli.module"]
-            + (["recipe.revise"] if name == "revise" else []),
+            + (["recipe." + name] if name in ("revise", "compose") else []),
         )
     for name, (args, summary) in STORE.items():
         yield dict(

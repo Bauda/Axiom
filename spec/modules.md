@@ -60,3 +60,31 @@ A nonnegative integer base must exactly match the current revision, starting at 
 The editor keeps all signatures, call sites and tail edges fixed. The inbound closure follows both ordinary and tail edges, including each member of an affected cycle. Recompute linked identities of all affected roots in dependency order. Every proof key is checked against the current engine. Unchanged caller obligations can use the same key even when their linked code changes. A failure leaves the prior graph intact. The proof covers the stated contracts. Separate behavioral tests remain necessary.
 
 Saving serializes compact sorted JSON up to the module size limit. A complete, synced temporary file in the destination directory is hard linked under the new name, then the temporary name is removed. Existing names are never replaced. Require a trusted directory and hard-link support. A crash can leave a temporary name, and media durability of the directory entry depends on the filesystem. The input file is a snapshot read at startup. No lock is held on it. Use the scalar workspace service when concurrent durable transactions are needed.
+
+## Component search
+
+`axc module compose FILE NAME [-o NEW_PATH]` accepts a draft with one missing, named pure function. Use a scalar definition ending in `body ?`, or an object with exactly `signature` and `body` where `body` is `"?"`. All other bindings must be complete. Only this command accepts a module hole. Without `-o` the proposed binding and evidence appear in the response. A requested save publishes a complete new file using an exclusive hard link. Existing paths are never replaced.
+
+```sh
+axc module compose examples/layout-gap.axm layout.border -o layout.axm --json
+axc module verify layout.axm --json
+axc module run layout.axm 4 --json
+```
+
+The [draft](../examples/layout-gap.axm) specifies eight pixels for every column plus one extra column. The response names `tiles.pad` and `tiles.pixels` and the run returns 40. Check which functions were used if you also care about cost, attribution or a particular dependency. The contract specifies the observable result. A parameter alone can satisfy an identity contract.
+
+### Proof boundary
+
+Verify the input domain and the closed library that remains after excluding the missing binding and its transitive callers, including tail groups. A temporary literal used for resolving graph edges cannot participate in candidate evaluation. Require that no admitted input permits two distinct results. A replayed pair yields `ambiguous`. This check alone does not establish that the result exists for every input.
+
+The generator forms call trees using qualified library names and target parameters. It emits ordinary ordered `let` calls, binding repeated subtrees once. The result is a parameter or a named call result. No new arithmetic, implicit conversion, recursion, changed signature or extra effect is introduced. Every nominated solution must meet the missing binding's original contract, survive serialization with the same snapshot and interface and pass fresh verification of the **entire** module. A weak interface elsewhere can still block publication. Downstream contracts and all untouched bindings remain fixed.
+
+The search accepts modules with at most 256 bindings. It uses APIs with zero to three parameters and at most 2,048 worst-case visits each. Try up to five call occurrences before sharing, 24,576 typed applications, 65,536 distinct concrete component evaluations, 24 test rows and 48 full proposals. The six-second budget is cooperative. A solver query, one interpreter call or a file operation can overrun a boundary. `unknown`, `timeout`, `limit` and `search_exhausted` do not establish impossibility. No failed search saves a program.
+
+### Which candidate survives
+
+Prefer components with an explicit result equation. Group terms by return type and the vector of their results on the current rows of examples. Initial examples include extreme values and single-parameter variations when admitted. If none are admitted, ask the solver for one. Concrete counterexamples that replay add new test inputs.
+
+A failure under a permitted but hypothetical return value can instead add a new row for the same input. Collect the abstract call trace, including arguments calculated with earlier hypothetical results. Validate the admissibility, types and postcondition of each observed call. During screening for this row only, replay the permitted value for a matching component name and argument tuple. All other calls run normally. Conflicting results for one key cannot make a deterministic table. On a conflict or ineffective repeat, try preserving separate tree structures for terms involving the first divergent interface.
+
+An event of kind `abstract` reports a possible API result alongside the actual result. It does not show a real execution failure. Only proposal screening sees the additional rows. The checker, interpreter, native backend and saved implementation always use ordinary module rules. Solver witnesses, time limits and search bounds can affect discovery. The language guarantees neither a minimal composition nor a complete search.
