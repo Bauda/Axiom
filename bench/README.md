@@ -39,6 +39,8 @@ For decision changes run `python -m bench.policy_lab --full --plain` then `pytho
 
 The [027 follow-up](../research/027-design.md) uses the executable's private tables. Use `--by-scalar` on the stream check, run and profile collection commands to test the second matched Rust decoder. Without that flag the matched Rust decoder uses the earlier byte loop. Run `python -m bench.utf8 --full` and `python -m bench.utf8 --edge` separately. The C probe places each input immediately before an inaccessible page. [Results and calibration](../research/027-results.md) include all three Rust implementations.
 
+On Linux the scalar differential test renames symbols with `objcopy` and uses `cc` to link a group at a time. On Windows it uses the standard Axiom MSVC linker for a separate executable per definition and mode. Both callers transmit signed 64-bit inputs, including out-of-range values where representable, and compare the ABI status and result with the interpreter. The Windows path needs no binutils.
+
 ## Stateful differential testing
 
 Use `python3 -m bench.transition_fuzz --programs 96 --events 1024` with the verify and native extras. The generator varies field widths, capacities, two independent key domains, command ordering and simultaneous writes. It checks an independent mathematical model, rejects an incorrect output mutation and compares every reply from three executable modes. On a mismatch a deterministic reducer removes chunks from the failing history. The seed and program index recover the application. Unknown proof outcomes stop the run.

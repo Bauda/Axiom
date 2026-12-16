@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import tempfile
@@ -142,7 +143,52 @@ int main(void){
     return binary
 
 
+def separate(programs, corpus, modes=MODES):
+    """Use the platform linker without renaming COFF symbols or requiring binutils."""
+    from axiom.native import link_with
+
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        driver = root / "oracle.c"
+        driver.write_text(
+            r"""#include <inttypes.h>
+#include <stdio.h>
+extern int ax_eval(const int64_t*,int64_t*);
+int main(void){
+    int64_t a[2], result;
+    while(scanf("%" SCNd64 " %" SCNd64, &a[0], &a[1])==2){
+        result=0;
+        int rc=ax_eval(a,&result);
+        printf("%d %" PRId64 "\n",rc,result);
+    }
+    return ferror(stdin)||ferror(stdout);
+}
+""",
+            encoding="ascii",
+        )
+        for i, (d, rows) in enumerate(zip(programs, corpus, strict=True)):
+            data = "".join(f"{a} {b}\n" for a, b in rows)
+            expected_rows = [expected(d, v) for v in rows]
+            for j, (opt, policy) in enumerate(modes):
+                unit = root / f"u{i}_{j}"
+                unit.mkdir()
+                obj = compile_object(d, opt=opt, policy=policy)
+                binary = link_with(obj, unit, driver, [])
+                proc = subprocess.run(
+                    [binary], input=data, text=True, capture_output=True, timeout=60, check=True
+                )
+                for v, want, line in zip(
+                    rows, expected_rows, proc.stdout.splitlines(), strict=True
+                ):
+                    actual = tuple(map(int, line.split()))
+                    if actual != want:
+                        return i, modes[j], v, want, actual
+    return None
+
+
 def compare(programs, corpus, modes=MODES):
+    if os.name == "nt":
+        return separate(programs, corpus, modes)
     with tempfile.TemporaryDirectory() as work:
         binary = compile_batch(programs, Path(work), modes)
         jobs = []
