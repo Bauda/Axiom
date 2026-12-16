@@ -23,7 +23,7 @@ def tasks():
 
 
 def suggest(case, strategy):
-    if strategy not in STRATEGIES:
+    if strategy not in (*STRATEGIES, "words", "relations"):
         raise ValueError("unrecognized search")
     flow = parse_flow(case["program"])
     examples = encode(case["examples"])

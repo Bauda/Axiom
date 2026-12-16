@@ -90,8 +90,8 @@ FLOW = {
         "Find nonfinal conditions that might explain all failing histories. Report the first wrong reply per failure. A rule changing a stored row earlier can be responsible. No search or write. See recipe.policy.",
     ),
     "suggest": (
-        "FILE EXAMPLES [--local] [-o NEW_MENU]",
-        "Find changes to one existing rule guard. Use request and histories in the examples JSON. Rank exceptions using neighboring rules and stated boundaries. Use --local for small substitutions on complex rules. The order and choices are advisory. Save the menu to use flow.pick. See recipe.policy.",
+        "FILE EXAMPLES [--local | --relative] [-o NEW_MENU]",
+        "Find changes to one existing rule guard. Use request and histories in the examples JSON. Rank exceptions using neighboring rules and stated boundaries. Use --local for small substitutions on complex rules. Use --relative for a change to the gap, ordering or difference between two quantities. Check both directions and equality. The order and choices are advisory. Save the menu to use flow.pick. See recipe.policy.",
     ),
     "pick": (
         "FILE EXAMPLES MENU INDEX -o NEW_PATH",
@@ -823,6 +823,7 @@ def records():
         syntax=[
             "axc flow locate FILE EXAMPLES",
             "axc flow suggest FILE EXAMPLES -o NEW_MENU",
+            "axc flow suggest FILE EXAMPLES --relative -o OTHER_MENU",
             "axc flow pick FILE EXAMPLES NEW_MENU 1 -o CHANGED",
             'axc flow compare FILE CHANGED --except "account == 2"',
         ],
@@ -833,7 +834,7 @@ def records():
             "histories": [[[[0, 2, 1], [0, 0]], [[0, 0, 0], [1, 1]]]],
         },
         interpretation="Save flow and example_data as separate files. In this example choice 1 preserves account 1 and excludes 3. Read choices and contrasts before picking. Each contrast replaces a field at a one-based step in a supplied history, stops there and compares a projection of replies and new rows. These are predictions. The model or owner must decide which behavior to require.",
-        limits="1 to 16 histories, 64 admitted events total. Search is incomplete. Zero choices may mean the examples already pass or a different kind of change is necessary. A screened option has no publication proof. Use a fresh name and the exact same inputs and compiler to save a choice.",
+        limits="1 to 16 histories, 64 admitted events total. Search is incomplete. Use one strategy per menu. Relative search can combine four conditions and misinterpret an absolute cutoff as a gap. Zero choices may mean the examples already pass or a different kind of change is necessary. A screened option has no publication proof. Use a fresh name and the exact same inputs and compiler to save a choice.",
         aliases=["suggestions", "guard repair", "policy changes"],
         related=[
             "flow.locate",

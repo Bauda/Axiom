@@ -1,0 +1,16 @@
+flow = 1
+name = "gap_watch"
+schema = 1
+effects = ["read.stdin", "write.stdout"]
+input = "left:u8 right:u8 locked:bool"
+output = "code:u8"
+
+[[rule]]
+name = "signal"
+when = "left == 255 or right == 255"
+emit = ["1"]
+
+[[rule]]
+name = "ok"
+when = "True"
+emit = ["0"]

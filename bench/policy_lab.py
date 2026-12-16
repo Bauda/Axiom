@@ -123,11 +123,11 @@ CASES = (
 )
 
 
-def check(case, *, full, ablate, plain, paths=False):
+def check(case, *, full, ablate, plain, paths=False, variant=None, comparison_ms=10000):
     f = parse_flow(source(case.app))
     data = case.data()
     # Proposal sees the public source, request and demonstrations only.
-    method = "ground" if paths else "current"
+    method = variant if variant else ("ground" if paths else "current")
     report = suggestions(f, data, timeout_ms=30000, specialize=not plain, variant=method)
     if ablate:
         control = suggestions(
@@ -152,15 +152,15 @@ def check(case, *, full, ablate, plain, paths=False):
         if candidate == expected:
             matches.append(option["index"])
         elif full:
-            relation = compare_flows(Adapter(expected, candidate))
+            relation = compare_flows(Adapter(expected, candidate), timeout_ms=comparison_ms)
             if relation["status"] == "proved":
                 matches.append(option["index"])
             elif relation.get("code") != "behavior_change" or not relation.get("replayed"):
-                raise RuntimeError(relation)
+                raise RuntimeError((case.name, method, option["index"], option["id"], relation))
     return {
         "name": case.name,
         "app": case.app,
-        "neighborhood": "plain" if plain else "paths" if paths else "scoped",
+        "neighborhood": variant or ("plain" if plain else "paths" if paths else "scoped"),
         "match": "transition" if full else "syntax",
         "correct": matches,
         "size": len(ids),

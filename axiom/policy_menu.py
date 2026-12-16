@@ -40,11 +40,11 @@ def stamp(flow, data, report):
     )
 
 
-STRATEGIES = {"paths": "ground", "local": "current"}
+STRATEGIES = {"paths": "ground", "local": "current", "relative": "relations"}
 
 
 def offer(flow, cases, output=None, *, strategy="paths"):
-    if strategy not in STRATEGIES:
+    if not isinstance(strategy, str) or strategy not in STRATEGIES:
         raise Fault("usage", "policy")
     data = load(cases, MAX_LINE)
     report = suggestions(flow, data, variant=STRATEGIES[strategy])
@@ -72,7 +72,8 @@ def selection(flow, data, raw, index):
             or report["source"] != flow.identity
             or report["compiler"] != VERSION
             or report["status"] != "suggestions"
-            or report.get("strategy") not in ("local", "paths")
+            or not isinstance(report.get("strategy"), str)
+            or report["strategy"] not in STRATEGIES
             or index not in ("1", "2", "3", "4", "5", "6")
             or not isinstance(report["choices"], list)
             or len(report["choices"]) > 6

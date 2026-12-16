@@ -1,0 +1,9 @@
+{
+  "request": "Signal a gap of at least three when the lock is active. Keep limit checks.",
+  "histories": [
+    [[[4, 1, true], [1]]],
+    [[[4, 4, true], [0]]],
+    [[[3, 0, false], [0]]],
+    [[[0, 255, false], [1]]]
+  ]
+}

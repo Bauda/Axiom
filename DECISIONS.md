@@ -85,3 +85,7 @@ Small legal input probes prevent the [component search](spec/modules.md#componen
 [031](research/031-results.md) rejected default model review of ranked guards. The first suggestion still requires an explicit decision. Presenting the same candidates in a second order changed measured success substantially. Prefer asking for evidence about a behavior when the choice is ambiguous.
 
 In [037](research/037-results.md), recognize a checked familiar distance before evaluating a potentially negative intermediate. Both endpoints and the final difference retain machine checks. Revalidate affected sources after upgrading. No stored primitive or accepted proof changes retroactively.
+
+## Keep relative quantities as a separate repair strategy
+
+[039](research/039-results.md) found a correct choice somewhere in the list on 76 of 80 known changes, up from 63. First choices still lost seven earlier successes. Keep the current ranking and offer `--relative` to an agent with evidence of a relationship between fields. Require the exact strategy and a new proof when saving.

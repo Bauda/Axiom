@@ -110,3 +110,15 @@ axc flow compare examples/flows/kv.axf revised.axf --except "now == until and un
 ```
 
 Check the actual list before selecting. For this build choice 1 excludes equal times from the invalid-expiry rule. A zero deadline remains indefinite. A successful write for an already expiring key remains unreadable at the same instant because the read policy uses exclusive expiry. The last command checks the effect on events outside the exception. It does not imply preservation once an exempt write changes a row. See [the search boundaries](../../spec/policy.md).
+
+## Distinguish a gap from a cutoff
+
+Two sensors report unsigned bytes. Either value of 255 always raises a signal. Also raise the signal for a gap of at least three while the lock is active. The first example alone could mean a threshold on the left sensor. A comparison between both readings works in either order.
+
+```sh
+axc flow suggest examples/flows/gap.axf examples/flows/gap.json --relative -o gaps.json
+axc flow pick examples/flows/gap.axf examples/flows/gap.json gaps.json 1 -o changed.axf
+axc flow compare examples/flows/gap.axf changed.axf --except "locked and abs(left - right) >= 3"
+```
+
+Check that the first condition keeps both 255 tests and adds `locked and max(left, right) - min(left, right) >= 3`. The comparison establishes preservation outside the stated exception. Within the exception test both orders of 1 and 4, a gap of two and an inactive lock.

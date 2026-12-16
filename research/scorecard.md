@@ -86,3 +86,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [037 checked distance](037-results.md) recovered two scorekeeper edits without losing any of the 49 original passes across 360 historical edits. All 65,536 byte pairs agreed on both hosts in the interpreter and three native builds. Prior model scores stand.
 
 [038 imperfect drafts](038-results.md) lost 6.25 pp [−15.83, +3.33] against using the compiler's first proposal alone. It recovered 26 and lost 41 of the 240 historical attempts. Of 78 drafts that passed verification and the public tests, only 39 passed the independent tables.
+
+[039](039-results.md) evaluated the compiler alone on 80 known changes. Relative comparisons raised six-choice coverage from 63 to 76 (+16.25 points [6.25, 26.25]). First choices rose from 41 to 47 (+7.50 [−1.25, 17.50]). The service test lost a success. The new strategy is opt-in. No model or frontier advantage follows from menu coverage.

@@ -211,9 +211,9 @@ def tests(flow, index, context, request, needed):
     return ordered[:MAX_TERMS], required
 
 
-def clauses(terms, required, needed):
-    """Enumerate one, two or three conjuncts for a one-sided change."""
-    for width in range(1, 4):
+def clauses(terms, required, needed, *, factors=3):
+    """Enumerate a bounded conjunction for a one-sided change."""
+    for width in range(1, factors + 1):
         for chosen in itertools.combinations(terms, width):
             if len({t.family for t in chosen}) < width:
                 continue
@@ -238,7 +238,8 @@ def candidates(flow, index, histories, request, context, needed, variant, paths)
     if paths is not None:
         terms, required = paths.contextual(index, context, needed, terms, required)
         yield from paths.boundaries(old, context)
-    for cost, delta in clauses(terms, required, needed):
+    factors = 4 if variant in ("words", "relations") else 3
+    for cost, delta in clauses(terms, required, needed, factors=factors):
         replacement = combine("or" if needed else "and", old, delta)
         if variant == "shape":
             cost = sum(1 for _ in delta.walk())
@@ -256,6 +257,10 @@ def ranked_exceptions(flow, locations, request, counts, examples, budget, varian
         from .guard_path import Paths
 
         paths = Paths(flow, request, budget, regions, counts, ground=variant == "ground")
+    elif variant in ("words", "relations"):
+        from .guard_relation import Relative
+
+        paths = Relative(flow, request, budget, regions, counts, relations=variant == "relations")
     elif variant not in ("shape", "narrow"):
         raise ValueError("unrecognized search")
     labels = names(flow.scope)
