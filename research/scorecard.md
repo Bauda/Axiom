@@ -126,3 +126,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [062](062-design.md) admitted 250 original and intended program variants across Python, Rust, Marv and two Axiom presentations. All 512,600 transition comparisons passed. These repeat cases across presentations. The public-example checks also accepted all 200 translations of the compiler's first proposals. Model quality and the full independent checks of those proposals remain pending.
 
 [063](063-results.md) proved 24/24 valid stream rewrites versus 12 for storage relations alone and replayed 24/24 faults. Guarded and optimized programs matched all 678 checks per host. Windows p95 of 2.604 seconds missed the adoption bound. Linux p95 was 1.834 seconds.
+
+[065 stage ordering](065-results.md) found 650 feasible requests in a finite population of 1,200. Even a perfect adjacent-swap verifier can reach only 236. The 414 additional cases include 21 in stateful families. This is a reachability bound for the generated programs. A practical search and local-model comparison remain open.
