@@ -106,3 +106,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [050](050-results.md) restored native checks for mathematical preconditions within conservative 256-bit bounds. Zero differences in 500,940 native comparisons per host on 65 entry checks. The original migration build failed after 111 entries. All 294 passed in the full rerun.
 
 [046](046-results.md) inferred extra API arguments on 46/48 projects and layouts on each system. Full proposals fell from 226 / 221 to 97 / 97 compared with plain fitting. Quality difference +8.33 points [0, 20.83]. The quantified control handled 46 on Windows and all 48 on Linux. All 294 native programs passed after [050](050-results.md).
+
+[051](051-results.md) completed 48/48 sparse and multivariate migrations on each system using a quantified retry, +16.67 points [4.17, 33.33] versus bisection. Time increased 7.6% / 5.8%. Direct neighbor search missed its primary quality threshold. The retry also completed all 48 prior migrations on each system. All 4,024,680 inputs per execution path matched.

@@ -38,7 +38,7 @@ For a refactoring, run `axc module compare examples/parcel.axm examples/parcel-r
 
 To remove a dependency, run `axc module retire examples/points.axm loyalty --using points --as bridge`. The old program supplies the intended behavior. The compiler builds replacements, redirects all callers and verifies the entire result. Add `-o upgraded.axm` to save a new document. [The migration experiment](research/043-results.md) covers twenty examples with two library layouts each.
 
-If the new function takes an extra argument, try `axc module retire examples/timer.axm old --using new --as bridge --defaults`. It [infers a cutoff](spec/modules.md#infer-new-settings) of 900,000 milliseconds from the old duration check. The [experiment](research/046-results.md) reports missed cases and the cost of each search.
+If the new function takes an extra argument, try `axc module retire examples/timer.axm old --using new --as bridge --defaults`. It [infers a cutoff](spec/modules.md#infer-new-settings) of 900,000 milliseconds from the old duration check. A [second search](research/051-results.md) recovered rare input windows missed by the [original method](research/046-results.md).
 
 ## Stateful streams
 

@@ -701,7 +701,7 @@ def records():
         args=[900000],
         result=True,
         interpretation="Expect one call to new.due with 900000 and n. Check both snapshots. The upgraded program returns false at 899999 and true at 900000. Without this option the ordinary adapter search fails here.",
-        limits="Keep all retirement grants. Use one direct call per adapter. Pass each original argument exactly once, in any matching position. Supply one or two typed literal settings. One or two old parameters only. A 12-second cooperative search may report unknown. Only a complete rechecked proof permits a fresh output.",
+        limits="Keep all retirement grants. Use one direct call per adapter. Pass each original argument exactly once, in any matching position. Supply one or two typed literal settings. One or two old parameters only. If ordinary fitting exhausts examples or candidates, the same 12-second cooperative search may retry with all legal inputs quantified. Inspect search and restarted. It may still report unknown. Only a complete rechecked proof permits a fresh output.",
         aliases=["infer", "threshold", "constant", "new argument", "signature change"],
         related=["recipe.retire", "module.retire", "module.compare", "error.search_exhausted"],
     )

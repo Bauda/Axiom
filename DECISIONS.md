@@ -117,3 +117,7 @@ Preserve [logical arithmetic in entry checks](research/050-results.md) by sizing
 ## 2026-12-16 · Inferring literal settings
 
 Keep the existing call language by default. Allow an owner to explicitly request a single approved API call with one or two extra typed literals. [Fitting with boundary probes](research/046-results.md) met the acceptance and work requirements on both systems. Preserve every caller and recheck all surviving behavior. A search failure cannot justify a partial file. Investigate sparse predicates that provide no initial positive example.
+
+## 2026-12-16 · Rare results in previous behavior
+
+On exhaustion, allow a [single quantified retry](research/051-results.md) within the same `--defaults` budget. Preserve the accounting and every verification step. It completed 48/48 new and 48/48 earlier cases per system. Directly seeking neighboring inputs with different results reduced the old evaluations but missed its primary threshold. Keep it as a benchmark control.

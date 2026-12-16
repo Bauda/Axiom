@@ -1,4 +1,4 @@
-"""Reproduce the 046 signature migration comparison and independently check all outputs."""
+"""Reproduce signature migration comparison and independently check all outputs."""
 
 import argparse
 import csv
@@ -9,6 +9,7 @@ import re
 import statistics
 import tempfile
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from axiom.core import digest
@@ -38,7 +39,50 @@ WORK = (
 ADMISSION = "2a0c34544b7e84f5d75c02485e04d3f80d4b1af281fb944e0aeeaf2a68d04097"
 
 
-def preflight():
+@dataclass(frozen=True)
+class Study:
+    label: str
+    cases: tuple
+    methods: dict
+    seed: int
+    resampling: int
+    digest: str
+    work: tuple = WORK
+
+
+INITIAL = Study("046", CASES, STRATEGIES, 460511, 460513, ADMISSION)
+
+
+def windows():
+    from .window_cases import CASES as fresh
+    from .window_controls import METHODS
+
+    return Study(
+        "051",
+        fresh,
+        METHODS,
+        510607,
+        510611,
+        "d65969c6aca8e86f4edea8e84a4dcb65925a2de13d2f040de9ee7b5b56b4788b",
+        (*WORK, "probe_queries", "probe_unknown", "restarted"),
+    )
+
+
+def prior():
+    """Recheck the 051 quality leader on all earlier tasks with the original identity."""
+    study = windows()
+    return Study(
+        "046",
+        CASES,
+        {"fallback": study.methods["fallback"]},
+        study.seed,
+        study.resampling,
+        ADMISSION,
+        study.work,
+    )
+
+
+def preflight(study=INITIAL):
     keys = [
         [
             c.name,
@@ -46,15 +90,15 @@ def preflight():
             resolve(c.document(layout)).snapshot,
             resolve(c.reference(layout)).snapshot,
         ]
-        for c, layout in itertools.product(CASES, LAYOUTS)
+        for c, layout in itertools.product(study.cases, LAYOUTS)
     ]
-    if digest("046-admission", keys) != ADMISSION:
+    if digest(study.label + "-admission", keys) != study.digest:
         raise ValueError("case changed")
 
 
-def schedule():
-    jobs = list(itertools.product(CASES, LAYOUTS, STRATEGIES))
-    random.Random(460511).shuffle(jobs)
+def schedule(study=INITIAL):
+    jobs = list(itertools.product(study.cases, LAYOUTS, study.methods))
+    random.Random(study.seed).shuffle(jobs)
     return jobs
 
 
@@ -88,11 +132,11 @@ def reviewed(c, layout, replacements):
     )
 
 
-def attempt(c, layout, method):
+def attempt(c, layout, method, study=INITIAL):
     doc = c.document(layout)
     with tempfile.TemporaryDirectory() as work:
         path = Path(work) / "migration.axm"
-        job = STRATEGIES[method](doc, OLD, API, NEW, "defaults/" + method, TIMEOUT)
+        job = study.methods[method](doc, OLD, API, NEW, "defaults/" + method, TIMEOUT)
         result = publish(job, path)
         ok = result["status"] == "proved"
         if result["status"] == "inconsistent" or doc != c.document(layout):
@@ -121,23 +165,23 @@ def attempt(c, layout, method):
         adapters=result.get("adapters"),
         ms=result["ms"],
         queries=result["solver_calls"],
-        **{k: stats.get(k, 0) for k in WORK},
+        **{k: stats.get(k, 0) for k in study.work},
     )
 
 
-def validate(rows):
-    for (c, layout, m), r in zip(schedule(), rows, strict=True):
+def validate(rows, study=INITIAL):
+    for (c, layout, m), r in zip(schedule(study), rows, strict=True):
         if (r["case"], r["layout"], r["method"]) != (c.name, layout, m):
             raise ValueError("altered schedule")
         if (
             r["before"] != resolve(c.document(layout)).snapshot
             or not 0 < r["ms"] < 120000
-            or any(type(r[k]) is not int or r[k] < 0 for k in (*WORK, "queries"))
+            or any(type(r[k]) is not int or r[k] < 0 for k in (*study.work, "queries"))
             or r["examined"] > 24576
             or r["proposals"] > 48
             or r["examples"] > 24
             or r["probes"] > 256
-            or (m not in ("edges", "boundary") and r["probes"])
+            or (m not in ("edges", "boundary", "fallback", "adjacent", "missing") and r["probes"])
             or (m not in ("edges", "mined") and r["examined"])
         ):
             raise ValueError("snapshot or work")
@@ -159,22 +203,22 @@ def validate(rows):
             raise ValueError("invalid failure")
 
 
-def collect(path):
+def collect(path, study=INITIAL):
     with path.open("x", encoding="ascii", newline="\n") as f:
         rows = []
-        for i, (c, layout, m) in enumerate(schedule(), 1):
-            rows.append(attempt(c, layout, m))
+        for i, (c, layout, m) in enumerate(schedule(study), 1):
+            rows.append(attempt(c, layout, m, study))
             if i % 10 == 0:
                 print(i, flush=True)
         json.dump(rows, f, sort_keys=True, separators=(",", ":"), allow_nan=False)
         f.write("\n")
-    validate(rows)
+    validate(rows, study)
 
 
-def versions(runs):
+def versions(runs, study=INITIAL):
     for rows in runs:
-        validate(rows)
-    for c, layout in itertools.product(CASES, LAYOUTS):
+        validate(rows, study)
+    for c, layout in itertools.product(study.cases, LAYOUTS):
         yield c, layout, OLD, c.document(layout)
         candidates = {
             r["after"]: r["adapters"]
@@ -186,9 +230,9 @@ def versions(runs):
             yield c, layout, NEW, reviewed(c, layout, candidates[snapshot])
 
 
-def evidence(runs, execute):
+def evidence(runs, execute, study=INITIAL):
     cache = {}
-    for c, layout, prefix, doc in versions(runs):
+    for c, layout, prefix, doc in versions(runs, study):
         graph = resolve(doc)
         if execute:
             if Engine().verify(graph)["status"] != "proved":
@@ -219,10 +263,10 @@ def evidence(runs, execute):
             )
 
 
-def native(runs, path):
+def native(runs, path, study=INITIAL):
     with path.open("x", encoding="ascii", newline="") as stream:
         writer = None
-        for i, r in enumerate(evidence(runs, True), 1):
+        for i, r in enumerate(evidence(runs, True, study), 1):
             if writer is None:
                 writer = csv.DictWriter(stream, fieldnames=r, lineterminator="\n")
                 writer.writeheader()
@@ -232,7 +276,7 @@ def native(runs, path):
                 print(i, r["case"], flush=True)
 
 
-def summary(rows):
+def summary(rows, study=INITIAL):
     times = [r["ms"] for r in rows]
     return dict(
         completed=sum(r["status"] == "proved" for r in rows),
@@ -241,16 +285,16 @@ def summary(rows):
         seconds=round(sum(times) / 1000, 3),
         median_ms=statistics.median(times),
         p95_ms=percentile(times, 0.95),
-        **{k: sum(r[k] for r in rows) for k in ("queries", *WORK)},
+        **{k: sum(r[k] for r in rows) for k in ("queries", *study.work)},
     )
 
 
-def pair(rows, a, b):
+def pair(rows, a, b, study=INITIAL):
     data = {(r["case"], r["layout"], r["method"]): r for r in rows}
     pairs = []
     lost = []
     gained = []
-    for c in CASES:
+    for c in study.cases:
         v = [0, 0.0, 0.0, 0, 0]
         for layout in LAYOUTS:
             x, y = data[c.name, layout, a], data[c.name, layout, b]
@@ -266,9 +310,9 @@ def pair(rows, a, b):
 
     def evaluate(units):
         d, t, u, p, q = map(sum, zip(*units, strict=True))
-        return 100 * d / (len(CASES) * len(LAYOUTS)), t / u, p / q if q else float("inf")
+        return 100 * d / (len(study.cases) * len(LAYOUTS)), t / u, p / q if q else float("inf")
 
-    rng = random.Random(460513)
+    rng = random.Random(study.resampling)
     samples = zip(*(evaluate(rng.choices(pairs, k=len(pairs))) for _ in range(10000)), strict=True)
     intervals = {
         label: [round(v, 5) for v in (point, percentile(dist, 0.025), percentile(dist, 0.975))]
@@ -279,8 +323,8 @@ def pair(rows, a, b):
     return dict(**intervals, lost=lost, gained=gained)
 
 
-def report(runs, records):
-    if list(evidence(runs, False)) != records:
+def report(runs, records, study=INITIAL):
+    if list(evidence(runs, False, study)) != records:
         raise ValueError("execution record mismatch")
     return dict(
         native=len(records),
@@ -289,24 +333,36 @@ def report(runs, records):
         status_changes=sum(a["status"] != b["status"] for a, b in zip(*runs, strict=True)),
         changed=sum(a["after"] != b["after"] for a, b in zip(*runs, strict=True)),
         results=[
-            {m: summary([r for r in rows if r["method"] == m]) for m in STRATEGIES} for rows in runs
+            {m: summary([r for r in rows if r["method"] == m], study) for m in study.methods}
+            for rows in runs
         ],
         paired=[
-            {a + "/" + b: pair(rows, a, b) for b, a in itertools.combinations(STRATEGIES, 2)}
+            {
+                a + "/" + b: pair(rows, a, b, study)
+                for b, a in itertools.combinations(study.methods, 2)
+            }
             for rows in runs
         ],
     )
 
 
-def replay(path):
+def replay(path, study=INITIAL):
     """Check the shipped path against the selected trial, including failures."""
     rows = json.loads(path.read_bytes())
-    validate(rows)
+    validate(rows, study)
     after = []
-    for (case, layout, method), row in zip(schedule(), rows, strict=True):
-        if method != "boundary":
+    selected = "boundary" if study is INITIAL else "fallback"
+    for (case, layout, method), row in zip(schedule(study), rows, strict=True):
+        if method != selected:
             continue
-        outcome = retire(case.document(layout), OLD, API, NEW, defaults=True)
+        if study is INITIAL:
+            # Preserve the dev31 control for reproduction of the earlier evidence.
+            job = study.methods[method](
+                case.document(layout), OLD, API, NEW, "defaults/boundary", TIMEOUT
+            )
+            outcome = publish(job, None)
+        else:
+            outcome = retire(case.document(layout), OLD, API, NEW, defaults=True)
         if (row["status"], row["code"], row["after"]) != (
             outcome["status"],
             outcome.get("code", ""),
@@ -317,34 +373,36 @@ def replay(path):
     return dict(
         replayed=len(after),
         completed=sum(k is not None for k in after),
-        digest=digest("046-replay", after),
+        digest=digest(study.label + "-replay", after),
     )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--study", choices=("046", "051", "051-prior"), default="046")
     parser.add_argument("op", choices=("collect", "native", "report", "replay"))
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
-    preflight()
+    study = {"046": INITIAL, "051": windows(), "051-prior": prior()}[args.study]
+    preflight(study)
     if args.op == "replay":
         if len(args.paths) != 1:
             parser.error("supply one capture")
-        print(json.dumps(replay(args.paths[0])))
+        print(json.dumps(replay(args.paths[0], study)))
         return
     if args.op == "collect":
         if len(args.paths) != 1:
             parser.error("supply one new output path")
-        collect(args.paths[0])
+        collect(args.paths[0], study)
         return
     if len(args.paths) != 3:
         parser.error("supply two search files and a native table")
     runs = [json.loads(p.read_bytes()) for p in args.paths[:2]]
     if args.op == "native":
-        native(runs, args.paths[-1])
+        native(runs, args.paths[-1], study)
         return
     with args.paths[-1].open(encoding="ascii", newline="") as f:
-        print(json.dumps(report(runs, list(csv.DictReader(f))), indent=2, allow_nan=False))
+        print(json.dumps(report(runs, list(csv.DictReader(f)), study), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

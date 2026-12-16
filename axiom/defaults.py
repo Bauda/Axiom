@@ -321,3 +321,48 @@ class Configured(Migration):
                 continue
             return proof
         return dict(status="unknown", code="search_exhausted")
+
+
+class Fallback(Configured):
+    """Preserve the previous work and deadline on restarting the fit."""
+
+    restart_at = None
+
+    def constraints(self, formula, obs):
+        terms = super().constraints(formula, obs)
+        if self.restart_at is not None:
+            terms.append(z.ForAll(formula.enc.x, z.Implies(formula.given, formula.claim)))
+        return terms
+
+    def candidates(self, obs):
+        for proposal in super().candidates(obs):
+            if obs.stats["proposals"] + (self.restart_at or 0) >= MAX_PROPOSALS:
+                raise Fault("limit", resource="settings proposals")
+            yield proposal
+
+    def search(self, old, new):
+        self.probe = True
+        self.restart_at = None
+        try:
+            result = super().search(old, new)
+            if result.get("code") != "search_exhausted":
+                return result
+        except Fault as e:
+            if e.code != "limit" or e.info.get("resource") != "settings tests":
+                raise
+            result = {"status": "unknown", **e.json()}
+        previous = self.stats[old]
+        if previous["proposals"] >= MAX_PROPOSALS:
+            return result
+        self.restart_at = previous["proposals"]
+        self.probe = False
+        try:
+            return super().search(old, new)
+        finally:
+            stats = self.stats[old]
+            stats["restarted"] = 1
+            for key, count in previous.items():
+                if key == "examples":
+                    stats[key] = max(stats[key], count)
+                else:
+                    stats[key] += count

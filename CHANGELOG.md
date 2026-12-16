@@ -1,5 +1,9 @@
 # History
 
+## 0.1.0.dev32 · Development · 16 December 2026
+
+- `axc module retire ... --defaults` can [retry with a quantified search](spec/modules.md#infer-new-settings) within its existing budget. The strategy label changes from `defaults/boundary` to `defaults/fallback`. Existing source remains valid. Revalidate before publishing and rebuild native objects.
+
 ## 0.1.0.dev31 · Development candidate · 16 December 2026
 
 This candidate targets x86-64 Windows and Linux with CPython 3.13. It has no production stability guarantee. Back up workspaces before upgrading. Compare installed changes with `axc docs changes --since YOUR_VERSION --budget 16384`. Audit the current head and revalidate it before further writes. Discard old session handles, regenerate menus and rebuild native objects.

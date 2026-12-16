@@ -380,10 +380,10 @@ def retire(
     if type(defaults) is not bool or (defaults and method != "adaptive"):
         raise Fault("usage", expected="one migration strategy")
     if defaults:
-        from .defaults import Configured
+        from .defaults import Fallback
 
         return publish(
-            Configured(doc, old, library, destination, "defaults/boundary", timeout_ms), output
+            Fallback(doc, old, library, destination, "defaults/fallback", timeout_ms), output
         )
     if method not in METHODS:
         raise Fault("usage", expected="migration strategy")
