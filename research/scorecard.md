@@ -82,3 +82,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [033 hypothetical tests](033-results.md) kept 80/80 verified module compositions with 86.1% fewer candidate applications than full structural refinement. Equation preference alone solved 63/80. All 19,048 inputs matched external execution. The shipped command is `axc module compose`.
 
 [034 example-guided calls](034-results.md) kept first-choice correctness at 65/120. Mixed probes raised coverage in six choices from 69 to 112, +35.83 pp [20.83, 51.67]. All 87,572 native results agreed with the interpreter. Seven tasks still selected wrong code even with perfect answers to the generated questions.
+
+[037 checked distance](037-results.md) recovered two scorekeeper edits without losing any of the 49 original passes across 360 historical edits. All 65,536 byte pairs agreed on both hosts in the interpreter and three native builds. Prior model scores stand.

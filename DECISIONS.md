@@ -79,3 +79,9 @@ Calling two components with equal behavior can lead to different obligations. [0
 ## 2026-12-16 · Ask about behavior when contracts leave a choice
 
 Small legal input probes prevent the [component search](spec/modules.md#component-search) from merging all terms with identical outputs on the few labelled cases. Use a minimum expected depth tree over real observations to expose concrete distinctions. [034](research/034-results.md) increased six-option coverage but showed that even perfect answers can pick an incorrect program. Separate suggestions from authorization. The owner selects a call expression and supplies the examples again. Verify every binding before saving. Keep the original unique-answer command for exact contracts.
+
+## Preserve the first offer and repair absolute distance
+
+[031](research/031-results.md) rejected default model review of ranked guards. The first suggestion still requires an explicit decision. Presenting the same candidates in a second order changed measured success substantially. Prefer asking for evidence about a behavior when the choice is ambiguous.
+
+In [037](research/037-results.md), recognize a checked familiar distance before evaluating a potentially negative intermediate. Both endpoints and the final difference retain machine checks. Revalidate affected sources after upgrading. No stored primitive or accepted proof changes retroactively.

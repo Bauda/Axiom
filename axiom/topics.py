@@ -527,13 +527,25 @@ def records():
         related=["cli.verify", "error.timeout"],
     )
     yield dict(
+        id="recipe.distance",
+        summary="For unsigned scores use abs(x - y) in a checked infix edit. It subtracts the smaller score from the larger. Bare x - y still requires x >= y. For a signed result the distance must fit.",
+        aliases=["magnitude", "gap", "absolute"],
+        types=["u8", "u32", "i64"],
+        source="def gap x:u32 y:u32 -> u32 effects pure post eq int result if ge x y sub int x int y sub int y int x body sub max x y min x y",
+        infix="abs(x - y)",
+        args=[1, 4],
+        result=3,
+        related=["language.familiar", "edit.infix", "error.overflow"],
+    )
+    yield dict(
         id="language.familiar",
         summary="ASCII Python-style expressions, never executed as Python. Optional return, names, integer and boolean literals, + - * // %, comparisons, and or not, conditional expression, min max abs. Unary minus on literals only. Single in or not in against 1..16 like-typed nonnegative integer or boolean literals in a tuple, list or set. Boolean &, | and ^ evaluate both sides. Boolean ^ means inequality.",
         locals="A parameter name can be rebound locally. Write a, b = b, a for simultaneous assignment to 2..16 distinct names. Use += -= *= //= %= &= |= ^= <<= >>= on bound names. The original inputs and previous stay immutable. Do not assign previous, min, max or abs.",
         tests="In math, function and delta tests, an integer is true when nonzero. This also applies under not. Use boolean operands for and/or in value position and in checked infix.",
         bitwise="Numeric & | ^ << >> require like unsigned types. In math each operand must fit u32 before the operation. One complemented operand of & is allowed. Standalone shifts of two nonnegative literals fold in math if the left and result fit i64 and count < 63.",
         limits="4096 characters and 256 syntax nodes. Function edits allow 8192 characters, 512 syntax nodes and 192 continuation visits. Expanded core limits also apply.",
-        related=["edit.math", "edit.infix", "edit.function", "edit.delta"],
+        distance="In checked edits abs(a - b) computes distance after checking both endpoints. abs(a) is distance to zero. Signed distances must fit. See recipe.distance.",
+        related=["edit.math", "edit.infix", "edit.function", "edit.delta", "recipe.distance"],
     )
     yield dict(
         id="recipe.change",

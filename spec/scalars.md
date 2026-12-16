@@ -12,6 +12,8 @@ Operators use prefix form. Each subtree has exactly one type. A body receives th
 
 Evaluation goes left to right. `if` evaluates only the selected branch. `and` and `or` short-circuit. `min max add sub mul div mod` require like numeric types. Machine arithmetic checks every intermediate. Division truncates toward zero. Remainder equals dividend minus quotient times divisor. Zero divisors and signed minimum divided by −1 fail for both operations. `to_u8 to_u32 to_i64` check range before conversion.
 
+For a nonnegative distance between two numbers use `sub max x y min x y`. All three operations have the same type. This is the [checked familiar expansion of `abs(x - y)`](edits.md#checked-magnitude-and-distance). A signed distance that exceeds the result type fails with `overflow`.
+
 Unsigned `band bor bxor shl shr` take two operands of the same u8 or u32 type. AND, OR and XOR operate on all bits. Shifts require a count below the word width. A larger count produces `shift_range`. Right shift fills with zeros. Left shift fails with `overflow` on loss of any set bit. No implicit modulo reduction of counts.
 
 Untrusted inputs must be in range and satisfy `pre`. Missing contracts mean true. Only `post` sees `result`. Within contracts, `int` widens a machine integer into a logical integer with mathematical floor division and the corresponding remainder. A contract can narrow a logical integer with `to_u8`, `to_u32` or `to_i64` after a range check. The logical value cannot occur in the executable body. Ordinary machine expressions retain their checks. A failed postcondition is an execution error in the interpreter.

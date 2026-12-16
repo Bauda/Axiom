@@ -13,7 +13,7 @@ axc docs changes --since 0.1.0.dev1 --json
 axc docs check --json
 ```
 
-All commands return schema 1 with the exact compiler version. Optional `--version VERSION` rejects a mismatch. Follow `next` with `--offset` until null. The index includes availability, summaries, links and per-record digests. A missing ID returns `topic`. For compact views use search. Request one exact ID with get.
+Place the optional `--json` flag last. These documentation commands return schema 1 with the exact compiler version. Optional `--version VERSION` rejects a mismatch. Follow `next` with `--offset` until null. The index includes availability, summaries, links and per-record digests. A missing ID returns `topic`. For compact views use search. Request one exact ID with get.
 
 The budget is 256 to 262144 ASCII bytes of compact JSON, default 4096. This conservatively bounds byte-based tokenization of the message content. Account separately for wrappers and conversation history. Lookups that cannot fit even one complete record report `context_overflow` with `required_bytes`. The current [coverage and digest](coverage.json) count records, examples and illustrated repairs. CI checks the inventory and exercises these examples. An inventory check alone cannot establish that an agent learned the language.
 
@@ -28,6 +28,8 @@ For precise evaluation rules see [scalars](../../spec/scalars.md). A successful 
 For integer formulas try `axc put clamp.ax --math "return min(x, 10)" --json`. Use the returned `source` after both proofs succeed. `--infix` and `--prefix` only check types. Retrieve `axc grammar FILE --json` for constrained prefix decoding. See [edit rules](../../spec/edits.md).
 
 Run `axc verify FILE --json` for all-input verification. Only `proved` discharges the contract. If a checked expression fails, replay the witness with `axc run` using the signature order. Fix the failing operation, preserve the precondition and recheck. For example, on unsigned inputs, `max 0 sub x y` underflows before the maximum. Use `if ge x y sub x y 0` for subtraction floored at zero.
+
+To get the absolute distance between two unsigned values, use `abs(x - y)` with `--infix`. Run `axc docs get recipe.distance --json` for the core form, its contract and a test. The larger value comes first in the actual subtraction. Verify the surrounding computation as usual.
 
 Use `axc build FILE -o NEW_PATH --json` to prove, compile and link a standalone program. Run it with the same arguments as `axc run`. `axc inspect FILE ir`, `optimized` or `assembly` shows the lowering. `axc demo midpoint` and `axc demo retry` exercise broken edits, witness replay and a native repair without a workspace. See [native limits](../../spec/native.md).
 

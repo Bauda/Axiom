@@ -197,6 +197,17 @@ def project(d, node, mode, *, predicate=False):
             if op in ("min", "max") and len(n.args) >= 2:
                 return fold(op, [go(a) for a in n.args])
             if op == "abs" and len(n.args) == 1:
+                if mode == "checked":
+                    # Distance is a single familiar form. Check both endpoints
+                    # and the nonnegative difference at their machine width.
+                    arg = n.args[0]
+                    if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Sub):
+                        a, b = go(arg.left), go(arg.right)
+                    else:
+                        a, b = go(arg), "0"
+                    if len(a) + len(b) > 16000:
+                        raise Fault("limit", resource="expanded expression")
+                    return f"sub max {a} {b} min {a} {b}"
                 a = go(n.args[0])
                 if len(a) > 16000:
                     raise Fault("limit", resource="expanded expression")
