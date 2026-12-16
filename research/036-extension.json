@@ -1,0 +1,90 @@
+{
+  "revision": "d1eea9868fb241defff6c021389dc38c1e939666",
+  "compiler": "0.1.0.dev31",
+  "core": 4,
+  "order": [
+    "batch"
+  ],
+  "toolchain": [
+    "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.90.0\nLLVM version: 20.1.8",
+    "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "GNU ld (GNU Binutils for Ubuntu) 2.42"
+  ],
+  "suites": {
+    "batch": {
+      "width_flags": [],
+      "above_1_25": [],
+      "inputs": "40f210d828687978314d5cff8cb04312093c68f1845f8fce98d4922f33f66b00",
+      "samples": "a156475edc9cbfd1768aec6c4f5ce2a751e1fc6015663fa34c894441675a4a7d",
+      "programs": {
+        "order": "198a0de58a2b5e857680a6fb00515052b756e122ef0cb475f11c85a273cbbb11",
+        "peak": "725ccb08ee8da7d9857c3ba572cc0a5cd96be7c5da7f1582845ce95f467d16e6",
+        "readings": "e69f407b2bcf6735dd8e6f0541e9094f27de912ecaacc6451ad4aabbd4cf6b43",
+        "routes": "48d46c7592c6613230d89ee68795d46edb86f8493872e26572fc8136e881595e",
+        "transcode": "75d9b0d985e8dec89261d730694d9630f7f84b02544d4bd31a7ad68473e39f5f"
+      }
+    }
+  },
+  "rounds": 80,
+  "observations": 9600,
+  "estimates": {
+    "matched": {
+      "kernel": {
+        "settings": 20,
+        "ratio": 0.97438,
+        "low": 0.96308,
+        "high": 0.98596,
+        "worst": "routes-local-524288-kernel",
+        "maximum": 1.117,
+        "slow": {}
+      },
+      "process": {
+        "settings": 20,
+        "ratio": 0.95926,
+        "low": 0.9567,
+        "high": 0.96178,
+        "worst": "transcode-wide-16384-process",
+        "maximum": 1.00848,
+        "slow": {}
+      },
+      "rss": {
+        "settings": 20,
+        "ratio": 0.93094,
+        "low": 0.93003,
+        "high": 0.93183,
+        "worst": "transcode-local-16384-process",
+        "maximum": 1.0,
+        "slow": {}
+      }
+    },
+    "idiomatic": {
+      "kernel": {
+        "settings": 20,
+        "ratio": 0.66588,
+        "low": 0.6599,
+        "high": 0.67183,
+        "worst": "readings-wide-524288-kernel",
+        "maximum": 1.05257,
+        "slow": {}
+      },
+      "process": {
+        "settings": 20,
+        "ratio": 0.90098,
+        "low": 0.89867,
+        "high": 0.90328,
+        "worst": "transcode-wide-16384-process",
+        "maximum": 1.00678,
+        "slow": {}
+      },
+      "rss": {
+        "settings": 20,
+        "ratio": 0.92408,
+        "low": 0.92327,
+        "high": 0.9249,
+        "worst": "order-wide-524288-process",
+        "maximum": 1.21667,
+        "slow": {}
+      }
+    }
+  }
+}

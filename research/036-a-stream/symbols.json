@@ -1,0 +1,62 @@
+{
+  "alerts": {
+    "axiom": {
+      "ax_decimal": 189,
+      "ax_owned_frame": 742,
+      "ax_owned_step": 1088
+    },
+    "idiomatic": {
+      "ax_frame": 374,
+      "ax_step": 60
+    },
+    "matched": {
+      "ax_frame": 642,
+      "ax_step": 60
+    }
+  },
+  "kv": {
+    "axiom": {
+      "ax_decimal": 189,
+      "ax_owned_frame": 671,
+      "ax_owned_step": 685
+    },
+    "idiomatic": {
+      "ax_frame": 323,
+      "ax_step": 63
+    },
+    "matched": {
+      "ax_frame": 632,
+      "ax_step": 63
+    }
+  },
+  "totals": {
+    "axiom": {
+      "ax_owned_frame": 545,
+      "ax_owned_step": 238,
+      "ax_utf8": 414
+    },
+    "idiomatic": {
+      "ax_frame": 581,
+      "ax_step": 199
+    },
+    "matched": {
+      "ax_frame": 1288,
+      "ax_step": 199
+    }
+  },
+  "utf8": {
+    "axiom": {
+      "ax_owned_frame": 518,
+      "ax_owned_step": 92,
+      "ax_utf8": 414
+    },
+    "idiomatic": {
+      "ax_frame": 454,
+      "ax_step": 89
+    },
+    "matched": {
+      "ax_frame": 959,
+      "ax_step": 89
+    }
+  }
+}

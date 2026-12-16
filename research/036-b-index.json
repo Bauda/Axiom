@@ -1,0 +1,31 @@
+{
+  "compiler": "0.1.0.dev31",
+  "core": 4,
+  "files": {
+    "batch": {
+      "builds.json": "c179c7f564941c1f5315e1e94dac877ce9e51b9f3b0f2834dfbbf5f4202d9849",
+      "counters.csv": "8259f6a523072b9a9abc7f5bebc06f14a70c6178b50bd92032c4b98d98b5af8c",
+      "samples.csv": "d1d70f386c041b66da6374c69e924a3139224a4c98490004864390dff292fc05",
+      "symbols.json": "f7fdf402b1f23e008719701778f6b3f54a833a1ab835c8bd1a77c9c3c77cdae7"
+    },
+    "scalar": {
+      "builds.json": "bd192635eba70d136cdca94ca31e412889e451fbd5d1707b5f5e1bf4d5528349",
+      "counters.csv": "44d1896c0040b05f6a45e1cc1b46a971c27ef9a8486479bc80053494e4143da8",
+      "samples.csv": "93591b328be9c9fc97a6f9844a1933b7131516dd8279655a06adc7745a5c6453",
+      "symbols.json": "75ea84b379775a9ec686d3a5f7603371736cd1d3bd208d564f59daa070369fd2"
+    },
+    "stream": {
+      "builds.json": "b71a314fdb5a5a6984769976fccc41ebbd901752555e92c13994a6fb4bfc3712",
+      "counters.csv": "088da14b671c909ac6f89d05951de831623a24e10828ef30eef626c37595520b",
+      "samples.csv": "29157f17ee72e412800b6f59e367f6a73de45cfbfc32146a9d754bb52610d889",
+      "symbols.json": "7d5d00ceb6ec16d55f45f42d5281d93e257b88727b5e3ccb56e55c21589042bd"
+    }
+  },
+  "order": [
+    "batch",
+    "stream",
+    "scalar"
+  ],
+  "revision": "d1eea9868fb241defff6c021389dc38c1e939666",
+  "rounds": 40
+}

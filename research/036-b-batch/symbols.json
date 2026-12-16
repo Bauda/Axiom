@@ -1,0 +1,59 @@
+{
+  "order": {
+    "axiom": {
+      "ax_batch": 623,
+      "ax_radix": 1029
+    },
+    "idiomatic": {
+      "ax_batch": 230
+    },
+    "matched": {
+      "ax_batch": 230
+    }
+  },
+  "peak": {
+    "axiom": {
+      "ax_batch": 441
+    },
+    "idiomatic": {
+      "ax_batch": 443
+    },
+    "matched": {
+      "ax_batch": 443
+    }
+  },
+  "readings": {
+    "axiom": {
+      "ax_batch": 199
+    },
+    "idiomatic": {
+      "ax_batch": 228
+    },
+    "matched": {
+      "ax_batch": 228
+    }
+  },
+  "routes": {
+    "axiom": {
+      "ax_batch": 555,
+      "ax_groups": 494
+    },
+    "idiomatic": {
+      "ax_batch": 213
+    },
+    "matched": {
+      "ax_batch": 230
+    }
+  },
+  "transcode": {
+    "axiom": {
+      "ax_batch": 429
+    },
+    "idiomatic": {
+      "ax_batch": 298
+    },
+    "matched": {
+      "ax_batch": 298
+    }
+  }
+}

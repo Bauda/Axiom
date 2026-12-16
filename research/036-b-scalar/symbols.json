@@ -1,0 +1,57 @@
+{
+  "cyclic": {
+    "axiom": {
+      "ax_eval": 69
+    },
+    "idiomatic": {
+      "ax_eval": 69
+    },
+    "matched": {
+      "ax_eval": 89
+    }
+  },
+  "distance": {
+    "axiom": {
+      "ax_eval": 49
+    },
+    "idiomatic": {
+      "ax_eval": 49
+    },
+    "matched": {
+      "ax_eval": 49
+    }
+  },
+  "midpoint": {
+    "axiom": {
+      "ax_eval": 52
+    },
+    "idiomatic": {
+      "ax_eval": 52
+    },
+    "matched": {
+      "ax_eval": 60
+    }
+  },
+  "retry": {
+    "axiom": {
+      "ax_eval": 60
+    },
+    "idiomatic": {
+      "ax_eval": 61
+    },
+    "matched": {
+      "ax_eval": 60
+    }
+  },
+  "window": {
+    "axiom": {
+      "ax_eval": 72
+    },
+    "idiomatic": {
+      "ax_eval": 72
+    },
+    "matched": {
+      "ax_eval": 72
+    }
+  }
+}

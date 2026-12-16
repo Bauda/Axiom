@@ -1,0 +1,265 @@
+{
+  "first": {
+    "revision": "d1eea9868fb241defff6c021389dc38c1e939666",
+    "compiler": "0.1.0.dev31",
+    "core": 4,
+    "order": [
+      "scalar",
+      "stream",
+      "batch"
+    ],
+    "toolchain": [
+      "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.90.0\nLLVM version: 20.1.8",
+      "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "GNU ld (GNU Binutils for Ubuntu) 2.42"
+    ],
+    "suites": {
+      "scalar": {
+        "width_flags": [],
+        "above_1_25": [],
+        "inputs": "2f41a7d2cf49548b57aef474b9dd832c4b4bbda7fb31f856a84facada3e28546",
+        "samples": "66a150bc382c1591f55156a7b007926731178280e3ca4e2862842e45f11efc57",
+        "programs": {
+          "cyclic": "1050da2bebc799f3d8011990b3d49da1d2809a3a63dcba9277f0ff4c26e14bb9",
+          "distance": "fb74458fc6f98d8d2be27817fdacf702c6633ca54cdd48316b00c498139fa1d8",
+          "midpoint": "0265d8d2a8b785664153118bf6019211dfc465f32d0abcd019c7e2b35ccd533d",
+          "retry": "a1a9b03e4d02b07ffc6f56c5d0b1f8a65b7754348cbbe49467618b3a57c62756",
+          "window": "84514ad5c7715c8477e7d8f49cd1a82d51c6dd3b175d98b4f5ddb0104142208c"
+        }
+      },
+      "stream": {
+        "width_flags": [],
+        "above_1_25": [],
+        "inputs": "ec84007df23c108658fd769c3d1314f26f90d001a500c573864de8742fee3d08",
+        "samples": "bdb2bab0cca53165f24661ab350837fdee39a4cdd6d315de03f4d460b5750aee",
+        "programs": {
+          "alerts": "eb80c46baac4ec67dbdb44c661bf2b72d97e921d5cca3d75d82bb74d6dfc69a3",
+          "kv": "e111ba7eaeb9c21831a82f288873072d59180268a21fc22519832aa5f7559311",
+          "totals": "aad71cd9c7ea7983879d26be73b9de326c0a2b2e71f0012effe570b776a7f1e3",
+          "utf8": "2ef41616ae9d9d43603e637587de810dd2ba506a478804725a93d8e45ea7f28e"
+        }
+      },
+      "batch": {
+        "width_flags": [
+          [
+            "matched",
+            "kernel",
+            "order-local-524288-kernel",
+            1.4157
+          ],
+          [
+            "idiomatic",
+            "kernel",
+            "order-local-524288-kernel",
+            1.3547
+          ]
+        ],
+        "above_1_25": [],
+        "inputs": "40f210d828687978314d5cff8cb04312093c68f1845f8fce98d4922f33f66b00",
+        "samples": "7c9b4c5613a0d319064329ad7527efd348bad18dc8bf356832c2be719bf02572",
+        "programs": {
+          "order": "198a0de58a2b5e857680a6fb00515052b756e122ef0cb475f11c85a273cbbb11",
+          "peak": "725ccb08ee8da7d9857c3ba572cc0a5cd96be7c5da7f1582845ce95f467d16e6",
+          "readings": "e69f407b2bcf6735dd8e6f0541e9094f27de912ecaacc6451ad4aabbd4cf6b43",
+          "routes": "48d46c7592c6613230d89ee68795d46edb86f8493872e26572fc8136e881595e",
+          "transcode": "75d9b0d985e8dec89261d730694d9630f7f84b02544d4bd31a7ad68473e39f5f"
+        }
+      }
+    },
+    "rounds": 40,
+    "observations": 14880,
+    "estimates": {
+      "matched": {
+        "kernel": {
+          "settings": 56,
+          "ratio": 0.98781,
+          "low": 0.98233,
+          "high": 0.99329,
+          "worst": "alerts-local-4096-frame",
+          "maximum": 1.17615,
+          "slow": {}
+        },
+        "process": {
+          "settings": 56,
+          "ratio": 0.96959,
+          "low": 0.96724,
+          "high": 0.97204,
+          "worst": "kv-wide-65536-process",
+          "maximum": 1.04022,
+          "slow": {}
+        },
+        "rss": {
+          "settings": 56,
+          "ratio": 0.90662,
+          "low": 0.90608,
+          "high": 0.90716,
+          "worst": "midpoint-edge-1024-process",
+          "maximum": 1.0,
+          "slow": {}
+        }
+      },
+      "idiomatic": {
+        "kernel": {
+          "settings": 56,
+          "ratio": 0.65078,
+          "low": 0.64787,
+          "high": 0.6536,
+          "worst": "readings-wide-524288-kernel",
+          "maximum": 1.05854,
+          "slow": {}
+        },
+        "process": {
+          "settings": 56,
+          "ratio": 0.87365,
+          "low": 0.87095,
+          "high": 0.87625,
+          "worst": "peak-wide-524288-process",
+          "maximum": 1.01806,
+          "slow": {}
+        },
+        "rss": {
+          "settings": 56,
+          "ratio": 0.93692,
+          "low": 0.93649,
+          "high": 0.93736,
+          "worst": "order-wide-524288-process",
+          "maximum": 1.21667,
+          "slow": {}
+        }
+      }
+    }
+  },
+  "second": {
+    "revision": "d1eea9868fb241defff6c021389dc38c1e939666",
+    "compiler": "0.1.0.dev31",
+    "core": 4,
+    "order": [
+      "batch",
+      "stream",
+      "scalar"
+    ],
+    "toolchain": [
+      "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.90.0\nLLVM version: 20.1.8",
+      "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "GNU ld (GNU Binutils for Ubuntu) 2.42"
+    ],
+    "suites": {
+      "scalar": {
+        "width_flags": [],
+        "above_1_25": [],
+        "inputs": "2f41a7d2cf49548b57aef474b9dd832c4b4bbda7fb31f856a84facada3e28546",
+        "samples": "93591b328be9c9fc97a6f9844a1933b7131516dd8279655a06adc7745a5c6453",
+        "programs": {
+          "cyclic": "1050da2bebc799f3d8011990b3d49da1d2809a3a63dcba9277f0ff4c26e14bb9",
+          "distance": "fb74458fc6f98d8d2be27817fdacf702c6633ca54cdd48316b00c498139fa1d8",
+          "midpoint": "0265d8d2a8b785664153118bf6019211dfc465f32d0abcd019c7e2b35ccd533d",
+          "retry": "a1a9b03e4d02b07ffc6f56c5d0b1f8a65b7754348cbbe49467618b3a57c62756",
+          "window": "84514ad5c7715c8477e7d8f49cd1a82d51c6dd3b175d98b4f5ddb0104142208c"
+        }
+      },
+      "stream": {
+        "width_flags": [],
+        "above_1_25": [],
+        "inputs": "ec84007df23c108658fd769c3d1314f26f90d001a500c573864de8742fee3d08",
+        "samples": "29157f17ee72e412800b6f59e367f6a73de45cfbfc32146a9d754bb52610d889",
+        "programs": {
+          "alerts": "eb80c46baac4ec67dbdb44c661bf2b72d97e921d5cca3d75d82bb74d6dfc69a3",
+          "kv": "e111ba7eaeb9c21831a82f288873072d59180268a21fc22519832aa5f7559311",
+          "totals": "aad71cd9c7ea7983879d26be73b9de326c0a2b2e71f0012effe570b776a7f1e3",
+          "utf8": "2ef41616ae9d9d43603e637587de810dd2ba506a478804725a93d8e45ea7f28e"
+        }
+      },
+      "batch": {
+        "width_flags": [
+          [
+            "matched",
+            "kernel",
+            "order-local-524288-kernel",
+            1.3731
+          ],
+          [
+            "idiomatic",
+            "kernel",
+            "order-local-524288-kernel",
+            1.3666
+          ]
+        ],
+        "above_1_25": [],
+        "inputs": "40f210d828687978314d5cff8cb04312093c68f1845f8fce98d4922f33f66b00",
+        "samples": "d1d70f386c041b66da6374c69e924a3139224a4c98490004864390dff292fc05",
+        "programs": {
+          "order": "198a0de58a2b5e857680a6fb00515052b756e122ef0cb475f11c85a273cbbb11",
+          "peak": "725ccb08ee8da7d9857c3ba572cc0a5cd96be7c5da7f1582845ce95f467d16e6",
+          "readings": "e69f407b2bcf6735dd8e6f0541e9094f27de912ecaacc6451ad4aabbd4cf6b43",
+          "routes": "48d46c7592c6613230d89ee68795d46edb86f8493872e26572fc8136e881595e",
+          "transcode": "75d9b0d985e8dec89261d730694d9630f7f84b02544d4bd31a7ad68473e39f5f"
+        }
+      }
+    },
+    "rounds": 40,
+    "observations": 14880,
+    "estimates": {
+      "matched": {
+        "kernel": {
+          "settings": 56,
+          "ratio": 0.9949,
+          "low": 0.99012,
+          "high": 0.99961,
+          "worst": "order-local-16384-kernel",
+          "maximum": 1.1869,
+          "slow": {}
+        },
+        "process": {
+          "settings": 56,
+          "ratio": 0.96721,
+          "low": 0.96494,
+          "high": 0.96948,
+          "worst": "kv-wide-65536-process",
+          "maximum": 1.03189,
+          "slow": {}
+        },
+        "rss": {
+          "settings": 56,
+          "ratio": 0.90651,
+          "low": 0.9061,
+          "high": 0.90693,
+          "worst": "midpoint-edge-1024-process",
+          "maximum": 1.0,
+          "slow": {}
+        }
+      },
+      "idiomatic": {
+        "kernel": {
+          "settings": 56,
+          "ratio": 0.65068,
+          "low": 0.64755,
+          "high": 0.65397,
+          "worst": "readings-wide-524288-kernel",
+          "maximum": 1.04846,
+          "slow": {}
+        },
+        "process": {
+          "settings": 56,
+          "ratio": 0.87385,
+          "low": 0.87161,
+          "high": 0.87622,
+          "worst": "transcode-wide-16384-process",
+          "maximum": 1.02516,
+          "slow": {}
+        },
+        "rss": {
+          "settings": 56,
+          "ratio": 0.93718,
+          "low": 0.93676,
+          "high": 0.9376,
+          "worst": "order-wide-524288-process",
+          "maximum": 1.21667,
+          "slow": {}
+        }
+      }
+    }
+  },
+  "extend": [
+    "batch"
+  ]
+}

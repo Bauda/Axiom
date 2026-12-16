@@ -28,3 +28,12 @@ Record the exact commit, tool versions and digest. Reproducibility here means a 
 Require passing [CI](.github/workflows/check.yml) without skipped dependencies, a fresh checkout and the package checks above. On Linux run the [isolated judge checks](eval/README.md) with its actual system dependencies. Use the [benchmark instructions](bench/README.md) to exercise differential tests, invalid inputs, mutation and sanitizer runs, both optimized and guarded paths and timing on an isolated machine. Keep raw records outside the checkout. Publish scoped findings with adverse cases and unresolved gaps. A development preview must identify open research and performance gates explicitly.
 
 Use the [combined benchmark](research/036-design.md) for a same-revision comparison. Run both checkout orders without inference and follow the extension rule for noisy suites. Compare compiler versions, Git revisions and toolchains across runs. Keep the application, input and ABI checks active. A single kernel or a mixture of historical builds cannot qualify the release.
+
+The [dev31 report](research/036-results.md) includes two complete builds and the required extension. To check the published ratios against the raw data without timing a local machine, run
+
+```sh
+python -m bench.release check research/036-a --repeat research/036-b
+python -m bench.release check research/036-more-batch
+```
+
+For an installed tool-use study see [054](research/054-design.md). The human-readable reference and machine-readable commands must come from the installed wheel under investigation.

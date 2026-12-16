@@ -1,0 +1,17 @@
+{
+  "compiler": "0.1.0.dev31",
+  "core": 4,
+  "files": {
+    "batch": {
+      "builds.json": "2c7a2062a051b36632b7b3864a9dd531d45dc0167f2a346a02f141e604755037",
+      "counters.csv": "cc96f8654677ac3717f0f05d43eb47cb3493d8f87e1d3f4932768400479dc451",
+      "samples.csv": "a156475edc9cbfd1768aec6c4f5ce2a751e1fc6015663fa34c894441675a4a7d",
+      "symbols.json": "f7fdf402b1f23e008719701778f6b3f54a833a1ab835c8bd1a77c9c3c77cdae7"
+    }
+  },
+  "order": [
+    "batch"
+  ],
+  "revision": "d1eea9868fb241defff6c021389dc38c1e939666",
+  "rounds": 80
+}
