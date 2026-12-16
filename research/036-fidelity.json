@@ -1,0 +1,342 @@
+{
+  "candidate": "d1eea9868fb241defff6c021389dc38c1e939666",
+  "linux": {
+    "batch_edges": {
+      "datasets": 96,
+      "differences": 0,
+      "native": 288,
+      "programs": 6,
+      "rust": 64,
+      "sanitized_c": true,
+      "seed": 283271,
+      "sha256": "b082aa55bf84eb9fd8c14f8d8854ef6e9625c945185cf837453545ba247dfb8d",
+      "words": 760760
+    },
+    "batch_fuzz": {
+      "batches": 2040,
+      "differences": 0,
+      "mutations_rejected": 100,
+      "programs": 100,
+      "records": 4096,
+      "sanitized_c": true,
+      "seed": 360629,
+      "valid_input_words": 2459700
+    },
+    "differential": {
+      "evaluations": 443850,
+      "mismatches": 0,
+      "modes": [
+        [
+          0,
+          "guarded"
+        ],
+        [
+          3,
+          "guarded"
+        ],
+        [
+          3,
+          "simplify"
+        ]
+      ],
+      "programs": 256,
+      "seed": 360617,
+      "unknown": []
+    },
+    "edge": {
+      "accepted": 785,
+      "comparisons": 15022,
+      "edge": true,
+      "full": false,
+      "input": "e7c85e85d3029bdb934e3aef045cd73924215d24ad45de5bb26d6a08749db8b0",
+      "mismatches": 0,
+      "objects": {
+        "0": "4dba3fb48814f6916256d5a61585f863b3eeb1bdf2ae7058d732f99b2cf854f7",
+        "3": "1d253ea7d142f4b157dac3e4e24090cdc0eb5b6318c80b5610c07b5742c7d4fb"
+      },
+      "output": "fd553447fb21d8a3192464df5919fcb4053fddf94e705e50fc85cc81665f0fb5",
+      "records": 7511
+    },
+    "flow_sanitize": {
+      "alerts": {
+        "bytes": 788103,
+        "levels": [
+          0,
+          3
+        ],
+        "replies": 75148
+      },
+      "gap": {
+        "bytes": 761349,
+        "levels": [
+          0,
+          3
+        ],
+        "replies": 75157
+      },
+      "kv": {
+        "bytes": 788103,
+        "levels": [
+          0,
+          3
+        ],
+        "replies": 75148
+      },
+      "totals": {
+        "bytes": 767523,
+        "levels": [
+          0,
+          3
+        ],
+        "replies": 75148
+      },
+      "utf8": {
+        "bytes": 755175,
+        "levels": [
+          0,
+          3
+        ],
+        "replies": 75170
+      }
+    },
+    "transition_fuzz": {
+      "differences": 0,
+      "events": 1024,
+      "mutations_rejected": 96,
+      "native_records": 296064,
+      "programs": 96,
+      "seed": 360623
+    },
+    "utf8": {
+      "accepted": 1130522,
+      "comparisons": 2399746,
+      "edge": false,
+      "full": true,
+      "input": "f9aa882c5fd02fa100952daa707b38840cbad6695914f1c1f05b9393dd4c6204",
+      "mismatches": 0,
+      "objects": {
+        "0": "4dba3fb48814f6916256d5a61585f863b3eeb1bdf2ae7058d732f99b2cf854f7",
+        "3": "1d253ea7d142f4b157dac3e4e24090cdc0eb5b6318c80b5610c07b5742c7d4fb"
+      },
+      "output": "4e39a4d1fc3c570bbb987bfaf519f1251732da399299e08fa6c6ecbe827d4682",
+      "records": 1199873
+    },
+    "verify_apps": {
+      "alerts": {
+        "bytes": 570127,
+        "comparisons": 60111,
+        "flow": "eb80c46baac4ec67dbdb44c661bf2b72d97e921d5cca3d75d82bb74d6dfc69a3",
+        "input_sha": "b55dab7f57784bf7f2ea5199a1b43e13a805ab8049ee375b40e6fe504256993f",
+        "inputs": 20037,
+        "mismatches": 0,
+        "mutation_rejected_at": 11,
+        "native": {
+          "0": {
+            "bytes": 49384,
+            "object_bytes": 36072
+          },
+          "3": {
+            "bytes": 16704,
+            "object_bytes": 3192
+          }
+        },
+        "obligations": 79,
+        "output_sha": "a0e5cc5d9e01f05d23ad7cd72cfb67d50a1928a1e22b8fb27a774c91aa611f89",
+        "state_bytes": 658432
+      },
+      "kv": {
+        "bytes": 578959,
+        "comparisons": 60072,
+        "flow": "e111ba7eaeb9c21831a82f288873072d59180268a21fc22519832aa5f7559311",
+        "input_sha": "286e2473ef5ad1956d4ebfd7191ffc1d9ae167f021a2ba051c02b56622265c58",
+        "inputs": 20024,
+        "mismatches": 0,
+        "mutation_rejected_at": 7,
+        "native": {
+          "0": {
+            "bytes": 37096,
+            "object_bytes": 19528
+          },
+          "3": {
+            "bytes": 16704,
+            "object_bytes": 3088
+          }
+        },
+        "obligations": 36,
+        "output_sha": "53e23b925eb0ecee994a532f4d9b4f8a63a03e19c3993e34edf25a7757cef801",
+        "state_bytes": 131072
+      },
+      "totals": {
+        "bytes": 609433,
+        "comparisons": 60045,
+        "flow": "aad71cd9c7ea7983879d26be73b9de326c0a2b2e71f0012effe570b776a7f1e3",
+        "input_sha": "4de96fb516246b8488eba72f6a3d585e012c12eca971281e88c22f177c1cc9c3",
+        "inputs": 20015,
+        "mismatches": 0,
+        "mutation_rejected_at": 3,
+        "native": {
+          "0": {
+            "bytes": 20744,
+            "object_bytes": 6064
+          },
+          "3": {
+            "bytes": 16696,
+            "object_bytes": 2352
+          }
+        },
+        "obligations": 16,
+        "output_sha": "253c292b3b092471b2c018ca7a5d8ea25d44a5e2502f7749f16f29ff771df70c",
+        "state_bytes": 65536
+      }
+    }
+  },
+  "windows": {
+    "batch_edges": {
+      "datasets": 96,
+      "differences": 0,
+      "native": 288,
+      "programs": 6,
+      "rust": 0,
+      "sanitized_c": false,
+      "seed": 283271,
+      "sha256": "b082aa55bf84eb9fd8c14f8d8854ef6e9625c945185cf837453545ba247dfb8d",
+      "words": 622440
+    },
+    "batch_fuzz": {
+      "batches": 510,
+      "differences": 0,
+      "mutations_rejected": 25,
+      "programs": 25,
+      "records": 4096,
+      "sanitized_c": false,
+      "seed": 360629,
+      "valid_input_words": 614925
+    },
+    "differential": {
+      "evaluations": 443850,
+      "mismatches": 0,
+      "modes": [
+        [
+          0,
+          "guarded"
+        ],
+        [
+          3,
+          "guarded"
+        ],
+        [
+          3,
+          "simplify"
+        ]
+      ],
+      "programs": 256,
+      "seed": 360617,
+      "unknown": []
+    },
+    "edge": {
+      "accepted": 785,
+      "comparisons": 15022,
+      "edge": true,
+      "full": false,
+      "input": "e7c85e85d3029bdb934e3aef045cd73924215d24ad45de5bb26d6a08749db8b0",
+      "mismatches": 0,
+      "objects": {
+        "0": "9219c45513abfe659729bc15ffc9b896186d4a46da3f9b63a338fd466b4aa4cc",
+        "3": "7884223d8553ae24cd23c930bacb4e407554b4af1957311f1962a65ce226c1b0"
+      },
+      "output": "fd553447fb21d8a3192464df5919fcb4053fddf94e705e50fc85cc81665f0fb5",
+      "records": 7511
+    },
+    "transition_fuzz": {
+      "differences": 0,
+      "events": 1024,
+      "mutations_rejected": 96,
+      "native_records": 296064,
+      "programs": 96,
+      "seed": 360623
+    },
+    "utf8": {
+      "accepted": 1130522,
+      "comparisons": 2399746,
+      "edge": false,
+      "full": true,
+      "input": "f9aa882c5fd02fa100952daa707b38840cbad6695914f1c1f05b9393dd4c6204",
+      "mismatches": 0,
+      "objects": {
+        "0": "9219c45513abfe659729bc15ffc9b896186d4a46da3f9b63a338fd466b4aa4cc",
+        "3": "7884223d8553ae24cd23c930bacb4e407554b4af1957311f1962a65ce226c1b0"
+      },
+      "output": "4e39a4d1fc3c570bbb987bfaf519f1251732da399299e08fa6c6ecbe827d4682",
+      "records": 1199873
+    },
+    "verify_apps": {
+      "alerts": {
+        "bytes": 570127,
+        "comparisons": 60111,
+        "flow": "eb80c46baac4ec67dbdb44c661bf2b72d97e921d5cca3d75d82bb74d6dfc69a3",
+        "input_sha": "b55dab7f57784bf7f2ea5199a1b43e13a805ab8049ee375b40e6fe504256993f",
+        "inputs": 20037,
+        "mismatches": 0,
+        "mutation_rejected_at": 11,
+        "native": {
+          "0": {
+            "bytes": 149504,
+            "object_bytes": 34808
+          },
+          "3": {
+            "bytes": 118272,
+            "object_bytes": 2947
+          }
+        },
+        "obligations": 79,
+        "output_sha": "a0e5cc5d9e01f05d23ad7cd72cfb67d50a1928a1e22b8fb27a774c91aa611f89",
+        "state_bytes": 658432
+      },
+      "kv": {
+        "bytes": 578959,
+        "comparisons": 60072,
+        "flow": "e111ba7eaeb9c21831a82f288873072d59180268a21fc22519832aa5f7559311",
+        "input_sha": "286e2473ef5ad1956d4ebfd7191ffc1d9ae167f021a2ba051c02b56622265c58",
+        "inputs": 20024,
+        "mismatches": 0,
+        "mutation_rejected_at": 7,
+        "native": {
+          "0": {
+            "bytes": 132096,
+            "object_bytes": 17372
+          },
+          "3": {
+            "bytes": 117760,
+            "object_bytes": 2483
+          }
+        },
+        "obligations": 36,
+        "output_sha": "53e23b925eb0ecee994a532f4d9b4f8a63a03e19c3993e34edf25a7757cef801",
+        "state_bytes": 131072
+      },
+      "totals": {
+        "bytes": 609433,
+        "comparisons": 60045,
+        "flow": "aad71cd9c7ea7983879d26be73b9de326c0a2b2e71f0012effe570b776a7f1e3",
+        "input_sha": "4de96fb516246b8488eba72f6a3d585e012c12eca971281e88c22f177c1cc9c3",
+        "inputs": 20015,
+        "mismatches": 0,
+        "mutation_rejected_at": 3,
+        "native": {
+          "0": {
+            "bytes": 120832,
+            "object_bytes": 5616
+          },
+          "3": {
+            "bytes": 117248,
+            "object_bytes": 1860
+          }
+        },
+        "obligations": 16,
+        "output_sha": "253c292b3b092471b2c018ca7a5d8ea25d44a5e2502f7749f16f29ff771df70c",
+        "state_bytes": 65536
+      }
+    }
+  },
+  "windows_scalar_driver": "1cad6d4f42c070d3874356ee1d0b5ffeaafd77aa"
+}

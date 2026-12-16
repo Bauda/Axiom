@@ -62,7 +62,7 @@ These are development studies on one machine. Each model row uses local Qwen3 4B
 
 | Question | Observation |
 | --- | --- |
-| [Can an unfamiliar agent repair a program?](research/011-results.md) | 4/8 with a live menu versus 0/8 with a full JSON packet. Three verified menu commits failed independent behavior checks. |
+| [Can an unfamiliar agent repair a program?](research/054-results.md) | Repeating the goal solved 2/12 fresh repairs and 7/8 repeats on the installed candidate. Eight of ten commits on fresh tasks missed the requirement. |
 | [Can it make stateful changes?](research/031-results.md) | Ranked review solved 16/120 versus 19 with located Python. [Earlier plain edits](research/014-results.md) lost to Python by 17.5 points [6.7, 28.3]. |
 | [Can it combine library calls?](research/035-results.md) | Menu review solved 31/120 versus 26 in Python and 30 in Rust. The Python difference was +4.17 points [−14.17, +21.67]. Concrete questions solved 15. The judge required a [grading correction](research/035-design.md#post-capture-grading-interruption). |
 | [How fast are the executables?](research/036-results.md) | Two fresh dev31 builds across 56 settings took 0.988× and 0.995× matched Rust kernel time, 0.970× and 0.967× process time and 0.907× peak memory. The slowest individual ratio was 1.187×. |

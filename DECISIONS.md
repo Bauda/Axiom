@@ -129,3 +129,7 @@ Keep concrete [distinguishing questions](research/034-results.md) available for 
 ## 2026-12-16 · Keep the common native comparison
 
 [Two clean builds of dev31](research/036-results.md) met the aggregate speed and memory targets against both optimized Rust controls. Retain the 80-round extension for the noisy duplicate sort. Keep full process and memory checks alongside kernel measurements. Investigate decimal decoding on service frames independently. A later compiler change needs its own measurements before inheriting these results.
+
+## 2026-12-16 · Keep an independent gate on edits
+
+The [candidate installation study](research/054-results.md) found 15 wrong guided commits on new tasks, despite a correct proof and mentions of all required inputs. A repeated request led to 2/12 successes on new exercises and 7/8 on repeats. Preserve the command guide, record the gap and test feedback about behavior before publishing an edit. Keep the installer and the evaluated model separate.

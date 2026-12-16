@@ -53,9 +53,58 @@ def stats(path, design):
     return result
 
 
+def audit(path, commit_path, design):
+    """Post hoc check of the public, count-only interpretation of every commit."""
+    with path.open(newline="", encoding="ascii") as file:
+        expected = {r["id"]: r for r in csv.DictReader(file) if r["committed"] == "True"}
+    result = {}
+    with commit_path.open(newline="", encoding="ascii") as file:
+        for record in csv.DictReader(file):
+            row = expected.pop(record["id"], None)
+            if not row:
+                raise ValueError("foreign commit")
+            lesson = design.case(row["task"])
+            parts = {k: int(record[k]) for k in ("regressed", "corrected", "preserved", "missed")}
+            good = not (parts["regressed"] or parts["missed"])
+            if (
+                any(n < 0 for n in parts.values())
+                or sum(parts.values()) != int(row["inputs"])
+                or sum(parts.values()) != len(lesson.domain())
+                or row["native"] != ("pass" if good else "wrong")
+                or any(record[k] not in ("True", "False") for k in ("all_names", "same"))
+            ):
+                raise ValueError("invalid interpretation")
+            stage = "fresh" if lesson.name in design.fresh else "repeat"
+            acc = result.setdefault(
+                stage + "_" + row["arm"],
+                dict(
+                    commits=0,
+                    wrong=0,
+                    damaged=0,
+                    wrong_all_names=0,
+                    unchanged=0,
+                    **dict.fromkeys(parts, 0),
+                ),
+            )
+            acc["commits"] += 1
+            acc["wrong"] += not good
+            acc["damaged"] += bool(parts["regressed"])
+            acc["wrong_all_names"] += not good and record["all_names"] == "True"
+            acc["unchanged"] += record["same"] == "True"
+            for k, n in parts.items():
+                acc[k] += n
+    if expected:
+        raise ValueError("missing commit")
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
+    parser.add_argument("--commits", type=Path)
     args = parser.parse_args()
     candidate = runpy.run_path(Path(__file__).with_name("candidate_cold.py"))["CANDIDATE"]
-    print(json.dumps(stats(args.file, candidate), indent=2, sort_keys=True))
+    report = stats(args.file, candidate)
+    if args.commits:
+        report["commits"] = audit(args.file, args.commits, candidate)
+    print(json.dumps(report, indent=2, sort_keys=True))
