@@ -60,6 +60,14 @@ def reduce_one(record, events, grade, menu, capacity):
         calls=len(calls),
         edits=len(edits),
         questions=len(decisions),
+        reasoning_flags=sum(c["reasoning_present"] for c in calls),
+        question_reasoning=sum(e["result"]["reasoning_present"] for e in decisions),
+        question_generated=sum(e["result"]["usage"]["completion_tokens"] for e in decisions),
+        question_invalid=sum(
+            len(e["result"]["output"].strip()) != 1
+            or json.dumps(e["result"]["output"].strip()) not in e["request"]["grammar"]
+            for e in decisions
+        ),
         automatic=int(auto),
         declined=sum(e["result"]["output"].strip() == "0" for e in decisions),
         selected=record["final"]["selected"] or 0,
@@ -125,6 +133,9 @@ def load(path):
             r["calls"] > TURNS
             or r["edits"] > TURNS
             or r["questions"] > r["calls"]
+            or r["question_reasoning"] > min(r["questions"], r["reasoning_flags"])
+            or r["question_generated"] > r["output"]
+            or r["question_invalid"] + r["declined"] > r["questions"]
             or r["cached"] > r["input"]
             or r["model_ms"] + r["tool_ms"] > r["active_ms"] + 0.01
             or info != coverage.setdefault(k, info)
@@ -183,6 +194,10 @@ def describe(rows):
         "calls",
         "edits",
         "questions",
+        "reasoning_flags",
+        "question_reasoning",
+        "question_generated",
+        "question_invalid",
         "declined",
         "automatic",
         "public_pass",

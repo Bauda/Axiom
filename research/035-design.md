@@ -33,6 +33,14 @@ Seal all attempts before evaluating private outcomes. Grade the single final can
 
 The specific risk from 034 is that choices can cover every displayed result and still omit the intended program. Measure coverage only after sealing. Disclose how often a successful change required leaving the choices and how often selected proposals matched examples but failed other inputs. Compare correctness with the simplest automatic choice before interpreting the contribution of the model.
 
+## Preflight correction before capture
+
+The [initial implementation](https://github.com/Bauda/Axiom/tree/eed8c74fe5d7a0d1b450ac4e2eab3ea6d3993c51) applied a digit grammar directly to the thinking profile. A preflight request showed that this could suppress the reasoning channel. **No 035 study attempt was issued with those sources.** We changed only the question grammar for the reasoning profile and added meter checks, logging and a standalone probe. The public projects, menus, examples, randomized order of tasks and arms, seeds, test budgets, primary comparison and stopping rules are unchanged. Job hashes change because each includes the initial action and its grammar. Use the updated digests below.
+
+The [probe](../eval/rewire/probe.py) uses three unrelated prompts with four sampling configurations each. For all three, applying the digit grammar directly under either sampler produced two generated tokens without a reported reasoning channel. Under the unrestricted reasoning profile, the server reported the channel every time but returned a single valid digit only once. The corrected grammar produced valid digits with the channel present all three times. Output lengths were 255, 216 and 150. These are format and accounting checks. No target tasks, model traces or answers appear in the [12 public records](035-probe.csv).
+
+The pinned Qwen template opens the reasoning block. Use [whole-token GBNF](https://github.com/ggml-org/llama.cpp/blob/b13335/grammars/README.md#tokens) to allow any tokens up to its dedicated closing token. Then permit whitespace and one of the eligible digits including zero. Continue applying the digit rule directly in quick mode. The controller discards intermediate reasoning and charges every token the server reports. Check the observed channel counts again in the actual study. Reproduce with `python -m eval.rewire.probe SERVER MODEL ../probe.csv`.
+
 ## Frozen implementation
 
 [Public projects](035-public.json) · [Admission](035-admission.csv) · [Proposals](035-menus.json) · [Dialogue](../eval/rewire/dialogue.py) · [Execution](../eval/rewire/tools.py) · [Analysis](../eval/rewire/report.py)
@@ -41,12 +49,12 @@ The 10 original functions and 40 updates agreed at all 15,940 original and 63,76
 
 | Artifact | SHA-256 or tagged digest |
 | --- | --- |
-| Schedule | `92ee8db48791be73c04522004064b2acfe76a5bbc33ff268de98887e54d8f464` |
+| Schedule | `1f30a412f50e4b5e4a272c6bdbf507f24df0457e03e658505fa26c189daf2d6b` |
 | Assistance without time or query counts | `1fb37663fe82111ef3c06c557665054a809fe5dcf5f5ef2445a2ccf8674b18a5` |
 | Public task file | `fb7252eb1a7876021eaf277a5425bab71054705323c248bb42948e9c9f77bc4c` |
 | Menus with Windows times | `579605d56ad889e79416df9fb0eeb5cb902f3bde02afee8d6ab9c62a1f13c0b5` |
 | Admission file | `cddb04d9a45612963e61d8223dc00a99b240324768d7866c30d7fb5bd2d0ed35` |
-| Public feedback and trial sources | `652432178ea81b725c859b2812acf8b1a0751f8978a0e0ce829c8884f994a1bf` |
+| Public feedback and trial sources | `93891e04e776c3e76bcd5680a23e58d5cc2d4631fdf5a26cc124fef0777f352d` |
 
 The maximum is 2,880 requests and 2,211,840 output tokens. Expect roughly 9,216 s before final grading at 1.6 calls per attempt and eight seconds per call. Allow 512 MiB for private logs and receipts. The only approved billing cap for this study is zero.
 

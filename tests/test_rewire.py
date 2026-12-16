@@ -63,6 +63,7 @@ class Interaction(unittest.TestCase):
             d = Dialogue(self.task, arm, fake_menu())
             action = d.next()
             self.assertIn('"0"', action["grammar"])
+            self.assertEqual("</think>" in action["grammar"], arm == "questions")
             self.assertNotIn("api.f1(", str(action["messages"]))
             self.assertEqual(action["profile"], "sample" if arm == "quick" else "reason")
             with self.assertRaises(ValueError):
@@ -142,6 +143,7 @@ class Interaction(unittest.TestCase):
                 ),
                 seconds=0,
                 visible_tokens=2,
+                reasoning_present=False,
                 seed=seed,
                 stop="stop",
             )

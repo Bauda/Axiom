@@ -71,6 +71,17 @@ def edit_rule(lang):
     )
 
 
+def choice_grammar(n, *, reasoning):
+    if not 1 <= n <= 6:
+        raise ValueError("choice count")
+    options = " | ".join(f'"{i}"' for i in range(n + 1))
+    if not reasoning:
+        return "root ::= " + options + "\n"
+    # The pinned template opens the reasoning block in the prompt.
+    # Allow the block to finish before imposing the single-digit choice.
+    return r"root ::= !</think>* </think> [ \t\r\n]* (" + options + ")\n"
+
+
 def render(t, arm, menu, kind, node, history):
     lang = language(arm)
     lines = [project_card(t, lang)]
@@ -84,11 +95,9 @@ def render(t, arm, menu, kind, node, history):
         lines.extend(f"{i}. " + text(b["result"], lang) for i, b in enumerate(node["branches"], 1))
         lines.append("0. None of these. Switch to writing the expression yourself.")
         instruction = "Choose the required output. Reply with its option number only."
-        grammar = (
-            "root ::= " + " | ".join(f'"{i}"' for i in range(len(node["branches"]) + 1)) + "\n"
-        )
         if arm == "quick":
             profile = "sample"
+        grammar = choice_grammar(len(node["branches"]), reasoning=profile == "reason")
     elif kind == "menu":
         lines.append("Options that pass both examples. Check the entire request.")
         lines.extend(f"{o['choice']}. {o['expression']}" for o in menu["options"])
