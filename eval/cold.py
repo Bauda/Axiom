@@ -195,8 +195,39 @@ def dispatch(ask, arm, reply):
     return req, ask(req)
 
 
+GOAL_ARMS = ("goal", "preview", "reminder", "review")
+REMINDER = (
+    "A proof only checks the written contract. Check the edit against every part of the request. "
+    "If anything is wrong, use write to correct it before committing."
+)
+
+
+def guided_command(screen, arm, text):
+    req = {"op": "guide", "ref": screen["ref"], "text": text}
+    if arm in ("preview", "review") and screen["stage"] == "review" and text.strip() == "verify":
+        req["preview"] = True
+    return req
+
+
+def review_transition(answer):
+    return (
+        answer.get("status") == "guiding"
+        and answer.get("action") == "verify"
+        and answer.get("stage") == "ready"
+    )
+
+
+def feedback(answer, arm, lesson, guided):
+    result = answer["display"] if guided and "display" in answer else encoded(answer)
+    if arm in GOAL_ARMS and answer.get("status") == "guiding":
+        result += "\nRequested behavior\n" + lesson.request
+        if arm in ("reminder", "review") and review_transition(answer):
+            result += "\n" + REMINDER
+    return result
+
+
 def converse(client, ask, lesson, arm, state, clock, design=BASELINE):
-    guided = arm in ("guide", "grammar", "goal")
+    guided = arm in ("guide", "grammar", *GOAL_ARMS)
     if guided:
         ref = next(x["ref"] for x in state["bindings"] if x["name"] == lesson.binding)
         screen = ask({"op": "guide", "ref": ref})
@@ -247,16 +278,14 @@ def converse(client, ask, lesson, arm, state, clock, design=BASELINE):
         if time.monotonic() - clock > BUDGET:
             req, answer = {}, dict(status="error", code="deadline")
         elif guided and not reply.get("rejection") and reply["stop"] != "length":
-            req = {"op": "guide", "ref": screen["ref"], "text": reply["output"]}
+            req = guided_command(screen, arm, reply["output"])
             answer = ask(req)
             if answer.get("status") == "guiding":
                 screen = answer
         else:
             req, answer = dispatch(ask, arm, reply)
         elapsed = time.monotonic() - start
-        result = answer["display"] if guided and "display" in answer else encoded(answer)
-        if arm == "goal" and answer.get("status") == "guiding":
-            result += "\nRequested behavior\n" + lesson.request
+        result = feedback(answer, arm, lesson, guided)
         events.append(
             dict(
                 turn=turn + 1,
@@ -582,6 +611,8 @@ def compare(path, design=BASELINE):
         raise ValueError("incomplete")
     if not design.fresh:
         return aggregate(rows, design)
+    if len(design.fresh) == len(design.lessons):
+        return {"fresh": aggregate(rows, design)}
     return {
         "fresh": aggregate([r for r in rows if r["task"] in design.fresh], design),
         "repeat": aggregate([r for r in rows if r["task"] not in design.fresh], design),
