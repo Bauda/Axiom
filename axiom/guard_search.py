@@ -126,7 +126,7 @@ def search(
     timeout_ms=10000,
     screen=True,
     specialize=True,
-    variant="current",
+    variant="ground",
 ):
     budget = Budget(timeout_ms)
     counts = Counter()
@@ -140,7 +140,7 @@ def search(
     regions = {}
     stopped = "exhausted"
     try:
-        if variant == "current":
+        if variant == "current" or not specialize:
             choices_by_price = ranked(
                 flow, locations, request, counts, specialize=specialize, budget=budget
             )
@@ -148,7 +148,7 @@ def search(
             from .guard_patch import ranked_exceptions
 
             choices_by_price = ranked_exceptions(
-                flow, locations, request, counts, examples, budget, variant
+                flow, locations, request, counts, examples, budget, variant, regions
             )
         for i, alt in choices_by_price:
             if budget.elapsed_ms >= timeout_ms:

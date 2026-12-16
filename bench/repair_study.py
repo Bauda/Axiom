@@ -15,7 +15,7 @@ from axiom.policy_examples import suggestions
 from eval.policies.materials import PUBLIC, encode
 from eval.policies.meter import meter
 
-STRATEGIES = ("plain", "current", "shape", "narrow")
+STRATEGIES = ("plain", "current", "shape", "narrow", "paths", "ground")
 
 
 def tasks():
@@ -164,7 +164,7 @@ def score(source, output):
         writer.writerows(rows)
 
 
-def report(rows):
+def report(rows, reference="current"):
     from eval.comparison import paired
 
     required = {t["name"]: t["app"] for t in tasks()}
@@ -207,15 +207,16 @@ def report(rows):
             missed=sum(int(r["missed"] or 0) for r in group),
             stops=dict(Counter(r["stop"] for r in group)),
         )
-        if "current" in view and m != "current":
+        if reference in view and m != reference:
             for metric, indicator in (("first", lambda x: x == 1), ("capacity", lambda x: x > 0)):
                 effects = defaultdict(list)
                 for t, r in table.items():
                     a = indicator(int(r["first"]))
-                    b = indicator(int(view["current"][t]["first"]))
+                    b = indicator(int(view[reference][t]["first"]))
                     effects[r["app"]].append(a - b)
                 pairs = [((statistics.mean(d), 0, 0), (0, 0, 0)) for d in effects.values()]
                 item[metric + "_effects"] = dict(
+                    reference=reference,
                     points=paired({"all": pairs})["points"],
                     gains=sum(d == 1 for e in effects.values() for d in e),
                     losses=sum(d == -1 for e in effects.values() for d in e),
@@ -235,6 +236,7 @@ def main():
     p.add_argument("csv", type=Path)
     p = sub.add_parser("report")
     p.add_argument("csv", type=Path)
+    p.add_argument("--reference", choices=STRATEGIES, default="current")
     args = parser.parse_args()
     if args.op == "propose":
         if len(set(args.methods)) != len(args.methods):
@@ -244,7 +246,11 @@ def main():
     if args.op == "grade":
         score(args.menus, args.csv)
     with args.csv.open(encoding="ascii") as f:
-        print(json.dumps(report(list(csv.DictReader(f))), indent=2))
+        print(
+            json.dumps(
+                report(list(csv.DictReader(f)), getattr(args, "reference", "current")), indent=2
+            )
+        )
 
 
 if __name__ == "__main__":

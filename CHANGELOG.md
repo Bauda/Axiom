@@ -32,5 +32,6 @@
 - Standalone flows own their state in 0.1.0.dev16. Fresh initialization and preservation proofs discharge repeated invariant checks. The external-state ABI keeps those checks. Strict UTF-8 decoding now processes one scalar per iteration.
 - Added `axc flow locate` in 0.1.0.dev17 to report first wrong replies and possible guard locations, including earlier silent state changes.
 - In 0.1.0.dev18, sorting can use bounded frequency counting and a final grouping can write directly to stable positions. The guarded grouping path still uses growable vectors.
+- In 0.1.0.dev19, guard search ranks small exceptions using neighboring conditions and named comparisons. Pass `--local` for the previous ordering. Regenerate menus and inspect the new order.
 
 After an upgrade audit and revalidate older scalar workspaces. There is no stable release yet.

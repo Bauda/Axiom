@@ -36,6 +36,16 @@ class RepairStudy(unittest.TestCase):
         with self.assertRaises(ValueError):
             report([dict(rows[0], first="6", options="2"), *rows[1:]])
 
+    def test_paths_ledger(self):
+        with Path("research/029-search.csv").open() as f:
+            data = report(list(csv.DictReader(f)), "narrow")
+        score = data["ground"]
+        self.assertEqual((score["available"], score["first"], score["capacity"]), (40, 26, 38))
+        self.assertEqual(score["first_effects"]["losses"], 0)
+        self.assertEqual(score["capacity_effects"]["losses"], 1)
+        self.assertEqual(score["first_effects"]["reference"], "narrow")
+        self.assertEqual(score["first_effects"]["points"], [20.0, 7.5, 35.0])
+
     def test_seal(self):
         cases = tasks()
         rows = [dict(task=c["name"], method="plain", choices=[]) for c in cases]
@@ -59,6 +69,54 @@ class RepairStudy(unittest.TestCase):
         a, b = (Fact(g, 1, 1, ("same",)) for g in (x, negate(x)))
         self.assertEqual(list(clauses([a, b], 1, False)), [(1, b.expr), (1, x)])
         self.assertEqual(list(clauses([a], 3, True)), [(7, x)])
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_keep_separate_lower_limit(self):
+        from axiom.flow_relation import Adapter, compare_flows
+
+        case = next(c for c in tasks() if c["name"] == "sequence_3")
+        f = parse_flow(case["program"])
+        data = encode(case["examples"])
+        a = suggestions(f, data)
+        b = suggestions(f, data, screen=False, timeout_ms=30000)
+        self.assertEqual([x["id"] for x in a["choices"]], [x["id"] for x in b["choices"]])
+        self.assertEqual(a["contrasts"], b["contrasts"])
+        correct = edit(
+            f,
+            "protected_prefix",
+            "when",
+            "op == 2 and (serial < saved or (serial > seen and not tolerant))",
+        )
+        best = a["choices"][0]
+        changed = edit(f, best["rule"], "when", best["when"])
+        self.assertEqual(compare_flows(Adapter(correct, changed))["status"], "proved")
+
+    @unittest.skipIf(z is None, "solver optional")
+    def test_named_pair_and_redundant_tag(self):
+        from axiom.flow_cli import read
+
+        base = read("examples/flows/kv.axf")
+        request = Path("examples/flows/expiry.json").read_bytes()
+        first = suggestions(base, request)["choices"][0]
+        self.assertEqual(first["operation"], "boundary")
+        self.assertEqual(
+            first["id"], edit(base, "bad_expiry", "when", "until != 0 and until < now").identity
+        )
+        case = next(c for c in tasks() if c["name"] == "packet_4")
+        f = parse_flow(case["program"])
+        changes = suggestions(f, encode(case["examples"]))
+        self.assertGreater(changes["search"]["implied_tags"], 0)
+        self.assertNotIn("op", changes["choices"][0]["when"].split())
+
+    def test_retention_ignores_undefined_siblings(self):
+        from axiom.flow import expression
+        from axiom.guard_path import sibling_facts
+
+        shape = (("x", "u32"),)
+        e = expression("x == 0 or 1 // x > 0", shape, "bool", "when")
+        self.assertEqual(list(sibling_facts(e, (0,), False)), [])
+        e = expression("x != 0 and x > 10", shape, "bool", "when")
+        self.assertEqual(list(sibling_facts(e, (9,), True)), [e.args[0]])
 
     @unittest.skipIf(z is None, "solver optional")
     def test_fresh_checks_agree_on_typed_exceptions(self):

@@ -123,13 +123,16 @@ CASES = (
 )
 
 
-def check(case, *, full, ablate, plain):
+def check(case, *, full, ablate, plain, paths=False):
     f = parse_flow(source(case.app))
     data = case.data()
     # Proposal sees the public source, request and demonstrations only.
-    report = suggestions(f, data, timeout_ms=30000, specialize=not plain)
+    method = "ground" if paths else "current"
+    report = suggestions(f, data, timeout_ms=30000, specialize=not plain, variant=method)
     if ablate:
-        control = suggestions(f, data, timeout_ms=120000, screen=False, specialize=not plain)
+        control = suggestions(
+            f, data, timeout_ms=120000, screen=False, specialize=not plain, variant=method
+        )
         if [o["id"] for o in report["choices"]] != [o["id"] for o in control["choices"]]:
             raise RuntimeError("different candidates")
     _, examples = read_examples(f, data)
@@ -157,7 +160,7 @@ def check(case, *, full, ablate, plain):
     return {
         "name": case.name,
         "app": case.app,
-        "neighborhood": "plain" if plain else "scoped",
+        "neighborhood": "plain" if plain else "paths" if paths else "scoped",
         "match": "transition" if full else "syntax",
         "correct": matches,
         "size": len(ids),
@@ -184,7 +187,9 @@ def main():
     parser.add_argument(
         "--ablate", action="store_true", help="repeat search using full verification"
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paths", action="store_true", help="use path-based exceptions from 029")
+    mode.add_argument(
         "--plain", action="store_true", help="omit specialization and named-guard priority"
     )
     parser.add_argument("--task", choices=[c.name for c in CASES])
@@ -192,7 +197,9 @@ def main():
     for c in CASES:
         if not args.task or args.task == c.name:
             t = perf_counter()
-            result = check(c, full=args.full, ablate=args.ablate, plain=args.plain)
+            result = check(
+                c, full=args.full, ablate=args.ablate, plain=args.plain, paths=args.paths
+            )
             print(json.dumps({**result, "wall_s": round(perf_counter() - t, 3)}), flush=True)
 
 

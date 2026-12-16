@@ -4,7 +4,7 @@
   "batch_examples": 9,
   "commands": 19,
   "diagnostics": 99,
-  "digest": "e4ddadeaf9d281920a4dfc1d195edcd328c4169fa8c5e4edafc7e527b82f6f83",
+  "digest": "952b3adeb544549770b97423d845498032588961cf57a14518c5d692270151e0",
   "edits": 7,
   "examples": 31,
   "flow_commands": 14,
@@ -19,5 +19,5 @@
   "sequence_operations": 8,
   "status": "checked",
   "types": 4,
-  "version": "0.1.0.dev18"
+  "version": "0.1.0.dev19"
 }

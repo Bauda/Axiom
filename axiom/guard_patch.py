@@ -232,9 +232,12 @@ def clauses(terms, required, needed):
             yield cost + 6 * missing, delta
 
 
-def candidates(flow, index, histories, request, context, needed, variant):
+def candidates(flow, index, histories, request, context, needed, variant, paths):
     old = flow.rules[index].guard
     terms, required = tests(flow, index, context, request, needed)
+    if paths is not None:
+        terms, required = paths.contextual(index, context, needed, terms, required)
+        yield from paths.boundaries(old, context)
     for cost, delta in clauses(terms, required, needed):
         replacement = combine("or" if needed else "and", old, delta)
         if variant == "shape":
@@ -247,8 +250,13 @@ def candidates(flow, index, histories, request, context, needed, variant):
         yield Edit(alt.expr, cost, alt.operation)
 
 
-def ranked_exceptions(flow, locations, request, counts, examples, budget, variant):
-    if variant not in ("shape", "narrow"):
+def ranked_exceptions(flow, locations, request, counts, examples, budget, variant, regions):
+    paths = None
+    if variant in ("paths", "ground"):
+        from .guard_path import Paths
+
+        paths = Paths(flow, request, budget, regions, counts, ground=variant == "ground")
+    elif variant not in ("shape", "narrow"):
         raise ValueError("unrecognized search")
     labels = names(flow.scope)
     direct = failing(flow, examples)
@@ -261,7 +269,7 @@ def ranked_exceptions(flow, locations, request, counts, examples, budget, varian
     order = sorted(set(work))
     counts["contexts"] = len(order)
     for silent, i, ctx, needed in order[:MAX_CONTEXTS]:
-        for alt in candidates(flow, i, locations[i], request, ctx, needed, variant):
+        for alt in candidates(flow, i, locations[i], request, ctx, needed, variant, paths):
             if budget.elapsed_ms >= budget.timeout_ms:
                 raise Fault("timeout")
             if counts["examined"] >= MAX_CUBES:

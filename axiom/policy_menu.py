@@ -40,9 +40,15 @@ def stamp(flow, data, report):
     )
 
 
-def offer(flow, cases, output=None):
+STRATEGIES = {"paths": "ground", "local": "current"}
+
+
+def offer(flow, cases, output=None, *, strategy="paths"):
+    if strategy not in STRATEGIES:
+        raise Fault("usage", "policy")
     data = load(cases, MAX_LINE)
-    report = suggestions(flow, data)
+    report = suggestions(flow, data, variant=STRATEGIES[strategy])
+    report["strategy"] = strategy
     report["compiler"] = VERSION
     report["menu"] = stamp(flow, data, report)
     if output is not None:
@@ -66,6 +72,7 @@ def selection(flow, data, raw, index):
             or report["source"] != flow.identity
             or report["compiler"] != VERSION
             or report["status"] != "suggestions"
+            or report.get("strategy") not in ("local", "paths")
             or index not in ("1", "2", "3", "4", "5", "6")
             or not isinstance(report["choices"], list)
             or len(report["choices"]) > 6
@@ -106,7 +113,7 @@ def pick(flow, cases, menu, index, output):
     # what the owner reviewed. A checksum in an editable file is no authority.
     # Require identical choices, order and illustrations from fresh computation.
     # Timing and solver counters are telemetry, so they are excluded.
-    fresh = suggestions(flow, data)
+    fresh = suggestions(flow, data, variant=STRATEGIES[report["strategy"]])
     if any(
         report.get(k) != fresh[k] for k in ("choices", "contrasts", "examples", "scope", "probes")
     ):

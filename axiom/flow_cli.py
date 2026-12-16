@@ -104,6 +104,10 @@ def command(args):
             from .policy_menu import MAX_LINE, load
 
             return locate(read(path), load(cases, MAX_LINE))
+        case ["suggest", path, cases, "--local"] | ["suggest", path, cases, "--local", "-o", _]:
+            from .policy_menu import offer
+
+            return offer(read(path), cases, args[5] if len(args) == 6 else None, strategy="local")
         case ["suggest", path, cases] | ["suggest", path, cases, "-o", _]:
             from .policy_menu import offer
 

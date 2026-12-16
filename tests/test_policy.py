@@ -200,7 +200,9 @@ class TestRegions(unittest.TestCase):
 
     def test_silent_explanation_and_ordinary_proof_parity(self):
         f = parse_flow(POLICY.replace("account <= 2", "account <= 3"))
-        slow, fast = [suggestions(f, cart(), screen=flag) for flag in (False, True)]
+        slow, fast = [
+            suggestions(f, cart(), screen=flag, variant="current") for flag in (False, True)
+        ]
         self.assertEqual([x["id"] for x in slow["choices"]], [x["id"] for x in fast["choices"]])
         self.assertTrue(all(x["status"] == "screened" and not x["proof"] for x in fast["choices"]))
         self.assertTrue(all(x["proof"] for x in slow["choices"]))
@@ -289,8 +291,60 @@ class MenuTest(unittest.TestCase):
         with self.assertRaisesRegex(Fault, "unverified"):
             locate(self.base, cart(), timeout_ms=0)
 
+    def test_local_menu_binding(self):
+        self.assertEqual(self.report["strategy"], "paths")
+        args = ["flow", "suggest", str(self.old), str(self.data), "--local"]
+        local = dispatch(args)
+        self.assertEqual(local["strategy"], "local")
+        self.assertEqual(len(local["choices"]), 4)
+        other = self.menu.with_name("local.json")
+        copy = dispatch([*args, "-o", str(other)])
+        self.assertEqual(copy["choices"], local["choices"])
+        self.menu = other
+        raw = other.read_bytes()
+        for strategy in ("paths", "different", True):
+            modified = copy.copy()
+            del modified["menu"]
+            modified["strategy"] = strategy
+            modified["menu"] = stamp(self.base, self.data.read_bytes(), modified)
+            other.write_bytes(json.dumps(modified).encode())
+            with self.assertRaisesRegex(Fault, "flow_menu"):
+                self.pick(3)
+            self.assertFalse(self.out.exists())
+        other.write_bytes(raw)
+        self.assertEqual(self.pick(3)["status"], "saved")
+        self.assertEqual(
+            dispatch(["flow", "compare", str(self.old), str(self.out), "--except", "account == 2"])[
+                "status"
+            ],
+            "proved",
+        )
+
+    def test_default_contrasts(self):
+        raw = json.loads(self.data.read_bytes())
+        self.assertEqual(len(self.report["choices"]), 6)
+        self.assertTrue(self.report["contrasts"])
+        labels = ("key", "account", "price")
+        for probe in self.report["contrasts"]:
+            groups = {i: g["values"] for g in probe["groups"] for i in g["choices"]}
+            for item in self.report["choices"]:
+                new = patch(self.base, 1, item["when"])
+                trace = Trace(new)
+                history = raw["histories"][probe["history"] - 1]
+                for i, (values, _) in enumerate(history[: probe["step"]], 1):
+                    values = list(values)
+                    if i == probe["step"]:
+                        for name, x in probe["change"].items():
+                            values[labels.index(name)] = x
+                    step = trace.step(("1\t" + "\t".join(map(str, values))).encode())
+                observed = dict(
+                    new_stored=step.after[0], out_code=step.outputs[0], out_value=step.outputs[1]
+                )
+                for name, x in groups[item["index"]].items():
+                    self.assertEqual(observed[name], x)
+
     def test_agent_recipe(self):
-        receipt = self.pick(3)
+        receipt = self.pick(1)
         f = parse_flow(self.out.read_text())
         self.assertEqual(receipt["after"], f.identity)
         self.assertEqual(receipt["slot"], "when")
@@ -307,7 +361,7 @@ class MenuTest(unittest.TestCase):
         self.assertEqual(parse_flow(self.out.read_text()), f)
 
     def test_stale_data(self):
-        for k in ["0", "-1", "01", "7", "5", "3.0", "", True]:
+        for k in ["0", "-1", "01", "7", "8", "3.0", "", True]:
             with self.assertRaisesRegex(Fault, "flow_menu"):
                 self.pick(k)
         self.data.write_bytes(self.data.read_bytes() + b"\n")
@@ -337,7 +391,7 @@ class MenuTest(unittest.TestCase):
                 self.pick(3)
         report = self.report.copy()
         del report["menu"]
-        item = report["choices"][2]
+        item = report["choices"][0]
         for term, code in [
             ("account == 1 and price == 1", "flow_menu"),
             ("1 // account == 0", "flow_menu"),
@@ -354,5 +408,5 @@ class MenuTest(unittest.TestCase):
                 ).encode()
             )
             with self.subTest(term=term), self.assertRaisesRegex(Fault, code):
-                self.pick(3)
+                self.pick(1)
             self.assertFalse(self.out.exists())

@@ -85,7 +85,7 @@ def locate(flow, data, *, timeout_ms=10000):
 
 
 def suggestions(
-    flow, data, *, limit=6, timeout_ms=10000, screen=True, specialize=True, variant="current"
+    flow, data, *, limit=6, timeout_ms=10000, screen=True, specialize=True, variant="ground"
 ):
     start = time.perf_counter()
     request, examples = read_examples(flow, data)

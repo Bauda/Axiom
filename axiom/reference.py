@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev17"
+PREVIOUS = "0.1.0.dev18"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -28,6 +28,7 @@ VERSIONS = (
     "0.1.0.dev14",
     "0.1.0.dev15",
     "0.1.0.dev16",
+    "0.1.0.dev17",
     PREVIOUS,
     VERSION,
 )
@@ -200,7 +201,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev17")
                 else []
             ),
-            "Rebuild binary programs for bounded frequency counting and stable ranks. Source and batch32-v1 storage requirements are unchanged.",
+            *(
+                [
+                    "Rebuild binary programs for bounded frequency counting and stable ranks. Source and batch32-v1 storage requirements are unchanged."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev18")
+                else []
+            ),
+            "Regenerate policy menus for path-based exception ranking. Inspect every changed condition, including the first choice, and run independent behavior checks.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],
