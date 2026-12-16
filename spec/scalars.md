@@ -40,6 +40,14 @@ A scalar body can use the following proof rule when both factors are nonconstant
 
 The product term used in enclosing expressions remains exact. A successful intermediate check alone cannot certify later guards, a postcondition or the compiler. An exhausted budget stops verification. The [experiment and controls](../research/048-results.md) cover this particular solver configuration.
 
+### Pairs of divisions
+
+The `operand_ranges` rule applies only to a machine addition, subtraction or multiplication in a scalar body. Each operand must itself be a quotient or remainder by a nonzero literal. The solver has already established the safety of every child computation when the outer operation executes. In particular, both numerators have values of their machine type. Signed division and remainder still require a check against the minimum value divided by −1.
+
+For each operand, propose a finite interval using its entire input type. For quotient use both endpoint quotients with truncation toward zero. For remainder by k, use 0 through |k| − 1 for unsigned inputs and 1 − |k| through |k| − 1 for signed inputs. Test the four corner results in mathematical integers. Then require an unsatisfiability proof that **no pair** of independently chosen typed numerators can violate either interval under the exact division semantics. This covers all pairs reachable on the actual path. Satisfiable interval checks cannot refute the program. An insufficient rectangle or failed suggestion falls back to the existing guard query. As for every other query, solver failure or an exhausted budget gives an unresolved result.
+
+The rule changes one overflow check only. No abstraction is used for casts, the returned value or subsequent postconditions. See the [experiment](../research/049-results.md) for cases where an alternative using the original numerators timed out.
+
 ### Finite cross-check
 
 `axc verify FILE --enumerate [--timeout-ms N]` uses the concrete interpreter independently of the optional SMT solver. Compute the exact cardinality of the **typed** input product before applying any precondition. A nullary signature has one tuple. More than 65,536 tuples rejects this method with `unsupported`. There is no sampling. First evaluate the precondition at every input and demand a nonempty admitted domain. Then check the body and postcondition at every admitted input. Reject an undefined precondition even on a value that the author intended to exclude. A concrete failure must replay. A complete proof reports `pre_checked == domain` and `executed == admitted > 0`. Incomplete or timed-out enumeration never counts as proved.

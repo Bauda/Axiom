@@ -105,3 +105,7 @@ In [037](research/037-results.md), recognize a checked familiar distance before 
 ## 2026-12-16 · Product overflows
 
 Use the [048 verifier](research/048-results.md) for nonconstant machine products in scalar bodies. Candidate intervals must be independently proved on the exact branch before using the endpoint rule for safety. Query actual simultaneous reachability before replaying a bad corner. Use equal named factors for the exact fallback. A range-only trial [missed an overflow under its time limit](research/047-results.md). Preserve all child checks and the exact product in surrounding expressions.
+
+## 2026-12-16 · Independent division checks
+
+Adopt [049](research/049-results.md) when both operands are quotients or remainders by literal nonzero divisors and all four endpoint calculations fit. Demand an independent solver proof of both ranges over arbitrary typed numerators. Keep all earlier guards and the exact result. The alternative using actual numerators lost previously decided programs on both hosts.

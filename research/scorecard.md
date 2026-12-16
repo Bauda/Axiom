@@ -100,3 +100,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [045](045-hosted.md) adds a budgeted hosted development comparison on the same public migration tasks. Offline checks cover paired allocation, metering, interruption and replay. No hosted request was made. Both the frontier score and the all-in cost ratio remain unmeasured.
 
 [047](047-results.md) found naming compound factors more reliable than an interval proof alone. [048](048-results.md) settled 48/48 new and 48/48 previous multiplication programs on both hosts using certified bounds, attainable endpoint checks and named fallback. On the new set time was 0.240× [0.104, 0.491] and 0.172× [0.083, 0.344] naming alone. These are verifier times.
+
+[049](049-results.md) proved or replayed 48/48 nested arithmetic cases on both hosts. Ratios of verifier time to the previous policy were 0.103 [0.084, 0.143] on Windows and 0.094 [0.077, 0.133] on Linux. Both earlier unknowns cleared. All 768 generated definitions passed with zero mismatches across 1,333,608 native comparisons.

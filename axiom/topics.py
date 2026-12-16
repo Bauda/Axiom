@@ -231,7 +231,7 @@ CLI = {
     ),
     "verify": (
         "FILE [--enumerate] [--timeout-ms 0..60000]",
-        "Prove safety and the written postcondition over the entire nonempty precondition. Default 3000 ms and verify extra. For a solver-free cross-check use --enumerate over up to 65536 typed input tuples. Incomplete enumeration never passes. A product_bounds obligation certifies both factor ranges. product_extreme reports an actual replayed overflow. Treat every status other than proved as unresolved or failed.",
+        "Prove safety and the written postcondition over the entire nonempty precondition. Default 3000 ms and verify extra. For a solver-free cross-check use --enumerate over up to 65536 typed input tuples. Incomplete enumeration never passes. A product_bounds obligation certifies both factor ranges. product_extreme reports an actual replayed overflow. operand_ranges proves the outer guard from bounds valid for arbitrary typed numerators of quotients or remainders. Treat every status other than proved as unresolved or failed.",
     ),
     "fmt": (
         "FILE",

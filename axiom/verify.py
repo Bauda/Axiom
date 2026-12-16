@@ -19,7 +19,7 @@ class Obligation:
     code: str
     op: str
     condition: object
-    product: tuple | None = None
+    arithmetic: tuple | None = None
 
 
 def variable(name, ty):
@@ -120,8 +120,8 @@ class Encoder:
     def expr(self, e: Expr, env, at, active=True, bit_consumer=False):
         op, ty = e.op, e.ty
 
-        def require(code, fact, product=None):
-            self.goals.append(Obligation(at, code, op, z.Implies(active, fact), product))
+        def require(code, fact, arithmetic=None):
+            self.goals.append(Obligation(at, code, op, z.Implies(active, fact), arithmetic))
 
         if op == "var":
             return env[e.value]
@@ -216,7 +216,7 @@ class Encoder:
         if ty != "int":
             pair = None
             if (
-                op == "mul"
+                op in ("add", "sub", "mul")
                 and at.startswith("body")
                 and not z.is_int_value(a)
                 and not z.is_int_value(b)
@@ -339,13 +339,22 @@ def factor_bounds(e, params):
     return max(limits[0], fallback[0]), min(limits[1], fallback[1])
 
 
+def valid_interval(bounds):
+    return (
+        isinstance(bounds, tuple)
+        and len(bounds) == 2
+        and all(type(n) is int for n in bounds)
+        and bounds[0] <= bounds[1]
+    )
+
+
 def product_guard(d, goal):
     """A sufficient proof for one exact product. Outside it, retry the original condition."""
-    e, a, b, active = goal.product
+    e, a, b, active = goal.arithmetic
     params = parameter_bounds(d)
     left, right = (factor_bounds(x, params) for x in e.args)
     for bounds in (left, right):
-        if len(bounds) != 2 or any(type(n) is not int for n in bounds) or bounds[0] > bounds[1]:
+        if not valid_interval(bounds):
             return None
     low, high = BOUNDS[e.ty]
     # For either operand fixed, the product is linear in the other operand.
@@ -362,7 +371,7 @@ def product_guard(d, goal):
 def named_product(goal):
     # Fresh names are unconstrained outside this one query. A violation must
     # assign each alias exactly the value of its original compound factor.
-    e, left, right, path = goal.product
+    e, left, right, path = goal.arithmetic
     assumptions = [path]
 
     def alias(value):
@@ -399,12 +408,74 @@ def product_query(d, goal, budget, given, entry):
     return budget.query(*given, z.Not(named_product(goal)))
 
 
+def division_bounds(term):
+    """Propose a range using the entire machine domain for the numerator."""
+    k = term.args[1].value
+    low, high = BOUNDS[term.ty]
+    if term.op == "mod":
+        return (1 - abs(k) if low < 0 else 0), abs(k) - 1
+
+    def trunc(n):
+        q = abs(n) // abs(k)
+        return -q if (n < 0) != (k < 0) else q
+
+    a, b = trunc(low), trunc(high)
+    return min(a, b), max(a, b)
+
+
+def inside(x, bounds):
+    return z.And(x >= bounds[0], x <= bounds[1])
+
+
+def operand_violation(goal, ranges, given):
+    # Evaluated in postorder. On an active path, earlier obligations
+    # already guarantee each numerator has a value of its machine type.
+    # This query deliberately drops all correlations between the pair.
+    e = goal.arithmetic[0]
+    domains, claims = [], []
+    for term, bounds in zip(e.args, ranges, strict=True):
+        x = z.FreshInt("numerator")
+        divisor = z.IntVal(term.args[1].value)
+        domains.append(domain(x, term.ty))
+        q = quotient(x, divisor, term.ty)
+        value = q if term.op == "div" else x - q * divisor
+        claims.append(inside(value, bounds))
+    return (*domains, z.Not(z.And(*claims)))
+
+
+def division_proof(goal, budget, given, entry):
+    e = goal.arithmetic[0]
+    if e.op not in ("add", "sub", "mul") or e.ty not in BOUNDS:
+        return False
+    for child in e.args:
+        if child.op not in ("div", "mod") or child.ty != e.ty:
+            return False
+        divisor = child.args[1]
+        if divisor.op != "lit" or divisor.value == 0:
+            return False
+    ranges = tuple(map(division_bounds, e.args))
+    if not all(map(valid_interval, ranges)):
+        return False
+    low, high = BOUNDS[e.ty]
+    # The extrema of each of these three operations on a rectangle
+    # occur at corners. Use unbounded arithmetic for the endpoint tests.
+    for a in ranges[0]:
+        for b in ranges[1]:
+            result = a + b if e.op == "add" else a - b if e.op == "sub" else a * b
+            if not low <= result <= high:
+                return False
+    if budget.query(*operand_violation(goal, ranges, given)) is not None:
+        return False
+    entry.update(method="operand_ranges", ranges=list(map(list, ranges)))
+    return True
+
+
 def verify(d: Definition, timeout_ms=3000):
     budget = Budget(timeout_ms)
     goals = []
     assumptions = {"inputs": d.types, "pre": d.pre.text(d.names), "effects": []}
     solver = z.get_version_string() if z else None
-    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v7", solver, timeout_ms])
+    evidence = digest("verification", [d.identity, VERSION, "integer-bits-v8", solver, timeout_ms])
 
     def finish(status, **fields):
         return {
@@ -452,10 +523,14 @@ def verify(d: Definition, timeout_ms=3000):
                 "status": "unknown",
             }
             goals.append(entry)
-            if i >= n_pre and goal.product is not None:
-                model = product_query(d, goal, budget, (enc.domain, pre), entry)
+            given = (enc.domain, True if i < n_pre else pre)
+            pair = i >= n_pre and goal.arithmetic is not None
+            if pair and division_proof(goal, budget, given, entry):
+                model = None
+            elif pair and goal.op == "mul":
+                model = product_query(d, goal, budget, given, entry)
             else:
-                model = budget.query(enc.domain, True if i < n_pre else pre, z.Not(goal.condition))
+                model = budget.query(*given, z.Not(goal.condition))
             if model is not None:
                 values = enc.concrete(model, enc.x)
                 outcome = replay(d, values, goal)
