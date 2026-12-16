@@ -1,6 +1,6 @@
 # 062 · Does editing a checked guard help when other languages get the same recovery?
 
-**16 December 2026 · Development protocol** · [Policy cases](020-public.json) · [Earlier local trial](020-results.md) · [Marv admission](030-marv.md) · [Relative search](039-results.md)
+**16 December 2026 · Development protocol** · [Policy cases](020-public.json) · [Earlier local trial](020-results.md) · [Marv admission](030-marv.md) · [Relative search](039-results.md) · [Run instructions](../eval/marv/README.md#model-comparison) · [Admissions](062-admission.csv)
 
 The [Marv adapter](../eval/marv/README.md) already ran 102,520 independently specified transitions. That establishes equivalent starting programs on these cases. It tells us nothing about how a model fares when asked to change them. This study also tests a practical use of the compiler. If an edit fails the public example, replace it once with the first verified alternative. Can the model add anything to deterministic search?
 

@@ -84,3 +84,7 @@ The [Marv control](marv/README.md) builds a pure policy transition in a separate
 ## Scoring requests given edits
 
 [Study 061](../research/061-design.md) compares a compiler ranking with the likelihood a local model assigns to the original request given each edit. [Reproduction steps](reader/README.md) cover the offline scorer, the numerical checks and the separate grade process.
+
+## One-condition language comparison
+
+[Study 062](../research/062-design.md) gives Python, Rust, Marv and two Axiom presentations the same optional compiler recovery. [Run the five presentations](marv/README.md#model-comparison) using the existing trial commands with `--study language` and separate public decision and no-model stages.

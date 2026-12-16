@@ -12,8 +12,6 @@ from axiom.policy_menu import pick
 
 from ..change_judge import clean
 from ..sandbox import Unavailable
-from .admission import corpus, material, sha
-from .apps import APPS
 from .engine import tested
 from .materials import encode, order
 from .meter import meter
@@ -52,6 +50,9 @@ INFRA = {
 
 
 def prepare(task, approved):
+    from .admission import corpus, material, sha
+    from .apps import APPS
+
     app = next(a for a in APPS if a.name == task.public["app"])
     version = int(task.name.rsplit("_", 1)[1])
     if not 1 <= version <= 4 or encode(material(app, version)) != encode(task.public):

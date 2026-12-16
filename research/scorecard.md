@@ -120,3 +120,7 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [057](057-results.md) replayed 33 completed edits. Six simple inputs exposed 14/15 incorrect guided edits on the newer exercises. Contrast exposed all 15 versus 12 for Spread, +20 points [0, +50]. The reader must still recognize the mistake and fix it.
 
 [059](059-results.md) used the first 120 Python drafts from 035. Combining bottom-up and bounded top-down search solved 54 versus 45 for the original larger pool, +7.50 points [0, +15]. The gain over historical interactive Python was +23.33 [+8.33, +39.17]. No new inference or equal-assistance control. The primary lower bound missed the adoption rule.
+
+[061](061-design.md) reconstructs all 469 ordered choices from 039. The offline tokenizer checked 938 prompts with 376,233 prefix tokens and 21,012 scored tokens. Prediction quality and cost are pending.
+
+[062](062-design.md) admitted 250 original and intended program variants across Python, Rust, Marv and two Axiom presentations. All 512,600 transition comparisons passed. These repeat cases across presentations. The public-example checks also accepted all 200 translations of the compiler's first proposals. Model quality and the full independent checks of those proposals remain pending.

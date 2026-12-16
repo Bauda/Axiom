@@ -316,6 +316,9 @@ def score(root, study=changes):
         env = grade_environment()
         if hasattr(study, "external_tools"):
             env["tools"].update(study.external_tools())
+        decisions = (
+            study.preselected(root, m["order"], env) if hasattr(study, "preselected") else None
+        )
         if (root / "judge.json").exists():
             if env != get(root / "judge.json", "judge"):
                 raise ValueError("judge changed")
@@ -355,11 +358,16 @@ def score(root, study=changes):
                     g = {"outcome": a["reason"]}
                 else:
                     try:
-                        g = grade(t, view, a, data)
+                        if decisions is None:
+                            g = grade(t, view, a, data)
+                        else:
+                            g = grade(t, view, a, data, decisions[row["id"]])
                     except subprocess.TimeoutExpired:
                         g = {"outcome": "timeout"}
                 duration = time.monotonic() - start
-                prep_s = a.get("prep_ms", 0) / 1000
+                if decisions is not None:
+                    g.update(study.choice_cost(view, decisions[row["id"]]))
+                prep_s = g.get("prep_ms", a.get("prep_ms", 0)) / 1000
                 if a["elapsed"] is not None and duration + a["elapsed"] + prep_s > DEADLINE:
                     g["before_deadline_check"] = g["outcome"]
                     g["outcome"] = "timeout"
@@ -383,7 +391,9 @@ def score(root, study=changes):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--study", choices=("changes", "decoding", "reapply", "policy", "review"), default="changes"
+        "--study",
+        choices=("changes", "decoding", "reapply", "policy", "review", "language"),
+        default="changes",
     )
     subs = parser.add_subparsers(dest="cmd", required=True)
     subs.add_parser("plan")
@@ -407,6 +417,8 @@ def main():
         from .policies import study
     if args.study == "review":
         from .review import study
+    if args.study == "language":
+        from .marv import study
     if args.cmd == "plan":
         print(json.dumps(plan(study), indent=2))
     elif args.cmd in ("run", "resume"):

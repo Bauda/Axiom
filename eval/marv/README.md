@@ -32,3 +32,36 @@ python3 -m eval.marv.check "$dest/gate.csv" --collect
 * This adapter tests **replacement of one condition**. It does not evaluate Marv's general tooling, editor, packages or whole-program performance. Every additional corpus needs its own native equivalence checks before inference.
 
 [Study 030](../../research/030-marv.md) records the first equivalence gate. Audit the published rows on any supported Python host with `python -m eval.marv.check research/030-marv.csv`.
+
+## Model comparison
+
+[Study 062](../../research/062-design.md) uses five direct prompts and two decisions per response. Pin the source revision given in the study record before generating. Set up Python with the native and verify extras, the [isolated Linux runner](../README.md), Rust and the pinned Marv release above. Check the [admission table](../../research/062-admission.csv) from the repository root.
+
+```sh
+python3 -m eval.marv.admit research/062-admission.csv
+python3 -m eval.marv.admit "$fresh_table" --collect
+python3 -m unittest eval.marv.test_linux -v
+```
+
+The second command checks original programs and intended edits in all five presentations. It uses a new output file. Compare the observed hashes and case counts. The candidate hashes describe build products that can depend on local tools. Keep the published table unchanged in the frozen checkout.
+
+On Windows, use a fresh directory outside Git and the local [Qwen and llama.cpp setup](../../research/003-design.md). The study uses the reasoning settings in [sampling.py](../sampling.py). The manifest pins the order, worker libraries, model digest, compiler and source. Replace `run` with `resume` after an interrupted session. An outstanding claim cannot be retried.
+
+```powershell
+python -m eval.trial --study language plan
+python -m eval.trial --study language run $server $model $trial
+```
+
+On Linux point `$trial` at that same private directory. Use new file names for `$attempts` and `$first`. The no-model generator and the public decision process each run before the oracle loads. Each choice gets a receipt. A separate seal covers all 600 decisions and the judge environment. The two Axiom presentations compile to the same original program. Translation of a fallback still has to execute correctly in each target.
+
+```sh
+python3 -m eval.marv.baseline "$trial"
+python3 -m eval.marv.choose "$trial"
+python3 -m eval.trial --study language score "$trial"
+python3 -m eval.marv.baseline "$trial" --compare "$first"
+python3 -m eval.trial --study language report "$trial" "$attempts"
+python3 -m eval.marv.report "$attempts" "$first"
+python3 -m eval.session_report "$attempts" --private "$trial"
+```
+
+For public replication without the worker use `python -m eval.trial --study language compare "$attempts"` and the two-table report above. The primary interval is under `by_application`, `infix-recovery/marv-recovery`, `all_apps`. The generic top-level paired table resamples tasks and is secondary. Both decisions pay full token cost. Use the session report to count calls only once. The helper is an Axiom service in **every** assisted presentation. This is a matched tool control for a bounded change, with no claims about the upstream language beyond that experiment.
