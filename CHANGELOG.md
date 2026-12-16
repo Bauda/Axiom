@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `axc module suggest` to distinguish valid compositions with real examples and `axc module connect` to verify an explicit selection or new expression in 0.1.0.dev21.
+
 - Added `axc module compose` to fill one function with existing API calls, preserving its declared contract and checking all callers.
 
 - Added the scalar language, structured CLI, executable reference semantics and offline agent bootstrap.

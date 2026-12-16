@@ -6,7 +6,7 @@ One UTF-8 definition per file. Whitespace separates tokens. The keywords and ope
 def NAME (NAME:TYPE)* -> TYPE effects pure (pre BOOL)? (post BOOL)? body EXPR
 ```
 
-Types are `u8`, `u32`, `i64` and `bool`. Decimal integers omit plus signs, separators, leading zeroes and negative zero. Boolean literals are `true` and `false`. A parameter is immutable. A draft can have explicit `?` holes in its body. The signature grants no effects. There is no executable allocation or recursion in this subset. [Closed modules](modules.md) add typed calls and bounded tail recursion around the same expressions.
+Types are `u8`, `u32`, `i64` and `bool`. Decimal integers omit plus signs, separators, leading zeroes and negative zero. Boolean literals are `true` and `false`. A parameter is immutable. A draft can have explicit `?` holes in its body. The signature grants no effects. There is no executable allocation or recursion in this subset. [Closed modules](modules.md) add typed calls and bounded tail recursion around the same expressions. [Selecting a composition](modules.md#choose-between-calls) preserves the target's scalar signature, including the input domain and output contract.
 
 Operators use prefix form. Each subtree has exactly one type. A body receives the return type. Comparisons infer a common operand type from nonliteral operands, defaulting to i64 when neither supplies a type. Arithmetic and branch result types propagate to their operands. `eq ne` compare like types. `lt le gt ge` require numbers. `not and or` take booleans. `if` takes a boolean and two equal result types.
 

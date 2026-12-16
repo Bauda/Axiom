@@ -75,3 +75,7 @@ A generated filter after two XOR scans exceeded the proof deadline despite a sup
 ## 2026-12-16 · Keep the API contract fixed and change the search
 
 Calling two components with equal behavior can lead to different obligations. [032](research/032-results.md) found that collapsing them under ordinary input-output observations could lose the only useful one. Preserving whole trees was costly. [033](research/033-results.md) reused the permitted hypothetical return values as extra observations for the other candidate callers. Prefer explicitly determined APIs, then use these extra rows to keep distinctions that matter. Search can be incomplete. Always reparse and prove the full graph before saving. Keep the five original search variants and three follow-up controls for replication.
+
+## 2026-12-16 · Ask about behavior when contracts leave a choice
+
+Small legal input probes prevent the [component search](spec/modules.md#component-search) from merging all terms with identical outputs on the few labelled cases. Use a minimum expected depth tree over real observations to expose concrete distinctions. [034](research/034-results.md) increased six-option coverage but showed that even perfect answers can pick an incorrect program. Separate suggestions from authorization. The owner selects a call expression and supplies the examples again. Verify every binding before saving. Keep the original unique-answer command for exact contracts.

@@ -55,6 +55,8 @@ For a small client repairing one editable binding, start with [guided edits](../
 
 To fill one missing function with existing calls, get `recipe.compose`. Save its `draft_module` as JSON or use [the layout draft](../../examples/layout-gap.axm). Run `axc module compose examples/layout-gap.axm layout.border -o layout.axm`. Inspect the replacement, verify the whole file and run `axc module run layout.axm 4`. Expect 40. See [component search](../../spec/modules.md#component-search).
 
+For weak contracts, get `recipe.wiring`. Run `axc module suggest examples/rows.axm view.limit examples/rows.json`. Follow `decision.tree` with the results the request requires. If no branch fits, stop. For a four-row view use `axc module connect examples/rows.axm view.limit "size.compact(n)" --examples examples/rows.json -o short.axm`. Run `axc module run short.axm 8` and expect 4. Check other inputs. See [choosing between calls](../../spec/modules.md#choose-between-calls).
+
 To change a shared rule with an unchanged signature, use `axc module revise examples/parcel.axm rules.base -o changed.axm`. Send `{"op":"head"}` then `{"op":"edit","base":0,"body":"min units 175"}`. After a proved reply save with `{"op":"save","base":1}`. Persist the replies for review. The previous file is untouched. Get `recipe.revise` for rollback or see [live module revisions](../../spec/modules.md#live-module-revisions).
 
 For an independent check on a small input space run `axc verify FILE --enumerate --json`. Use `axc docs get recipe.enumerate` for the expected counts. An input product above 65,536 returns unsupported. In familiar edits, literal membership accepts tuples, sets and lists. Use `a ^ b` on booleans to require exactly one.

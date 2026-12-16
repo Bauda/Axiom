@@ -63,7 +63,7 @@ Saving serializes compact sorted JSON up to the module size limit. A complete, s
 
 ## Component search
 
-`axc module compose FILE NAME [-o NEW_PATH]` accepts a draft with one missing, named pure function. Use a scalar definition ending in `body ?`, or an object with exactly `signature` and `body` where `body` is `"?"`. All other bindings must be complete. Only this command accepts a module hole. Without `-o` the proposed binding and evidence appear in the response. A requested save publishes a complete new file using an exclusive hard link. Existing paths are never replaced.
+`axc module compose FILE NAME [-o NEW_PATH]` accepts a draft with one missing, named pure function. Use a scalar definition ending in `body ?`, or an object with exactly `signature` and `body` where `body` is `"?"`. All other bindings must be complete. The two [example-guided commands](#choose-between-calls) also accept this draft. Without `-o` the proposed binding and evidence appear in the response. A requested save publishes a complete new file using an exclusive hard link. Existing paths are never replaced.
 
 ```sh
 axc module compose examples/layout-gap.axm layout.border -o layout.axm --json
@@ -88,3 +88,35 @@ Prefer components with an explicit result equation. Group terms by return type a
 A failure under a permitted but hypothetical return value can instead add a new row for the same input. Collect the abstract call trace, including arguments calculated with earlier hypothetical results. Validate the admissibility, types and postcondition of each observed call. During screening for this row only, replay the permitted value for a matching component name and argument tuple. All other calls run normally. Conflicting results for one key cannot make a deterministic table. On a conflict or ineffective repeat, try preserving separate tree structures for terms involving the first divergent interface.
 
 An event of kind `abstract` reports a possible API result alongside the actual result. It does not show a real execution failure. Only proposal screening sees the additional rows. The checker, interpreter, native backend and saved implementation always use ordinary module rules. Solver witnesses, time limits and search bounds can affect discovery. The language guarantees neither a minimal composition nor a complete search.
+
+## Choose between calls
+
+A weak postcondition may establish safety while several implementations fit a request. Supply examples at the **named target**, even if the entry point calls that target with different arguments or changes its return value.
+
+```sh
+axc module suggest examples/rows.axm view.limit examples/rows.json --json
+axc module connect examples/rows.axm view.limit "size.compact(n)" --examples examples/rows.json -o short.axm --json
+axc module run short.axm 8 --json
+```
+
+[The old rule](../examples/rows.axm) allows a display of up to twenty rows. Suppose the requested compact view allows four. [The example](../examples/rows.json) says input 3 returns 3. Both options fit. The decision tree asks about input 5. The compact view should return 4. Follow that branch and inspect its expression. The edited entry point returns 4 for input 8.
+
+The examples file is UTF-8 JSON with one key `examples` and an array of one to eight pairs. Each pair is a positional argument array and expected result, as in `{"examples":[[[3],3]]}`. Use JSON booleans for booleans and integers in range for numeric values. Require distinct inputs admitted by the precondition and results allowed by the postcondition. The source and examples may each use stdin via `-`, one at a time. The examples payload limit is 131,072 bytes.
+
+Both commands accept a component search draft or a complete module with a non-tail target. Verify a complete original before considering a replacement. Preserve all signatures, pure effects, the entry and every other binding. Exclude the target and its transitive callers as components. An edit replaces the entire sequence of local calls and the final expression. No database or running session is modified.
+
+### Suggestions
+
+`axc module suggest FILE NAME EXAMPLES` returns up to six choices. Start with the labelled rows. Add permitted small and extreme inputs, combinations using constants from the preconditions and library and perturbations of the supplied arguments. Start with at most 20 rows. Keep the limits from component search. Solver failures can add new real or hypothetical rows. Inspect `stop` to see which bound was reached. Use the same equation preference, structural refinement and modular proof rules as component search, without requiring unique results from the target contract.
+
+Any option must verify in the complete graph, replay all labels, and differ from earlier choices on some real input in the test pool. The pool is finite. A valid implementation may have been discarded before selection, even if the response contains only one choice. The `suggested` response cannot save a program. An unsuccessful search with no choices reports `unknown`.
+
+Start at `decision.tree`. A `choice` refers to the same numbered option. Otherwise inspect `args` and find the required result independently. Follow the branch with this `result` to its `then` node. If no branch fits, stop. The branches cover the displayed options, not all possible replies. Check the final expression against the request even if every answer was available.
+
+Only real inputs and real execution results can become questions. For each group of options the planner evaluates every input partition with at least two different results. Its cost is the group size plus the sum of child costs. Singletons cost zero. Choose the smallest cost, breaking ties by maximum depth, sum of absolute input values and argument order. This minimizes expected questions under a uniform prior over the menu. `sum_depth` gives the total over all choices and `max_depth` the worst case.
+
+### Explicit selection
+
+`axc module connect FILE NAME EXPR [--examples CASES] [-o NEW_PATH]` accepts a parameter or a named call on zero or more such expressions. Use parentheses for calls, commas for separators and exact parameter types. Example expressions are `n`, `palette.default_color()` and `tiles.pixels(tiles.pad(n))`. The limit is 4,096 characters and 32 call occurrences. No literals, operators, arbitrary code, extra bindings or external names are allowed. Repeated subtrees are bound once. The caller can supply its own expression.
+
+A fresh invocation reads the selected module, reconstructs the printed call tree and verifies the whole graph. It accepts no prior menu or proof as evidence. Repeat the examples on this command to require them. A mismatch returns `example_conflict` with expected and observed results. Only `proved` can publish a file under the same exclusive rules as component search. Check `before` for a complete original and `snapshot` for the produced graph. Keep input files immutable during review and use a trusted destination. Proof covers the stated contracts. Examples establish behavior only at specific inputs. Neither establishes the unwritten request.

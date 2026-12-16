@@ -50,3 +50,7 @@ Run `python -m bench.batch_fuzz --programs 25 --records 4096` for generated pipe
 [024](../research/024-design.md) adds two Rust arms and full binary application measurements. Use `python3 -m bench.batches.run check --core 4` on a Linux host with the pinned Rust compiler and LLVM. Run the separate timing and profile commands in the protocol when the host is free of inference. [Results](../research/024-results.md) include all raw samples and profiles. The batch and stream studies share the paired schedule, process measurement, release linking, hardware probes and report code.
 
 For [028](../research/028-design.md), run `python -m bench.batch_edges` on either host. For both Rust controls and an instrumented C runtime run `python3 -m bench.batch_edges --rust --sanitize` on Linux. These cases include deliberate hash collisions, late fallback, both byte orders and stable groups up to 65,536 keys. The C sanitizers cover the helpers and driver. Run [the buffer tests](../tests/test_batch_native.py) for forced allocation failures, incorrect ranks and sentinel checks.
+
+## Composing modules
+
+[032](../research/032-results.md) and [033](../research/033-results.md) provide the commands for hand-authored contracts. For weak targets and one to four examples, replay the [034 study](../research/034-results.md) with `python -m bench.wiring_score research/034-menus.json research/034-native.csv`. The reported coverage measures what is present in menus before model selection.

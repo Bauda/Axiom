@@ -144,6 +144,14 @@ FLOW = {
 }
 
 MODULE = {
+    "suggest": (
+        "FILE NAME EXAMPLES",
+        "List checked calls that agree with the examples. Follow decision.tree with intended results. Missing branch means abstain. Review the expression and use module.connect. See recipe.wiring.",
+    ),
+    "connect": (
+        "FILE NAME EXPR [--examples CASES] [-o NEW_PATH]",
+        "Replace one complete non-tail function or fill a gap with an explicit call expression. Verify every binding and replay the supplied examples at NAME. Save only on success. See recipe.wiring.",
+    ),
     "compose": (
         "FILE NAME [-o NEW_PATH]",
         "Fill one whole body ? with verified calls to existing functions. Keep the signature and all other bindings. Return a replacement and proof, or report ambiguity or a bounded search failure. See recipe.compose.",
@@ -189,7 +197,7 @@ CLI = {
     ),
     "module": (
         "OP FILE [ARGS]",
-        "Check, verify, compose, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
+        "Check, verify, compose, suggest or connect calls, revise, compare impact, interpret, build or inspect a self-contained module. See language.module.",
     ),
     "version": ("[--json]", "Get the exact compiler version. --version is equivalent."),
     "docs": (
@@ -593,6 +601,44 @@ def records():
         ],
     )
     yield dict(
+        id="recipe.wiring",
+        summary='Save module and example_data as rows.axm and rows.json. Limit the view to four rows. Run axc module suggest rows.axm view.limit rows.json. The example alone fits two choices. At input 5 choose result 4. Run axc module connect rows.axm view.limit "size.compact(n)" --examples rows.json -o new.axm. Check axc module run new.axm 8 gives 4.',
+        module={
+            "format": 1,
+            "entry": "ui.rows",
+            "bindings": {
+                "ui.rows": {
+                    "signature": "def rows count:u8 -> u8 effects pure",
+                    "let": [["visible", "view.limit", "count"]],
+                    "body": "visible",
+                },
+                "view.limit": {
+                    "signature": "def limit n:u8 -> u8 effects pure post le result 20",
+                    "let": [["old", "size.full", "n"]],
+                    "body": "old",
+                },
+                "size.full": "def full n:u8 -> u8 effects pure post eq result min n 20 body min n 20",
+                "size.compact": "def compact n:u8 -> u8 effects pure post eq result min n 4 body min n 4",
+            },
+        },
+        example_data={"examples": [[[3], 3]]},
+        target="view.limit",
+        expression="size.compact(n)",
+        args=[8],
+        result=8,
+        edited_result=4,
+        syntax="JSON examples is a list of one to eight [arguments, result] pairs. Arguments are a list in target order. For EXPR use a parameter or an existing function called on expressions. Up to 32 call occurrences. No literals or operators.",
+        limits="Suggestions can miss the intended code. At each tree node provide the result required for args. Follow the matching branch to then. A leaf names a choice. Stop if none fit. Confirm with new tests. Proof covers the declared contracts only. An explicit edit need not be on the list.",
+        aliases=["module", "examples", "wire", "disambiguate", "nested calls", "components"],
+        related=[
+            "module.suggest",
+            "module.connect",
+            "recipe.compose",
+            "module.verify",
+            "error.example_conflict",
+        ],
+    )
+    yield dict(
         id="recipe.revise",
         summary="Save the module from language.module as fee.axm. Start axc module revise fee.axm fee -o changed.axm. Send one JSON object per line. Only proved edits advance the revision. Any error leaves the current body available.",
         commands=[
@@ -810,7 +856,8 @@ def records():
             summary=summary,
             syntax=f"axc module {name} {args}",
             related=["language.module", "cli.module"]
-            + (["recipe." + name] if name in ("revise", "compose") else []),
+            + (["recipe." + name] if name in ("revise", "compose") else [])
+            + (["recipe.wiring"] if name in ("suggest", "connect") else []),
         )
     for name, (args, summary) in STORE.items():
         yield dict(

@@ -78,3 +78,5 @@ Both `axc demo midpoint` and `axc demo retry` compared 4,145 native executions e
 [032 module assembly](032-results.md) solved 48/48 engineered compositions with targeted proof feedback, 24/48 with output-only merging and 47/48 with a simple equation preference. Two other controls also got all 48. All 17,340 native cases matched. This measures a compiler using supplied contracts.
 
 [033 hypothetical tests](033-results.md) kept 80/80 verified module compositions with 86.1% fewer candidate applications than full structural refinement. Equation preference alone solved 63/80. All 19,048 inputs matched external execution. The shipped command is `axc module compose`.
+
+[034 example-guided calls](034-results.md) kept first-choice correctness at 65/120. Mixed probes raised coverage in six choices from 69 to 112, +35.83 pp [20.83, 51.67]. All 87,572 native results agreed with the interpreter. Seven tasks still selected wrong code even with perfect answers to the generated questions.

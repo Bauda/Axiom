@@ -25,6 +25,22 @@ def document(path):
         raise Fault("module_shape", expected="UTF-8 JSON with distinct keys") from err
 
 
+def read_examples(path, module_path):
+    from .session import MAX_LINE, decode
+
+    if path == "-":
+        if module_path == "-":
+            raise Fault("usage", expected="only one stdin input")
+        data = sys.stdin.buffer.read(MAX_LINE + 1)
+    else:
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_LINE + 1)
+    value = decode(data.removeprefix(b"\xef\xbb\xbf"))
+    if value is None:
+        raise Fault("example_conflict", expected="examples")
+    return value
+
+
 def read(path):
     return resolve(document(path))
 
@@ -83,6 +99,25 @@ def command(args, argument):
             from .compose import compose
 
             return compose(document(path), name, args[-1] if len(args) == 5 else None)
+        case ["suggest", path, name, examples]:
+            from .wiring import suggest
+
+            rows = read_examples(examples, path)
+            return suggest(document(path), name, rows)
+        case ["connect", path, name, expression, *rest]:
+            from .wiring import connect
+
+            rows = output = None
+            if len(rest) >= 2 and rest[0] == "--examples":
+                rows = read_examples(rest[1], path)
+                rest = rest[2:]
+            if len(rest) == 2 and rest[0] == "-o":
+                output = rest[1]
+            elif rest:
+                raise Fault(
+                    "usage", expected="module connect FILE NAME EXPR [--examples CASES] [-o NEW]"
+                )
+            return connect(document(path), name, expression, rows, output)
         case ["verify", path]:
             return report(Engine().verify(read(path)))
         case ["run", path, *values]:
@@ -108,5 +143,5 @@ def command(args, argument):
         case _:
             raise Fault(
                 "usage",
-                expected="module check, verify, run, impact, revise, compose, build or inspect",
+                expected="module check, verify, run, impact, revise, compose, suggest, connect, build or inspect",
             )

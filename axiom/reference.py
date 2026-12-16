@@ -10,7 +10,7 @@ from .session import MAX_REPLY, MODES, OPERATIONS, encoded
 from .topics import BATCH, CLI, FLOW, MODULE, SEQUENCE, STORE, records
 
 SCHEMA = 1
-PREVIOUS = "0.1.0.dev19"
+PREVIOUS = "0.1.0.dev20"
 VERSIONS = (
     "0.1.0.dev1",
     "0.1.0.dev2",
@@ -30,6 +30,7 @@ VERSIONS = (
     "0.1.0.dev16",
     "0.1.0.dev17",
     "0.1.0.dev18",
+    "0.1.0.dev19",
     PREVIOUS,
     VERSION,
 )
@@ -218,7 +219,14 @@ def migration(since):
                 if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev19")
                 else []
             ),
-            "Use module.compose to fill one function body from existing components. Review the proposed calls. The compiler checks the complete graph, including every caller. Only compose accepts this draft form.",
+            *(
+                [
+                    "Use module.compose to fill one function body from existing components. Review the proposed calls. The compiler checks the complete graph, including every caller."
+                ]
+                if VERSIONS.index(since) < VERSIONS.index("0.1.0.dev20")
+                else []
+            ),
+            "Use module.suggest with one to eight typed calls and expected results. Select explicitly with module.connect, repeating --examples when provided. Both commands accept a verified non-tail definition or a bare gap. A menu cannot establish user intent.",
             "Scalar syntax and definition IDs remain compatible. The verifier policy includes the compiler version.",
             "Workspace owner reads axc store head DB and audits the trusted tip. Run axc store revalidate DB REV before further writes. Drop old refs and begin again.",
         ],

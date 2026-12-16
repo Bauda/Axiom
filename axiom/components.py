@@ -192,6 +192,11 @@ class Space:
                             yield size, Term(name, children, d.ret, tuple(results), key, sensitive)
 
     def candidates(self):
+        for term in self.matching():
+            yield render(self.goal, term)
+
+    def matching(self, labels=()):
+        """Only observed answers constrain the prefix. All rows constrain contracts."""
         self.stats["rounds"] += 1
         self.levels = defaultdict(list)
         seen = set()
@@ -204,7 +209,12 @@ class Space:
             seen.add(label)
             self.levels[t.ty, size].append(t)
             self.stats["retained"] += 1
-            if t.ty == self.goal.ret and all(
-                accepts(self.goal, vs, out) for vs, out in zip(self.tests, t.outputs, strict=True)
+            if (
+                t.ty == self.goal.ret
+                and t.outputs[: len(labels)] == labels
+                and all(
+                    accepts(self.goal, vs, out)
+                    for vs, out in zip(self.tests, t.outputs, strict=True)
+                )
             ):
-                yield render(self.goal, t)
+                yield t

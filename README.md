@@ -32,6 +32,8 @@ The midpoint is `2147483647`. The [synthesis example](research/005-synthesis.md)
 
 In [the layout draft](examples/layout-gap.axm), a missing function has to provide eight pixels per column plus one column of padding. `axc module compose` finds two library calls and verifies every caller. Add `-o layout.axm` to save a new document and run `axc module run layout.axm 4` to get 40. [The study](research/033-results.md) covers 80 variations of 20 supplied contracts. See [component search](spec/modules.md#component-search) for limits.
 
+When the specification leaves several possibilities, try `axc module suggest examples/rows.axm view.limit examples/rows.json --json`. A view with three rows fits either limit. Should a view with five show four or five? [Choose a result](spec/modules.md#choose-between-calls) and check an explicit edit with `axc module connect`. The [experiment](research/034-results.md) found more correct options without improving the first choice.
+
 ## Stateful streams
 
 The [running totals example](examples/flows/totals.axf) decodes UTF-8 records and updates checked per-key state. Run `axc flow build examples/flows/totals.axf -o totals.exe` once. The binary consumes tab-separated records with an LF terminator. This example is portable across PowerShell and a POSIX shell.

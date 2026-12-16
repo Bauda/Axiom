@@ -213,6 +213,46 @@ class Reference(unittest.TestCase):
                     self.assertEqual(Engine().verify(module)["status"], "proved")
 
     @unittest.skipIf(z is None, "solver optional")
+    def test_wiring_recipe(self):
+        from axiom.module_cli import document
+        from axiom.modules import execute, resolve
+
+        card = lookup("get", query="recipe.wiring")
+        src, cases, name = "examples/rows.axm", "examples/rows.json", card["target"]
+        self.assertEqual(document(src), card["module"])
+        self.assertEqual(document(cases), card["example_data"])
+        result = dispatch(["module", "suggest", src, name, cases])
+        self.assertEqual(result["status"], "suggested")
+        tree = result["decision"]["tree"]
+        answers = {b["result"]: b["then"]["choice"] for b in tree["branches"]}
+        self.assertEqual(set(answers), {4, min(20, tree["args"][0])})
+        selected = result["options"][answers[4] - 1]
+        self.assertEqual(selected["expression"], card["expression"])
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "new.axm"
+            saved = dispatch(
+                [
+                    "module",
+                    "connect",
+                    src,
+                    name,
+                    selected["expression"],
+                    "--examples",
+                    cases,
+                    "-o",
+                    str(path),
+                ]
+            )
+            self.assertEqual(saved["status"], "proved")
+            self.assertEqual(saved["before"], resolve(card["module"]).snapshot)
+            self.assertEqual(saved["snapshot"], selected["snapshot"])
+            module = resolve(document(path))
+            self.assertEqual(execute(module, tuple(card["args"])), card["edited_result"])
+            self.assertEqual(
+                [execute(module, (n,)) for n in range(256)], [min(4, n) for n in range(256)]
+            )
+
+    @unittest.skipIf(z is None, "solver optional")
     def test_composition_recipe(self):
         from axiom.cli import dispatch
         from axiom.module_cli import document

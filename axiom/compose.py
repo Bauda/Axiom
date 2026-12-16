@@ -175,6 +175,13 @@ class Search:
         return public(proof)
 
     def prepare(self):
+        issue = self.prepare_library()
+        if issue:
+            return issue
+        self.space.tests.extend(seed(self.goal))
+        return unique(self.goal, self.budget, self.space.tests)
+
+    def prepare_library(self):
         probe = replace(self.goal, body=zero(self.goal.ret), post=TRUE)
         domain = verify(probe, self.remaining())
         self.proof_calls += domain["solver_calls"]
@@ -189,8 +196,7 @@ class Search:
         self.space = Space(
             self.module, self.excluded, self.goal, self.strategy, self.stats, self.remaining
         )
-        self.space.tests.extend(seed(self.goal))
-        return unique(self.goal, self.budget, self.space.tests)
+        return None
 
     def refine(self, module, proof):
         if proof.get("code") == "insufficient_contract":

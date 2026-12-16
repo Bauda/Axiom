@@ -2,6 +2,11 @@
 
 # A third field names the first useful record to read in full.
 RECOVERY = {
+    "example_conflict": (
+        "Invalid examples or a different observed result",
+        "Use one to eight distinct legal argument lists with permitted results. Check the target signature. On a replay mismatch, keep the intended result and revise the expression.",
+        "recipe.wiring",
+    ),
     "journal_identity": (
         "Unknown log header or wrong flow",
         "Use the original flow and an intact journal with the same semantic identity. Check the owner-selected file.",

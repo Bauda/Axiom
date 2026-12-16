@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "entry": "ui.rows",
+  "bindings": {
+    "ui.rows": {
+      "signature": "def rows count:u8 -> u8 effects pure",
+      "let": [
+        [
+          "visible",
+          "view.limit",
+          "count"
+        ]
+      ],
+      "body": "visible"
+    },
+    "view.limit": {
+      "signature": "def limit n:u8 -> u8 effects pure post le result 20",
+      "let": [
+        [
+          "old",
+          "size.full",
+          "n"
+        ]
+      ],
+      "body": "old"
+    },
+    "size.full": "def full n:u8 -> u8 effects pure post eq result min n 20 body min n 20",
+    "size.compact": "def compact n:u8 -> u8 effects pure post eq result min n 4 body min n 4"
+  }
+}
